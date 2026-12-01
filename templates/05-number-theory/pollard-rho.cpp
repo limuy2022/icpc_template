@@ -4,7 +4,7 @@ using namespace std;
 #include "modular-arithmetic.cpp"
 #include "miller-rabin.cpp"
 #endif // PDF: endhide
-mt19937_64 nt_rng(chrono::steady_clock::now().time_since_epoch().count());
+mt19937_64 nt_rng(random_device{}());
 u64 rho(u64 n) { // n is composite
     if (n % 2 == 0) return 2;
     if (n % 3 == 0) return 3;
