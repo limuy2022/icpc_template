@@ -1,0 +1,103 @@
+from ast import literal_eval
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import os
+import random
+import runpy
+import subprocess
+import sys
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(args, data="", cwd=ROOT):
+    return subprocess.run(
+        args, input=data, cwd=cwd, text=True, stdout=subprocess.PIPE,
+        check=True, timeout=45,
+    ).stdout
+
+
+def check_cpp(source, scratch):
+    binary = scratch / source.stem
+    run([os.environ.get("CXX", "g++"), "-std=gnu++17", "-O2",
+         "-fno-exceptions", "-I", str(ROOT), str(source), "-o", str(binary)])
+    data, expected = {
+        "long-double": ("3.9\n", "2.000000000000000000\n"),
+        "float128": ("3.9\n", "2\n"),
+    }.get(source.stem, ("", ""))
+    assert run([binary], data) == expected, source
+
+
+def check_python(scratch):
+    examples = {
+        "integers": ("12\n", f"{pow(12, 100, 10**9 + 7)}\n3 12 12\n66\n"),
+        "parse-text": (" score : -42\n", "score -42\n"),
+        "parse-date": ("", "2024-02-29 30\nTrue 29\n2024-02-29\n2024-02-05\n2024-02-01\n"),
+        "time-demo": ("", "2025-01-02 00:15:00\n88200\n1 00:15\n"),
+        "fractions-demo": ("", "23/30 -17/30 1/15 3/20\n"
+                           "True [Fraction(1, 10), Fraction(1, 4), Fraction(2, 3)]\n"
+                           "-7/3\n-2 -3 -2 -2\n311/99\n"),
+        "decimal-demo": ("", "1.414213562373095048801688724209698078569671875376948073176679"
+                         "7379907324784621070388503875343276415727\n"
+                         "0.69314718055994530942 7.38905609893065022723\n"
+                         "0.666666666666666666666666666667\n2.35\n2.34\n"),
+    }
+    directory = ROOT / "templates/14-python"
+    for name, (data, expected) in examples.items():
+        assert run([sys.executable, directory / f"{name}.py"], data) == expected, name
+    sg = run([sys.executable, directory / "enumerate-sg.py"]).splitlines()
+    assert sg[-1] == "[0, 1, 0, 1, 2, 3, 2, 0, 1, 0, 1, 2, 3, 2, 0]"
+    assert [len(items) for items in map(literal_eval, sg[:3])] == [6, 3, 9]
+
+    stress = ROOT / "templates/13-stress"
+    assert run([sys.executable, stress / "gen.py"]) == "\n"
+    generators = runpy.run_path(str(stress / "gen.py"))
+    random.seed(1301)
+    for _ in range(100):
+        n, *values = map(int, generators["array_case"]().split())
+        assert n == len(values) and all(-10 <= x <= 10 for x in values)
+        n, *values = map(int, generators["permutation_case"]().split())
+        assert sorted(values) == list(range(1, n + 1))
+        length, word = generators["string_case"]().split()
+        assert len(word) == int(length) and set(word) <= set("abc")
+        header, *edges = generators["tree_case"]().splitlines()
+        assert len(edges) == int(header) - 1
+        for child, edge in enumerate(edges, 2):
+            parent, vertex = map(int, edge.split())
+            assert vertex == child and 1 <= parent < vertex
+        header, *edges = generators["graph_case"]().splitlines()
+        n, m = map(int, header.split())
+        pairs = {tuple(map(int, edge.split())) for edge in edges}
+        assert m == len(edges) == len(pairs)
+        assert all(1 <= u < v <= n for u, v in pairs)
+    (scratch / "gen.py").write_text("def make_case(): return '42\\n'\n")
+    for name, body in [("main", "cat"), ("brute", "echo 43")]:
+        entry = scratch / name
+        entry.write_text(f"#!/bin/sh\n{body}\n")
+        entry.chmod(0o755)
+    trial = scratch / "stress.py"
+    trial.write_bytes((stress / "stress.py").read_bytes())
+    assert run([sys.executable, trial], cwd=scratch).endswith("FAIL\n")
+    assert (scratch / "fail.in").read_text() == "42\n"
+    (scratch / "brute").write_text("#!/bin/sh\nexit 1\n")
+    assert run([sys.executable, trial], cwd=scratch) == "FAIL\n"
+
+
+def main():
+    standalone = sorted((ROOT / "templates").rglob("*.cpp"))
+    comparisons = sorted((ROOT / "tests").glob("check-*.cpp"))
+    with tempfile.TemporaryDirectory(prefix="icpc-check-") as directory:
+        scratch = Path(directory)
+        with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as pool:
+            for _ in pool.map(lambda source: check_cpp(source, scratch),
+                              standalone + comparisons):
+                pass
+        check_python(scratch)
+    print(f"PASS: {len(standalone)} standalone C++, "
+          f"{len(comparisons)} comparison suites, 9 Python scripts")
+
+
+if __name__ == "__main__":
+    main()

@@ -54,3 +54,7 @@ python3 templates/13-stress/stress.py
 ```
 
 赛时填写 `gen.py` 里的 `make_case()`，例如改成 `return tree_case()`。运行 `python3 templates/13-stress/gen.py` 可单独生成一组数据。对拍用 `diff` 逐行比较，失败时保留 `fail.in`。
+
+## 验证模板
+
+在仓库根目录运行 `python3 tests/check.py`。需要 Python 3.9+ 和 GNU C++17，编译器可用 `CXX` 指定。每个 C++ 文件单独编译、链接并运行，示例检查退出状态或预期输出。算法按主题用固定种子小数据、暴力枚举和边界用例比较。Python 示例和对拍脚本也会验证，临时文件自动清理。
