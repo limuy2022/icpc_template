@@ -26,7 +26,7 @@ int mcf_add(int u, int v, ll cap, ll cost) {
     return id;
 }
 pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX) {
-    const ll INF = LLONG_MAX / 4;
+    ll INF = LLONG_MAX / 4;
     ll total = 0;
     i128 cost = 0;
     while (total < limit) {

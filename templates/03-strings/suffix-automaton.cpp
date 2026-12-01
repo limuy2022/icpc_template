@@ -6,7 +6,7 @@ struct SAMNode {
     long long occ = 0;
     SAMNode() { fill_n(go, 26, -1); }
 };
-static constexpr int SAM_CAP = 200005;
+constexpr int SAM_CAP = 200005;
 SAMNode sam[SAM_CAP];
 int sam_last = 0, sam_sz = 1;
 void sam_init() {

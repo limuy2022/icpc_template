@@ -4,7 +4,7 @@ using namespace std;
 #include "../02-common/forward-star.cpp"
 #endif // PDF: endhide
 int hk_shortest;
-const int HK_INF = INT_MAX / 4;
+int HK_INF = INT_MAX / 4;
 int left_match[GN], right_match[GN], hk_dist[GN], hk_cur[GN];
 bool hk_bfs(const Graph& g) {
     int L = g.n;

@@ -9,7 +9,7 @@ optional<pair<i128, i128>> pell(ll D) {
     while (a0 * a0 > D) --a0;
     ll P = 0, Q = 1, a = a0;
     i128 p0 = 0, p1 = 1, q0 = 1, q1 = 0;
-    const i128 LIMIT = (i128)(((u128)1 << 127) - 1);
+    i128 LIMIT = (i128)(((u128)1 << 127) - 1);
     bool positive_norm = false; // index 0 has negative norm
     while (true) {
         if (p1 > (LIMIT - p0) / a || q1 > (LIMIT - q0) / a) return nullopt;

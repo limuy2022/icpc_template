@@ -4,22 +4,34 @@ using namespace std;
 #include "modular-arithmetic.cpp"
 #include "miller-rabin.cpp"
 #endif // PDF: endhide
-mt19937_64 nt_rng(random_device{}());
-u64 rho(u64 n) { // n is composite
+u64 pollard_rho(u64 n) {
+    static mt19937_64 rng(random_device{}());
     if (n % 2 == 0) return 2;
     if (n % 3 == 0) return 3;
-    while (true) {
-        u64 c = nt_rng() % (n - 1) + 1;
-        u64 x = nt_rng() % (n - 2) + 2, y = x, d = 1;
-        auto f = [&](u64 v) { return (u64)(((u128)mul64(v, v, n) + c) % n); };
-        while (d == 1) {
-            x = f(x);
-            y = f(f(y));
-            u64 diff = x > y ? x - y : y - x;
-            d = gcd(diff, n);
+    u64 c = rng() % (n - 1) + 1;
+    auto f = [=](u64 x) { return ((u128)x * x + c) % n; };
+    u64 s = 0, t = 0;
+    for (u64 goal = 1;; goal <<= 1, s = t) {
+        u64 val = 1;
+        for (u64 step = 1; step <= goal; ++step) {
+            t = f(t);
+            val = (u128)val * (t > s ? t - s : s - t) % n;
+            if (val == 0) return n;
+            if (step % 127 == 0) {
+                u64 d = gcd(val, n);
+                if (d > 1) return d;
+            }
         }
-        if (d != n) return d;
+        u64 d = gcd(val, n);
+        if (d > 1) return d;
     }
+}
+u64 rho(u64 n) {
+    u64 d;
+    do {
+        d = pollard_rho(n);
+    } while (d == n);
+    return d;
 }
 void factor(u64 n, vector<u64>& out) {
     if (n == 1) return;

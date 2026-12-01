@@ -4,7 +4,7 @@ struct ACNode {
     int go[26]{};
     int fail = 0;
 };
-static constexpr int AC_CAP = 200005;
+constexpr int AC_CAP = 200005;
 ACNode ac[AC_CAP];
 int ac_sz = 1, ac_order[AC_CAP], ac_used = 0;
 void ac_init() {

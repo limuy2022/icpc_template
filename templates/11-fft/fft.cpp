@@ -9,7 +9,7 @@ void fft(vector<Complex>& a, bool inverse_transform) {
         j ^= bit;
         if (i < j) swap(a[i], a[j]);
     }
-    const long double pi = acosl(-1.0L);
+    long double pi = acosl(-1.0L);
     for (size_t len = 2; len <= n;) {
         long double angle = (inverse_transform ? -2 : 2) * pi / len;
         Complex root(cosl(angle), sinl(angle));

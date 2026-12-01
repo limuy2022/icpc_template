@@ -11,11 +11,11 @@ ll hungarian(const ForwardStar<ll>& g, int m) {
     static ll cost[KM_CAP + 1][KM_CAP + 1];
     for (int u = 1; u <= n; ++u) {
         for (int id = g.head[u]; id; id = g.line[id].next) {
-            const auto& edge = g.line[id];
+            auto& edge = g.line[id];
             cost[u][edge.v] = edge.val;
         }
     }
-    const ll INF = LLONG_MAX / 4;
+    ll INF = LLONG_MAX / 4;
     static ll u[GN + 1], v[GN + 1], best[GN + 1];
     static int p[GN + 1], way[GN + 1];
     static char used[GN + 1];

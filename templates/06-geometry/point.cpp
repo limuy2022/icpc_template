@@ -1,8 +1,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ld = long double;
-const ld EPS = 1e-12L;
-const ld PI = acosl(-1.0L);
+ld EPS = 1e-12L;
+ld PI = acosl(-1.0L);
 int sgn(ld x) {
     return (x > EPS) - (x < -EPS);
 }

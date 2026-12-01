@@ -109,13 +109,12 @@
 
 ## 64 位分解模板
 
-复用上一页的 `mul64`、`pow64`、`is_prime`。输入$n\geq 1$，返回带重数的素因子，之后排序统计指数。
+复用上一页的 `fastpow` 和 `is_prime`。输入$n\geq 1$，`factor(n, out)` 收集带重数的素因子。
 
 [C++ 源码](../templates/05-number-theory/pollard-rho.cpp)
 
-- Floyd 每次移动一步与两步，借助 gcd(|x-y|,n) 暴露非平凡因子。gcd=n 时换随机参数重来。
+- 倍增区间长度，固定 s，让 t 前进。每 127 步和区间末尾对差值的模积求 gcd。结果为 n 时由 rho 换参数重试。
 - Pollard Rho 是随机算法。找到最小素因子 p 的常见期望步数为$\mathcal{O}(\sqrt{p})$，半素数常写成期望$\mathcal{O}(n^{1/4})$，不保证最坏运行时间。
-- Brent 可批量相乘若干 |x-y| 后求 gcd，减少 gcd 次数。批次积为 0 导致 gcd=n 时，回放该批次逐项恢复因子。
 - 试除分解时，循环终止条件随剩余 n 缩小；结束后 n>1 仍是一个素因子。
 
 ## 由分解恢复常用函数
