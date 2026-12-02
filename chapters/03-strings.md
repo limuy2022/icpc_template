@@ -12,7 +12,7 @@
 
 [C++ 源码](../templates/03-strings/z-function.cpp)
 
-- z_function(s) 把结果写入 z。维护匹配区间 `[l, r)`，时间$\mathcal{O}(n)$。若用 `pat + sep + text` 匹配，分隔符必须在两串中都未出现。
+- z_function(s) 把结果写入 z，约定 z[0] 为串长。维护闭区间 `[l, r]`，时间$\mathcal{O}(n)$。若用 `pat + sep + text` 匹配，分隔符必须在两串中都未出现。
 
 ## 03 · Manacher，奇偶回文半径
 
