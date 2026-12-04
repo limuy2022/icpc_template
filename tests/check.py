@@ -133,8 +133,11 @@ def check_python(scratch):
     main_bin.chmod(0o755)
     bench_script = bench_dir / "bench.py"
     bench_script.write_bytes((ROOT / "templates/19-heuristic-opt/bench.py").read_bytes())
-    bench_out = run([sys.executable, bench_script], cwd=bench_dir)
-    assert bench_out.startswith("cases=2 avg=20.00 min=10.00(01.in)"), bench_out
+    bench_out = run([sys.executable, bench_script, "--save"], cwd=bench_dir)
+    assert bench_out.startswith("ok=2/2 avg=20.00 sum=40.0 min=10.00(01.in)"), bench_out
+    assert "saved baseline" in bench_out
+    bench_cmp = run([sys.executable, bench_script], cwd=bench_dir)
+    assert "vs base: avg +0.00 | W/T/L=0/2/0" in bench_cmp, bench_cmp
 
 
 def main():

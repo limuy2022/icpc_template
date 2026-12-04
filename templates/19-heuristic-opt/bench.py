@@ -1,31 +1,54 @@
 from concurrent.futures import ProcessPoolExecutor
+import json, subprocess, sys, time
 from pathlib import Path
-import subprocess, time
 
-BIN = "./main"
+BIN, TL = "./main", 2.0
 CASES = sorted(Path("cases").glob("*.in"))
+BASE = Path("base.json")
+EXTRA = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 
-def calc_score(inp: str, out: str) -> float:
-    # 按题目计分规则填写：输入样例文本与程序输出，返回该点得分
+def calc_score(inp: str, out: str, err: str) -> float:
+    # 按题意填写计分（若程序把分数打到 stderr 可改读 err）
     return float(out.strip().splitlines()[-1])
 
 
 def run_one(path: Path):
-    inp = path.read_text()
-    t0 = time.perf_counter()
-    res = subprocess.run([BIN], input=inp, text=True, capture_output=True, timeout=10)
+    inp, t0 = path.read_text(), time.perf_counter()
+    try:
+        r = subprocess.run([BIN, *EXTRA], input=inp, text=True,
+                           capture_output=True, timeout=TL)
+    except subprocess.TimeoutExpired:
+        return path.name, None, TL * 1000, "TLE"
     dt = (time.perf_counter() - t0) * 1000
-    if res.returncode != 0:
-        return path.name, -1.0, dt
-    return path.name, calc_score(inp, res.stdout), dt
+    if r.returncode != 0:
+        return path.name, None, dt, f"RE({r.returncode})"
+    return path.name, calc_score(inp, r.stdout, r.stderr), dt, "OK"
 
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(run_one, CASES))
-    scores = [s for _, s, _ in rows]
-    worst = min(rows, key=lambda x: x[1])
-    slowest = max(rows, key=lambda x: x[2])
-    print(f"cases={len(rows)} avg={sum(scores)/max(1,len(scores)):.2f} "
-          f"min={worst[1]:.2f}({worst[0]}) max_ms={slowest[2]:.1f}({slowest[0]})")
+    ok = [x for x in rows if x[1] is not None]
+    bad = [x for x in rows if x[1] is None]
+    cur = {k: s for k, s, _, _ in ok}
+    avg = sum(cur.values()) / max(1, len(cur))
+    worst = min(ok, key=lambda x: x[1], default=("-", 0, 0, ""))
+    slow = max(rows, key=lambda x: x[2], default=("-", 0, 0, ""))
+    print(f"ok={len(ok)}/{len(rows)} avg={avg:.2f} sum={sum(cur.values()):.1f} "
+          f"min={worst[1]:.2f}({worst[0]}) max_ms={slow[2]:.1f}({slow[0]})")
+    if bad:
+        print("FAIL:", ", ".join(f"{k}:{st}" for k, _, _, st in bad[:5]))
+    if BASE.is_file() and cur:
+        old = json.loads(BASE.read_text())
+        diffs = [(cur[k] - old[k], k) for k in cur if k in old]
+        if diffs:
+            w = sum(d > 1e-9 for d, _ in diffs)
+            l = sum(d < -1e-9 for d, _ in diffs)
+            d_avg = sum(d for d, _ in diffs) / len(diffs)
+            drop = min(diffs)
+            print(f"vs base: avg {d_avg:+.2f} | W/T/L={w}/{len(diffs)-w-l}/{l} "
+                  f"| worst_drop={drop[0]:+.2f}({drop[1]})")
+    if "--save" in sys.argv and not bad:
+        BASE.write_text(json.dumps(cur, indent=2))
+        print(f"saved baseline -> {BASE}")
