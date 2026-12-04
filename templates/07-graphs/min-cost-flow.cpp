@@ -21,7 +21,9 @@ int mcf_add(int u, int v, ll cap, ll cost) {
     mcf_line[++mcf_cnt] = {u, mcf_head[v], 0, -cost}, mcf_head[v] = mcf_cnt;
     return id;
 }
-pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX) {
+// allow_stop=true 求最小费用任意流（单价 >= 0 即停）；求最大费用将边权取负
+pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
+                             bool allow_stop = false) {
     ll INF = LLONG_MAX / 4, flow = 0;
     i128 cost = 0;
     static ll h[GN], dis[GN];
@@ -63,6 +65,7 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX) {
         if (!pre[t]) break;
         for (int i = 1; i <= mcf_n; ++i)
             if (dis[i] < INF) h[i] += dis[i];
+        if (allow_stop && h[t] >= 0) break;
         ll add = limit - flow;
         for (int v = t; v != s; v = mcf_line[pre[v] ^ 1].v)
             add = min(add, mcf_line[pre[v]].val);

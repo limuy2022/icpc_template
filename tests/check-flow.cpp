@@ -2,6 +2,7 @@
 #include "templates/05-number-theory/modular-arithmetic.cpp"
 #include "templates/02-common/forward-star.cpp"
 #include "templates/07-graphs/min-cost-flow.cpp"
+#include "templates/07-graphs/min-cost-flow-ext.cpp"
 #include "templates/07-graphs/dinic.cpp"
 #undef int
 
@@ -43,12 +44,13 @@ int main() {
         for (int u = 1; u <= n; ++u) mask |= int(depth[u] >= 0) << u;
         assert(depth[s] >= 0 && depth[t] < 0 && cut_value(mask) == best_cut);
         int balance[7]{};
-        int best_flow = -1, best_cost = 0;
+        int best_flow = -1, best_cost = 0, any_cost = INT_MAX;
         auto enumerate = [&](auto&& self, size_t index, int cost) -> void {
             if (index == arcs.size()) {
                 for (int u = 2; u < t; ++u)
                     if (balance[u]) return;
                 int flow = balance[t];
+                any_cost = min(any_cost, cost);
                 if (flow > best_flow || (flow == best_flow && cost < best_cost)) {
                     best_flow = flow;
                     best_cost = cost;
@@ -67,6 +69,49 @@ int main() {
         enumerate(enumerate, 0, 0);
         auto [flow, cost] = min_cost_flow(s, t);
         assert(flow == best_flow && cost == best_cost);
+
+        // Verify allow_stop=true (minimum-cost arbitrary flow)
+        mcf_init(n);
+        for (auto arc : arcs) mcf_add(arc.from, arc.to, arc.capacity, arc.cost);
+        auto [aflow, acost] = min_cost_flow(s, t, LLONG_MAX, true);
+        assert(acost == any_cost && aflow >= 0);
+
+        // Verify bmcf_solve with general cyclic negative-cost edges + lower bounds
+        int bn = 2 + rng() % 4;
+        struct BArc {
+            int u, v, lo, hi, cost;
+        };
+        vector<BArc> barcs;
+        bmcf_init(bn);
+        for (int i = 0; i < 6; ++i) {
+            int u = 1 + rng() % bn, v = 1 + rng() % bn;
+            if (u == v) continue;
+            int lo = rng() % 2, hi = lo + rng() % 3;
+            int c = int(rng() % 9) - 4; // allows negative cycles
+            barcs.push_back({u, v, lo, hi, c});
+            bmcf_add(u, v, lo, hi, c);
+        }
+        int bbal[7]{};
+        int bf_max = -1, bc_min = INT_MAX;
+        auto enum_b = [&](auto&& self, size_t idx, int c) -> void {
+            if (idx == barcs.size()) {
+                for (int u = 2; u < bn; ++u)
+                    if (bbal[u]) return;
+                int f = bbal[bn];
+                if (f < 0) return;
+                if (f > bf_max || (f == bf_max && c < bc_min)) bf_max = f, bc_min = c;
+                return;
+            }
+            auto e = barcs[idx];
+            for (int f = e.lo; f <= e.hi; ++f) {
+                bbal[e.u] -= f, bbal[e.v] += f;
+                self(self, idx + 1, c + f * e.cost);
+                bbal[e.u] += f, bbal[e.v] -= f;
+            }
+        };
+        enum_b(enum_b, 0, 0);
+        auto [gf, gc] = bmcf_solve(1, bn);
+        assert(gf == bf_max && (bf_max == -1 || gc == bc_min));
     }
 
     // General directed graphs with cycles, bidirectional & parallel edges, negative costs (no neg cycles), and flow limit
