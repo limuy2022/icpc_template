@@ -87,14 +87,26 @@ int main() {
     // 4. FastSet vs std::set & Grid2D vs brute-force radius query
     {
         FastSet fs(50);
+        IndexedSet iset(50);
         for (int round = 0; round < 30; ++round) {
-            fs.clear();
-            set<int> ref;
-            for (int i = 0; i < 20; ++i) {
+            fs.clear(), iset.clear();
+            set<int> ref, iref;
+            for (int i = 0; i < 40; ++i) {
                 int x = rng() % 50;
                 assert(fs.insert(x) == ref.insert(x).second);
+                if (rng() % 3)
+                    assert(iset.insert(x) == iref.insert(x).second);
+                else
+                    assert(iset.erase(x) == (iref.erase(x) > 0));
+                if (!iref.empty()) assert(iref.count(iset.sample(rng())));
             }
-            for (int x = 0; x < 50; ++x) assert(fs.has(x) == bool(ref.count(x)));
+            for (int x = 0; x < 50; ++x) {
+                assert(fs.has(x) == bool(ref.count(x)));
+                assert(iset.has(x) == bool(iref.count(x)));
+            }
+            vector<int> got_e = iset.elems;
+            sort(got_e.begin(), got_e.end());
+            assert(got_e == vector<int>(iref.begin(), iref.end()));
         }
         Grid2D g(20, 20, 5.0);
         vector<pair<double, double>> pts(100);

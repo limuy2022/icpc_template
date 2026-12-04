@@ -29,7 +29,8 @@
 - **适用场景**：工程优化题的得分直接与**时限内能跑的迭代次数**挂钩。读入上百万数据、在 SA/Beam 内层频繁判重、或在平面上反复找附近点时，这三件套能把有效迭代次数直接提升 5–10 倍。
 - **用法与避坑**：
   - `FastIn`：大输入直接 `FastIn in; in.read(x);`，**不可与 `cin`/`scanf` 混用**。
-  - `FastSet`：替代内层循环的 `unordered_set` / `memset`，`clear()` 是 $\mathcal{O}(1)$（仅 `++stamp`），`has`/`insert` 均 $\mathcal{O}(1)$。
+  - `FastSet`：只增不删的 $\mathcal{O}(1)$ 清空判重集合（仅 `++stamp`）。
+  - `IndexedSet`：SA/LNS 维护动态集合（如非空机器/未分配任务），$\mathcal{O}(1)$ 增删（Swap & Pop）、$\mathcal{O}(1)$ 等概率随机抽样 `sample(rng)`、$\mathcal{O}(K)$ 紧凑遍历 `elems` 与清空。
   - `Grid2D`：物流派单/基站覆盖/二维布局题按查询半径 `R` 设 `cell = R`（或 `R / 2`），`near(x, y, R, callback)` 只扫周围 $3\times 3$ 格子，常数远低于 KD-Tree，**注意坐标需先平移为非负**。
 
 [C++ 源码](../templates/19-heuristic-opt/fast-io-grid.cpp)
