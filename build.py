@@ -24,7 +24,7 @@ TEXT_WIDTH = WIDTH - 2 * MARGIN
 BODY = "Chinese"
 MONO = "Courier"
 FENCE = chr(96) * 3
-INLINE = re.compile(r"(\$[^$]+\$|\x60[^\x60]+\x60)")
+INLINE = re.compile(r"(\$[^$]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*)")
 SOURCE_INCLUDE = re.compile(r"^\[(C\+\+|Python) 源码\]\(([^)]+)\)$")
 SOURCE_SUFFIX = {"C++": ".cpp", "Python": ".py"}
 CPP_PREAMBLE = ["#include <bits/stdc++.h>", "using namespace std;"]
@@ -148,13 +148,15 @@ def inline_items(line, size):
             yield drawing.width * factor, (drawing, depth, factor)
         else:
             code = token.startswith(chr(96)) and token.endswith(chr(96))
+            bold = token.startswith("**") and token.endswith("**")
             font = MONO if code else BODY
             font_size = size * 0.94 if code else size
-            words = [token[1:-1]] if code else re.findall(
-                r"[A-Za-z0-9_]+|\s+|.", token
+            inner = token[2:-2] if bold else (token[1:-1] if code else token)
+            words = [inner] if code else re.findall(
+                r"[A-Za-z0-9_]+|\s+|.", inner
             )
             for word in words:
-                yield pdfmetrics.stringWidth(word, font, font_size), (word, font, font_size)
+                yield pdfmetrics.stringWidth(word, font, font_size), (word, font, font_size, bold)
 
 
 def paragraph(pdf, text, y, size, leading):
@@ -171,21 +173,31 @@ def paragraph(pdf, text, y, size, leading):
         rows.append(row)
     for row in rows:
         upper, lower = size, 2
-        for _, (value, depth, factor) in row:
-            if not isinstance(value, str):
+        for _, item in row:
+            if not isinstance(item[0], str):
+                value, depth, factor = item
                 upper = max(upper, (value.height - depth) * factor)
                 lower = max(lower, depth * factor)
         y -= upper
         x = MARGIN
         if pdf is not None:
-            for w, (value, font, zoom) in row:
-                if isinstance(value, str):
+            for w, item in row:
+                if isinstance(item[0], str):
+                    value, font, zoom, bold = item
                     pdf.setFont(font, zoom)
-                    pdf.drawString(x, y, value)
+                    if bold:
+                        pdf.saveState()
+                        pdf.setLineWidth(zoom * 0.035)
+                        pdf._code.append("2 Tr")
+                        pdf.drawString(x, y, value)
+                        pdf.restoreState()
+                    else:
+                        pdf.drawString(x, y, value)
                 else:
+                    value, depth, factor = item
                     pdf.saveState()
-                    pdf.translate(x, y - font * zoom)
-                    pdf.scale(zoom, zoom)
+                    pdf.translate(x, y - depth * factor)
+                    pdf.scale(factor, factor)
                     renderPDF.draw(value, pdf, 0, 0)
                     pdf.restoreState()
                 x += w
