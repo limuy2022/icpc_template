@@ -3,47 +3,23 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "modular-arithmetic.cpp"
 #endif // PDF: endhide
-using ull = unsigned long long;
-ull bases[] = {2, 325, 9375, 28178, 450775, 9780504, 1795265022};
-
-ull fastpow(ull a, ull e, ull m) {
-    ull r = 1 % m;
+u64 bases[] = {2, 325, 9375, 28178, 450775, 9780504, 1795265022};
+u64 qpow(u64 a, u64 e, u64 m) {
+    u64 r = 1;
     for (; e; e >>= 1, a = (u128)a * a % m)
         if (e & 1) r = (u128)r * a % m;
     return r;
 }
-bool is_prime(ull n) {
-    if (n < 2) {
-        return false;
-    }
-    if (n == 2 || n == 3) {
-        return true;
-    }
-    ull d = n - 1;
-    int s = 0;
-    while (d % 2 == 0) {
-        d >>= 1;
-        s++;
-    }
-    for (auto i : bases) {
-        if (i % n == 0) {
-            continue;
-        }
-        ull x = fastpow(i, d, n);
-        if (x == 1 || x == n - 1) {
-            continue;
-        }
-        bool com = true;
-        for (int r = 1; r < s; ++r) {
-            x = (u128)x * x % n;
-            if (x == n - 1) {
-                com = false;
-                break;
-            }
-        }
-        if (com) {
-            return false;
-        }
+bool is_prime(u64 n) {
+    if (n < 2 || n % 2 == 0) return n == 2;
+    int s = __builtin_ctzll(n - 1);
+    u64 d = (n - 1) >> s;
+    for (u64 a : bases) {
+        if (a % n == 0) continue;
+        u64 x = qpow(a, d, n);
+        if (x == 1 || x == n - 1) continue;
+        for (int r = 1; r < s && x != n - 1; ++r) x = (u128)x * x % n;
+        if (x != n - 1) return false;
     }
     return true;
 }

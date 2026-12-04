@@ -22,7 +22,10 @@ def string_case():
 
 def tree_case():
     n = randint(1, 12)
-    edges = [(randint(1, v - 1), v) for v in range(2, n + 1)]
+    p = list(range(1, n + 1))
+    shuffle(p)
+    edges = [(p[randint(0, i - 1)], p[i]) for i in range(1, n)]
+    shuffle(edges)
     return f"{n}\n" + "".join(f"{u} {v}\n" for u, v in edges)
 
 

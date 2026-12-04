@@ -1,23 +1,22 @@
 #include <bits/stdc++.h>
 using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
-#include "../05-number-theory/modular-arithmetic.cpp"
 #include "fft.cpp"
 #endif // PDF: endhide
-vector<ll> convolution_fft(const vector<ll>& a, const vector<ll>& b) {
+vector<long long> convolution_fft(const vector<long long>& a,
+                                  const vector<long long>& b) {
     if (a.empty() || b.empty()) return {};
-    size_t need = a.size() + b.size() - 1, n = 1;
+    int need = (int)a.size() + (int)b.size() - 1, n = 1;
     while (n < need) n <<= 1;
-    vector<Complex> fa(n), fb(n);
-    for (size_t i = 0; i < a.size(); ++i) fa[i] = (long double)a[i];
-    for (size_t i = 0; i < b.size(); ++i) fb[i] = (long double)b[i];
-    fft(fa, false);
-    fft(fb, false);
-    for (size_t i = 0; i < n; ++i) fa[i] *= fb[i];
-    fft(fa, true);
-    vector<ll> result(need);
-    for (size_t i = 0; i < need; ++i) result[i] = llroundl(fa[i].real());
-    return result;
+    vector<C> fa(n), fb(n);
+    for (int i = 0; i < (int)a.size(); ++i) fa[i] = {(double)a[i], 0};
+    for (int i = 0; i < (int)b.size(); ++i) fb[i] = {(double)b[i], 0};
+    fft(fa, 1), fft(fb, 1);
+    for (int i = 0; i < n; ++i) fa[i] = fa[i] * fb[i];
+    fft(fa, -1);
+    vector<long long> res(need);
+    for (int i = 0; i < need; ++i) res[i] = llround(fa[i].x);
+    return res;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

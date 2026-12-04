@@ -1,39 +1,41 @@
 #include <bits/stdc++.h>
 using namespace std;
 constexpr int SA_CAP = 200005;
-int sa[SA_CAP], rk[SA_CAP], height[SA_CAP];
+int sa[SA_CAP], rk[SA_CAP], oldrk[SA_CAP], id[SA_CAP], cnt[SA_CAP], height[SA_CAP];
 void build_sa(string_view s) {
-    int n = (int)s.size();
-    iota(sa, sa + n, 0);
-    fill_n(height, n, 0);
-    if (n == 0) return;
-    for (int i = 0; i < n; ++i) rk[i] = (unsigned char)s[i];
-    static int next[SA_CAP]; // require n <= SA_CAP
-    for (long long k = 1;; k *= 2) {
-        auto second = [&](int i) { return i + k < n ? rk[i + k] : -1; };
-        sort(sa, sa + n, [&](int a, int b) {
-            if (rk[a] != rk[b]) return rk[a] < rk[b];
-            return second(a) < second(b);
-        });
-        next[sa[0]] = 0;
-        for (int i = 1; i < n; ++i) {
-            int a = sa[i - 1], b = sa[i];
-            bool diff = rk[a] != rk[b] || second(a) != second(b);
-            next[b] = next[a] + diff;
-        }
-        copy_n(next, n, rk);
-        if (rk[sa[n - 1]] == n - 1) break;
+    int n = s.size(), m = max(n, 256);
+    if (!n) return;
+    fill_n(cnt, m, 0);
+    for (int i = 0; i < n; ++i) ++cnt[rk[i] = (unsigned char)s[i]];
+    for (int i = 1; i < m; ++i) cnt[i] += cnt[i - 1];
+    for (int i = n - 1; i >= 0; --i) sa[--cnt[rk[i]]] = i;
+    for (int w = 1, p = 0; w < n && p < n; w <<= 1, m = p) {
+        p = 0;
+        for (int i = n - w; i < n; ++i) id[p++] = i;
+        for (int i = 0; i < n; ++i)
+            if (sa[i] >= w) id[p++] = sa[i] - w;
+        fill_n(cnt, m, 0);
+        for (int i = 0; i < n; ++i) ++cnt[rk[id[i]]];
+        for (int i = 1; i < m; ++i) cnt[i] += cnt[i - 1];
+        for (int i = n - 1; i >= 0; --i) sa[--cnt[rk[id[i]]]] = id[i];
+        copy_n(rk, n, oldrk);
+        auto same = [&](int a, int b) {
+            int ra = a + w < n ? oldrk[a + w] : -1;
+            int rb = b + w < n ? oldrk[b + w] : -1;
+            return oldrk[a] == oldrk[b] && ra == rb;
+        };
+        rk[sa[0]] = 0;
+        p = 1;
+        for (int i = 1; i < n; ++i) rk[sa[i]] = same(sa[i - 1], sa[i]) ? p - 1 : p++;
     }
+    for (int i = 0; i < n; ++i) rk[sa[i]] = i;
+    height[0] = 0;
     for (int i = 0, k = 0; i < n; ++i) {
-        int r = rk[i];
-        if (r == 0) {
-            k = 0;
-            continue;
-        }
-        int j = sa[r - 1];
-        while (i + k < n && j + k < n && s[i + k] == s[j + k]) ++k;
-        height[r] = k;
+        if (!rk[i]) continue;
+        int j = sa[rk[i] - 1];
         if (k) --k;
+        while (i + k < n && j + k < n && s[i + k] == s[j + k]) ++k;
+        height[rk[i]] = k;
     }
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

@@ -163,14 +163,14 @@ void check_undirected(mt19937& rng) {
 void check_matching(mt19937& rng) {
     int left = 1 + rng() % 5, right = left + rng() % (7 - left);
     Graph g(left);
-    ForwardStar<ll> weighted(left);
+    km_init(left, right);
     int costs[7][7]{};
     bool edge[7][7]{};
     for (int u = 1; u <= left; ++u)
         for (int v = 1; v <= right; ++v) {
             if ((edge[u][v] = rng() % 2)) g.add(u, v);
             costs[u][v] = int(rng() % 31) - 15;
-            weighted.add(u, v, costs[u][v]);
+            km_w[u][v] = costs[u][v];
         }
     vector<int> order(right);
     iota(order.begin(), order.end(), 1);
@@ -191,7 +191,7 @@ void check_matching(mt19937& rng) {
         for (int v = 1; v <= right; ++v)
             if (edge[u][v])
                 assert(count(a.begin(), a.end(), u) || count(b.begin(), b.end(), v));
-    assert(hungarian(weighted, right) == min_cost);
+    assert(hungarian(left, right) == min_cost);
     set<int> columns;
     int assigned_cost = 0;
     for (int u = 1; u <= left; ++u) {

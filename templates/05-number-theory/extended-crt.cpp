@@ -3,19 +3,18 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "modular-arithmetic.cpp"
 #endif // PDF: endhide
-// Uses i128 internally; every combined modulus must fit in long long.
-optional<pair<ll, ll>> crt_merge(ll r, ll M, ll a, ll m) {
+// 原地合并 x == r (mod M) 与 x == a (mod m)，无解返回 false
+bool crt_merge(ll& r, ll& M, ll a, ll m) {
     r = norm(r, M);
     a = norm(a, m);
-    i128 x, y;
-    ll g = (ll)exgcd(M, m, x, y);
+    ll x, y, g = exgcd(M, m, x, y);
     i128 diff = (i128)a - r;
-    if (diff % g) return nullopt;
+    if (diff % g) return false;
     ll q = m / g;
     ll step = norm((diff / g) * x, q);
-    i128 mod = (i128)M * q;
-    ll value = norm((i128)r + (i128)M * step, (ll)mod);
-    return pair<ll, ll>{value, (ll)mod};
+    M = (ll)((i128)M * q); // 合并后模数须不超 long long
+    r = norm((i128)r + (i128)(M / q) * step, M);
+    return true;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

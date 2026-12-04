@@ -16,7 +16,7 @@ bool outside(Circle c, Point p) {
 Circle through_three(Point a, Point b, Point c) {
     Point u = b - a, v = c - a;
     ld den = 2 * cross(u, v);
-    if (den == 0) {
+    if (sgn(den) == 0) {
         Circle best{{0, 0}, numeric_limits<ld>::infinity()};
         for (Circle q :
              {diameter_circle(a, b), diameter_circle(a, c), diameter_circle(b, c)})
@@ -28,7 +28,7 @@ Circle through_three(Point a, Point b, Point c) {
     return {o, length(o - a)};
 }
 Circle smallest_circle(vector<Point> p) {
-    static mt19937_64 rng(random_device{}());
+    static mt19937 rng(114514);
     shuffle(p.begin(), p.end(), rng);
     Circle c{{0, 0}, -1};
     for (int i = 0; i < (int)p.size(); ++i)

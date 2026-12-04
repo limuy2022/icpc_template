@@ -79,10 +79,10 @@ int main() {
             for (int i = 0; i < n; ++i)
                 if (text.compare(i, p.size(), p) == 0) hits.push_back(i);
             assert(kmp(text, p) == hits && ac_occ[endpoint] == (long long)hits.size());
-            int node = 0;
+            int node = 1;
             for (char ch : p)
-                if (node != -1) node = sam[node].go[ch - 'a'];
-            assert((node == -1 ? 0 : sam[node].occ) == (long long)hits.size());
+                if (node) node = sam_ch[node][ch - 'a'];
+            assert((node ? sam_occ[node] : 0) == (long long)hits.size());
         }
     }
 }

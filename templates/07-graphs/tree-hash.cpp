@@ -16,7 +16,7 @@ u64 rooted_tree_hash(const Graph& g, int root, u64 salt) {
     int used = 1;
     order[0] = root;
     parent[root] = root;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < used; ++i) {
         int u = order[i];
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
@@ -26,7 +26,7 @@ u64 rooted_tree_hash(const Graph& g, int root, u64 salt) {
         }
     }
     static u64 h[GN];
-    for (int i = n - 1; i >= 0; --i) {
+    for (int i = used - 1; i >= 0; --i) {
         int u = order[i];
         h[u] = tree_mix(salt);
         for (int id = g.head[u]; id; id = g.line[id].next) {

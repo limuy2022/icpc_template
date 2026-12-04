@@ -6,39 +6,24 @@ using namespace std;
 int sg[GN];
 void sg_dag(const Graph& g) {
     int n = g.n;
-    static int indegree[GN], outdegree[GN];
-    fill_n(indegree + 1, n, 0);
-    fill_n(outdegree + 1, n, 0);
-    static int order[GN];
-    int used = 0;
-    for (int u = 1; u <= n; ++u) {
-        for (int id = g.head[u]; id; id = g.line[id].next) {
-            ++indegree[g.line[id].v];
-            ++outdegree[u];
-        }
-    }
-    queue<int> q;
+    static int in[GN], q[GN], seen[GN + 1];
+    fill_n(in + 1, n, 0);
     for (int u = 1; u <= n; ++u)
-        if (indegree[u] == 0) q.push(u);
-    while (!q.empty()) {
-        int u = q.front();
-        q.pop();
-        order[used++] = u;
-        for (int id = g.head[u]; id; id = g.line[id].next) {
-            int v = g.line[id].v;
-            if (--indegree[v] == 0) q.push(v);
-        }
+        for (int i = g.head[u]; i; i = g.line[i].next) ++in[g.line[i].v];
+    int l = 0, r = 0;
+    for (int u = 1; u <= n; ++u)
+        if (!in[u]) q[r++] = u;
+    while (l < r) {
+        int u = q[l++];
+        for (int i = g.head[u]; i; i = g.line[i].next)
+            if (--in[g.line[i].v] == 0) q[r++] = g.line[i].v;
     }
-    static int seen[GN + 1];
     fill_n(seen, n + 1, 0);
-    for (int i = used - 1; i >= 0; --i) {
-        int u = order[i], degree = outdegree[u], stamp = i + 1;
+    for (int i = r - 1; i >= 0; --i) {
+        int u = q[i], stamp = i + 1;
         sg[u] = 0;
-        for (int id = g.head[u]; id; id = g.line[id].next) {
-            int v = g.line[id].v;
-            seen[sg[v]] = stamp;
-        }
-        while (sg[u] <= degree && seen[sg[u]] == stamp) ++sg[u];
+        for (int e = g.head[u]; e; e = g.line[e].next) seen[sg[g.line[e].v]] = stamp;
+        while (seen[sg[u]] == stamp) ++sg[u];
     }
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

@@ -63,10 +63,22 @@ def check_python(scratch):
         length, word = generators["string_case"]().split()
         assert len(word) == int(length) and set(word) <= set("abc")
         header, *edges = generators["tree_case"]().splitlines()
-        assert len(edges) == int(header) - 1
-        for child, edge in enumerate(edges, 2):
-            parent, vertex = map(int, edge.split())
-            assert vertex == child and 1 <= parent < vertex
+        n = int(header)
+        assert len(edges) == n - 1
+        adj = {i: [] for i in range(1, n + 1)}
+        for edge in edges:
+            u, v = map(int, edge.split())
+            assert 1 <= u <= n and 1 <= v <= n and u != v
+            adj[u].append(v)
+            adj[v].append(u)
+        seen, stack = {1}, [1]
+        while stack:
+            u = stack.pop()
+            for v in adj[u]:
+                if v not in seen:
+                    seen.add(v)
+                    stack.append(v)
+        assert len(seen) == n
         header, *edges = generators["graph_case"]().splitlines()
         n, m = map(int, header.split())
         pairs = {tuple(map(int, edge.split())) for edge in edges}

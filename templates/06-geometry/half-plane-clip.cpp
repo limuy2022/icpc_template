@@ -3,21 +3,18 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "point.cpp"
 #endif // PDF: endhide
-vector<Point> clip_left(const vector<Point>& polygon, Point a, Point b) {
-    vector<Point> result;
-    int n = (int)polygon.size();
-    Point v = b - a; // nonzero direction
+vector<Point> clip_left(const vector<Point>& poly, Point a, Point b) {
+    vector<Point> res;
+    int n = (int)poly.size();
+    Point v = b - a; // 非零方向向量
     for (int i = 0; i < n; ++i) {
-        Point p = polygon[i], q = polygon[(i + 1) % n];
-        ld sp = cross(v, p - a), sq = cross(v, q - a);
-        bool inside_p = sp >= 0, inside_q = sq >= 0;
-        if (inside_p) result.push_back(p);
-        if (inside_p != inside_q) {
-            ld t = sp / (sp - sq);
-            result.push_back(p + (q - p) * t);
-        }
+        Point p = poly[i], q = poly[(i + 1) % n];
+        ld dp = cross(v, p - a), dq = cross(v, q - a);
+        int sp = sgn(dp), sq = sgn(dq);
+        if (sp >= 0) res.push_back(p);
+        if (sp * sq < 0) res.push_back(p + (q - p) * (dp / (dp - dq)));
     }
-    return result;
+    return res;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

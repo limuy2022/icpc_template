@@ -1,6 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
-int z[200005];
+constexpr int Z_CAP = 200005;
+int z[Z_CAP];
 void z_function(string_view s) {
     int n = s.size();
     memset(z, 0, sizeof(int) * n);

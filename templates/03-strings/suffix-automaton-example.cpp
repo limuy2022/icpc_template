@@ -6,12 +6,13 @@ int main() { // PDF: body
     sam_init();
     for (char c : string("ababa")) sam_extend(c);
     long long distinct = 0;
-    for (int v = 1; v < sam_sz; ++v) distinct += sam[v].len - sam[sam[v].link].len; // 9
+    for (int v = 2; v <= sam_sz; ++v) distinct += sam_len[v] - sam_len[sam_fa[v]]; // 9
     sam_propagate();
-    int v = 0;
+    int v = 1;
     for (char c : string("aba")) {
-        v = sam[v].go[c - 'a'];
-        if (v == -1) break;
+        v = sam_ch[v][c - 'a'];
+        if (!v) break;
     }
-    long long hits = v == -1 ? 0 : sam[v].occ; // 2
+    long long hits = sam_occ[v]; // 2
+    if (distinct != 9 || hits != 2) return 1;
 }

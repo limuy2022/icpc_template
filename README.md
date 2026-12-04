@@ -4,12 +4,10 @@
 
 ## 生成 PDF
 
-在仓库根目录运行：
+在仓库根目录运行（使用 `uv` 管理 Python 依赖）：
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python build.py
+uv run build.py
 ```
 
 脚本按文件名顺序读取 `chapters/NN-*.md`，直接生成 `output/pdf/ICPC-Template.pdf`。每个一级标题对应一页 A4，并生成 PDF 书签。公式在本地转成矢量图形，打印时无需联网。

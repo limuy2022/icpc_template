@@ -128,6 +128,11 @@ def read_pages():
 @lru_cache(maxsize=2048)
 def formula(tex, size):
     tex = re.sub(r"\\mathcal\s+([A-Za-z])", r"\\mathcal{\1}", tex)
+    tex = re.sub(r"\\(le|ge|ne)(?![A-Za-z])", r"\\\1q", tex)
+    tex = re.sub(r"\\text\{([^}]*)\}", r"\\mathrm{\1}", tex)
+    tex = re.sub(r"\\pmod\{([^}]*)\}", r"\\;(\\mathrm{mod}\\ \1)", tex)
+    tex = re.sub(r"\\pmod\s+([A-Za-z0-9]+)", r"\\;(\\mathrm{mod}\\ \1)", tex)
+    tex = re.sub(r"\\sqrt\s+([A-Za-z0-9])", r"\\sqrt{\1}", tex)
     svg = BytesIO()
     depth = math_to_image(f"${tex}$", svg, prop=FontProperties(size=size),
                           dpi=72, format="svg")
@@ -188,10 +193,20 @@ def paragraph(pdf, text, y, size, leading):
     return y
 
 
+CODE_RUN = re.compile(r"[\x00-\x7f]+|[^\x00-\x7f]+")
+
+
+def code_line_width(line, size):
+    return sum(
+        pdfmetrics.stringWidth(run, MONO if run.isascii() else BODY, size)
+        for run in CODE_RUN.findall(line)
+    )
+
+
 def layout(pdf, title, body, scale):
     y = paragraph(pdf, title, HEIGHT - 31, 21, 27) - 5
-    max_code = max((len(line) for kind, line in body if kind == "code"), default=1)
-    code_size = min(9.25 * scale, (TEXT_WIDTH - 10) / max(1, max_code) / 0.6)
+    max_unit = max((code_line_width(line, 1.0) for kind, line in body if kind == "code"), default=0.6)
+    code_size = min(9.25 * scale, (TEXT_WIDTH - 10) / max(0.6, max_unit))
     if code_size < 7.5:
         raise ValueError("代码行过长，请在 Markdown 源文件中断行。")
     for kind, line in body:
@@ -200,8 +215,12 @@ def layout(pdf, title, body, scale):
         elif kind == "code":
             y -= 10.2 * scale
             if pdf is not None:
-                pdf.setFont(MONO, code_size)
-                pdf.drawString(MARGIN + 10, y + 2, line)
+                x = MARGIN + 10
+                for run in CODE_RUN.findall(line):
+                    font = MONO if run.isascii() else BODY
+                    pdf.setFont(font, code_size)
+                    pdf.drawString(x, y + 2, run)
+                    x += pdfmetrics.stringWidth(run, font, code_size)
         elif kind == "heading":
             y = paragraph(pdf, line, y, 13 * scale, 17 * scale) - 2
         else:

@@ -64,10 +64,9 @@ int main() {
                     ++exponent;
                 }
                 assert(discrete_log(a, b, mod) == (exponent <= mod ? exponent : -1));
-                auto solutions = linear_congruence(a, b, mod);
+                auto [x0, period] = linear_congruence(a, b, mod);
                 for (ll x = 0; x < mod; ++x)
-                    assert((a * x % mod == b) ==
-                           (solutions && x % solutions->second == solutions->first));
+                    assert((a * x % mod == b) == (x0 != -1 && x % period == x0));
                 if (is_prime(mod)) {
                     ll root = sqrt_mod(b, mod);
                     bool exists = false;
@@ -85,12 +84,13 @@ int main() {
             sum += value / m - (value % m < 0);
         }
         assert(floor_sum(n, m, a, b) == sum);
-        auto merged = crt_merge(norm(a, M), M, norm(b, m), m);
+        ll cr = norm(a, M), cM = M;
+        bool merged = crt_merge(cr, cM, norm(b, m), m);
         ll limit = lcm(m, M), x = 0;
         for (; x < limit; ++x)
             if ((x - a) % M == 0 && (x - b) % m == 0) break;
-        assert(bool(merged) == (x < limit));
-        if (merged) assert(merged->first == x && merged->second == limit);
+        assert(merged == (x < limit));
+        if (merged) assert(cr == x && cM == limit);
         auto [num, den] = convergent(continued_fraction(abs(a), m));
         assert(num * m == den * abs(a) && gcd((ll)num, (ll)den) == 1);
     }
@@ -130,10 +130,8 @@ int main() {
         }
     }
     for (ll d : {2, 3, 5, 6, 7, 13, 61}) {
-        auto solution = pell(d);
-        assert(solution);
-        auto [x, y] = *solution;
-        assert(x * x - d * y * y == 1 && y > 0);
+        auto [x, y] = pell(d);
+        assert(x != -1 && x * x - d * y * y == 1 && y > 0);
         if (y < 1000)
             for (ll k = 1; k < y; ++k) {
                 ll value = d * k * k + 1, root = sqrtl(value);

@@ -12,13 +12,14 @@
 
 [C++ 源码](../templates/02-common/bit-mask.cpp)
 
-- `popcountll(0)` 返回 0。`ctzll` 的参数必须非零。对 64 位掩码，位号范围为 0 到 63。
+- `popcountll(0)` 返回 0；`ctzll` / `clzll` 参数必须非零（64 位掩码位号为 0..63）。
+- 枚举非空子集 `for (s = m; s; s = (s - 1) & m)`，对所有掩码总计 $\mathcal{O}(3^n)$。
 
 ## 03 · 并查集（1-based）
 
 [C++ 源码](../templates/02-common/dsu.cpp)
 
-- 元素编号 1..n，先调用 `dsu_init(n)`。`dsu_find(a) == dsu_find(b)` 判连通，`dsu_size[dsu_find(a)]` 取块大小。`unite` 返回是否真的合并。
+- 元素编号 1..n，先调用 `dsu_init(n)`。`dsu_find(a) == dsu_find(b)` 判连通，`dsu_sz[dsu_find(a)]` 取块大小，`unite` 返回是否合并。
 - 路径压缩配合按大小合并，单次操作均摊$\mathcal{O}(\alpha (n))$。
 
 - 割点、桥与点双连通分量见图论章节，其中的桥模板支持平行边。

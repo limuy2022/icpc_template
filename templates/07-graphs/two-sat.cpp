@@ -20,7 +20,7 @@ bool solve_2sat(int n) {
     scc_build();
     for (int i = 1; i <= n; ++i) {
         if (scc_id[2 * i] == scc_id[2 * i - 1]) return false;
-        sat_value[i] = scc_id[2 * i] > scc_id[2 * i - 1];
+        sat_value[i] = scc_id[2 * i] < scc_id[2 * i - 1];
     }
     return true;
 }

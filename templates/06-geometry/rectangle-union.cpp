@@ -25,11 +25,8 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
     ys.erase(unique(ys.begin(), ys.end()), ys.end());
     sort(events.begin(), events.end(), [](Event a, Event b) { return a.x < b.x; });
     int m = (int)ys.size() - 1;
-    constexpr int Y_CAP = 200005; // max unique y coordinates
-    static int cover[4 * Y_CAP + 4];
-    static i128 len[4 * Y_CAP + 4];
-    fill_n(cover, 4 * m + 4, 0);
-    fill_n(len, 4 * m + 4, 0);
+    vector<int> cover(4 * m + 4);
+    vector<i128> len(4 * m + 4);
     auto update = [&](auto&& self, int o, int l, int r, int ql, int qr,
                       int delta) -> void {
         if (ql <= l && r <= qr)

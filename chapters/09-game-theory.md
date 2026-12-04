@@ -9,7 +9,9 @@
 
 ## 有向无环状态图的 SG 模板
 
-调用 sg_dag(g) 后，sg[u] 为状态 u 的 SG 值。
+- **适用问题**：一般 DAG 公平组合游戏判胜负，或多个独立子游戏组合（各子游戏 SG 异或和为 0 则先手必败）。
+- **复杂度**：时间与空间 $\mathcal{O}(V + E)$。
+- **用法**：用 `Graph g(n)` 建状态转移有向边，调用 `sg_dag(g)` 后直接读 `sg[1..n]`。
 
 [C++ 源码](../templates/09-game-theory/sprague-grundy.cpp)
 

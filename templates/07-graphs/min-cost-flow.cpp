@@ -9,66 +9,68 @@ struct CostEdge {
     ll val, cost;
 } mcf_line[GA]{};
 int mcf_n, mcf_cnt = 1, mcf_head[GN]{};
-void mcf_init(int vertices) {
-    mcf_n = vertices;
-    mcf_cnt = 1;
-    fill_n(mcf_head + 1, mcf_n, 0);
-}
-void mcf_arc(int u, int v, ll w, ll cost) {
-    ++mcf_cnt;
-    mcf_line[mcf_cnt] = {v, mcf_head[u], w, cost};
-    mcf_head[u] = mcf_cnt;
+bool mcf_neg = false;
+void mcf_init(int n) {
+    mcf_n = n, mcf_cnt = 1, mcf_neg = false;
+    fill_n(mcf_head + 1, n, 0);
 }
 int mcf_add(int u, int v, ll cap, ll cost) {
+    if (cap > 0 && cost < 0) mcf_neg = true;
     int id = mcf_cnt + 1;
-    mcf_arc(u, v, cap, cost);
-    mcf_arc(v, u, 0, -cost);
+    mcf_line[++mcf_cnt] = {v, mcf_head[u], cap, cost}, mcf_head[u] = mcf_cnt;
+    mcf_line[++mcf_cnt] = {u, mcf_head[v], 0, -cost}, mcf_head[v] = mcf_cnt;
     return id;
 }
 pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX) {
-    ll INF = LLONG_MAX / 4;
-    ll total = 0;
+    ll INF = LLONG_MAX / 4, flow = 0;
     i128 cost = 0;
-    while (total < limit) {
-        static ll dist[GN];
-        static int previous[GN];
-        static char in_queue[GN];
-        fill_n(dist + 1, mcf_n, INF);
-        fill_n(previous + 1, mcf_n, 0);
-        fill_n(in_queue + 1, mcf_n, 0);
+    static ll h[GN], dis[GN];
+    static int pre[GN];
+    static char inq[GN];
+    fill_n(h + 1, mcf_n, mcf_neg ? INF : 0);
+    if (mcf_neg) { // 有负权边时先跑一次 SPFA 求初始势能
+        fill_n(inq + 1, mcf_n, 0);
         queue<int> q;
-        q.push(s);
-        in_queue[s] = true;
-        dist[s] = 0;
+        q.push(s), h[s] = 0, inq[s] = 1;
         while (!q.empty()) {
             int u = q.front();
-            q.pop();
-            in_queue[u] = false;
-            for (int id = mcf_head[u]; id; id = mcf_line[id].next) {
-                const auto& edge = mcf_line[id];
-                if (edge.val > 0 && dist[edge.v] > dist[u] + edge.cost) {
-                    dist[edge.v] = dist[u] + edge.cost;
-                    previous[edge.v] = id;
-                    if (!in_queue[edge.v]) {
-                        in_queue[edge.v] = true;
-                        q.push(edge.v);
-                    }
+            q.pop(), inq[u] = 0;
+            for (int i = mcf_head[u]; i; i = mcf_line[i].next) {
+                auto& e = mcf_line[i];
+                if (e.val > 0 && h[e.v] > h[u] + e.cost) {
+                    h[e.v] = h[u] + e.cost;
+                    if (!inq[e.v]) q.push(e.v), inq[e.v] = 1;
                 }
             }
         }
-        if (previous[t] == 0) break;
-        ll add = limit - total;
-        for (int v = t; v != s; v = mcf_line[previous[v] ^ 1].v)
-            add = min(add, mcf_line[previous[v]].val);
-        for (int v = t; v != s; v = mcf_line[previous[v] ^ 1].v) {
-            int id = previous[v];
-            mcf_line[id].val -= add;
-            mcf_line[id ^ 1].val += add;
-        }
-        total += add;
-        cost += (i128)add * dist[t];
     }
-    return {total, cost};
+    using P = pair<ll, int>;
+    while (flow < limit) {
+        fill_n(dis + 1, mcf_n, INF), fill_n(pre + 1, mcf_n, 0);
+        priority_queue<P, vector<P>, greater<P>> pq;
+        pq.push({dis[s] = 0, s});
+        while (!pq.empty()) {
+            auto [d, u] = pq.top();
+            pq.pop();
+            if (d != dis[u]) continue;
+            for (int i = mcf_head[u]; i; i = mcf_line[i].next) {
+                auto& e = mcf_line[i];
+                ll nd = d + e.cost + h[u] - h[e.v];
+                if (e.val > 0 && dis[e.v] > nd)
+                    dis[e.v] = nd, pre[e.v] = i, pq.push({nd, e.v});
+            }
+        }
+        if (!pre[t]) break;
+        for (int i = 1; i <= mcf_n; ++i)
+            if (dis[i] < INF) h[i] += dis[i];
+        ll add = limit - flow;
+        for (int v = t; v != s; v = mcf_line[pre[v] ^ 1].v)
+            add = min(add, mcf_line[pre[v]].val);
+        for (int v = t; v != s; v = mcf_line[pre[v] ^ 1].v)
+            mcf_line[pre[v]].val -= add, mcf_line[pre[v] ^ 1].val += add;
+        flow += add, cost += (i128)add * h[t];
+    }
+    return {flow, cost};
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

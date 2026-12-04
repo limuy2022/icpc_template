@@ -3,63 +3,45 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../02-common/forward-star.cpp"
 #endif // PDF: endhide
-int scc_count;
-Graph scc_g(0), scc_rg(0);
-int scc_id[GN];
+Graph scc_g;
+int scc_count, scc_id[GN], scc_dfn[GN], scc_low[GN], scc_stk[GN];
+char scc_in[GN];
+int scc_timer, scc_top;
 void scc_init(int n) {
     scc_g.init(n);
-    scc_rg.init(n);
 }
 void scc_add(int u, int v) {
     scc_g.add(u, v);
-    scc_rg.add(v, u);
 }
-void scc_build() {
-    int n = scc_g.n;
-    static char seen[GN];
-    fill_n(seen + 1, n, 0);
-    static int order[GN], stack[GN], arc[GN];
-    int done = 0;
-    for (int root = 1; root <= n; ++root)
-        if (!seen[root]) {
-            int size = 1;
-            stack[0] = root;
-            arc[0] = scc_g.head[root];
-            seen[root] = true;
-            while (size) {
-                int u = stack[size - 1], &i = arc[size - 1];
-                if (i) {
-                    int v = scc_g.line[i].v;
-                    i = scc_g.line[i].next;
-                    if (!seen[v]) {
-                        seen[v] = true;
-                        stack[size] = v;
-                        arc[size++] = scc_g.head[v];
-                    }
-                } else {
-                    order[done++] = u;
-                    --size;
-                }
-            }
-        }
-    fill_n(scc_id + 1, n, -1);
-    scc_count = 0;
-    while (done) {
-        int root = order[--done];
-        if (scc_id[root] != -1) continue;
-        int size = 1;
-        stack[0] = root;
-        scc_id[root] = ++scc_count;
-        while (size) {
-            int u = stack[--size];
-            for (int id = scc_rg.head[u]; id; id = scc_rg.line[id].next) {
-                int v = scc_rg.line[id].v;
-                if (scc_id[v] != -1) continue;
-                scc_id[v] = scc_count;
-                stack[size++] = v;
-            }
+void scc_dfs(int u) {
+    scc_dfn[u] = scc_low[u] = ++scc_timer;
+    scc_stk[scc_top++] = u;
+    scc_in[u] = 1;
+    for (int i = scc_g.head[u]; i; i = scc_g.line[i].next) {
+        int v = scc_g.line[i].v;
+        if (!scc_dfn[v]) {
+            scc_dfs(v);
+            scc_low[u] = min(scc_low[u], scc_low[v]);
+        } else if (scc_in[v])
+            scc_low[u] = min(scc_low[u], scc_dfn[v]);
+    }
+    if (scc_low[u] == scc_dfn[u]) {
+        ++scc_count;
+        while (true) {
+            int v = scc_stk[--scc_top];
+            scc_in[v] = 0;
+            scc_id[v] = scc_count;
+            if (v == u) break;
         }
     }
+}
+void scc_build() { // 编号按逆拓扑序：u->v 跨分量则 scc_id[u] > scc_id[v]
+    int n = scc_g.n;
+    fill_n(scc_dfn + 1, n, 0);
+    fill_n(scc_in + 1, n, 0);
+    scc_count = scc_timer = scc_top = 0;
+    for (int i = 1; i <= n; ++i)
+        if (!scc_dfn[i]) scc_dfs(i);
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

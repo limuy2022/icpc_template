@@ -1,7 +1,7 @@
 #include <cassert>
 #include "templates/01-pbds-stl/ordered-tree.cpp"
 #include "templates/01-pbds-stl/mutable-heap.cpp"
-#include "templates/01-pbds-stl/hash-table-headers.cpp"
+#include "templates/01-pbds-stl/hash-table.cpp"
 #include "templates/01-pbds-stl/pair-tuple-hash.cpp"
 
 int main() {
@@ -11,7 +11,7 @@ int main() {
     Heap heap;
     map<int, Heap::point_iterator> handles;
     set<Item> order;
-    pb::gp_hash_table<int, int> hash_table;
+    HashMap<int, int> hash_table;
     map<int, int> counts;
     for (int trial = 0; trial < 1000; ++trial) {
         int key = int(rng() % 100) - 50;

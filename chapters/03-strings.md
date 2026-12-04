@@ -40,9 +40,9 @@
 
 # 字符串算法 · 后缀自动机 SAM
 
-小写英文字母，先 sam_init()，再逐字符调用 sam_extend。根为 0，根的 link 为 -1。状态 v 代表长度在 (len[link[v]], len[v]] 内的一组子串。
+小写英文字母，1-based 状态编号（根为 1，`sam_fa[1] = 0`，`sam_ch[u][c] == 0` 表示无转移），零初始化零开销。
 
-## 01 · 构造与克隆
+## 01 · 构造、克隆与桶排汇总
 
 [C++ 源码](../templates/03-strings/suffix-automaton.cpp)
 
@@ -50,13 +50,15 @@
 
 [C++ 源码](../templates/03-strings/suffix-automaton-example.cpp)
 
-- 查询模式非空。走不到转移即不存在，走完后状态的 occ 是出现次数，包含重叠。
-- 新状态 occ = 1，克隆 occ = 0；按 len 降序向 link 汇总。构造完后只调用一次 sam_propagate，再查询出现次数。
-- 构造$\mathcal{O}(n)$，状态数为$\mathcal{O}(n)$。此处用排序汇总，$\mathcal{O}(S \log  S)$，空间$\mathcal{O}(26S)$。预留 SAM_CAP 至少为 2n+1。
+- 查询模式非空。走不到转移（`v == 0`）即不存在，走完后 `sam_occ[v]` 是出现次数，包含重叠。
+- 新状态 `sam_occ = 1`，克隆为 `0`；`sam_propagate()` 用桶排 $\mathcal{O}(S)$ 按 `sam_len` 降序汇总，构造完后只调用一次。
+- 构造与汇总均为 $\mathcal{O}(n)$，空间 $\mathcal{O}(26S)$。预留 `SAM_CAP` 至少为 `2n + 5`。
 
 # 字符串算法 · 后缀数组 SA、LCP
 
-0-based。sa[i] 是第 i 小后缀的起点，rk[pos] 是后缀 pos 的排名。此版倍增用 sort，构造$\mathcal{O}(n \log ^{2} n)$。
+- **适用问题**：后缀排序、任意两后缀 LCP、本质不同子串计数、最长重复子串、多串最长公共子串。
+- **复杂度**：基数排序倍增 + Kasai 均为 $\mathcal{O}(n \log n)$ / $\mathcal{O}(n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：0-based，调 `build_sa(s)` 后直接读 `sa[0..n-1]`、`rk[0..n-1]`、`height[0..n-1]`（多测直接重调即可）。
 
 ## 01 · 倍增排序 + Kasai 求相邻后缀 LCP
 

@@ -3,7 +3,6 @@
 #include "templates/02-common/forward-star.cpp"
 #include "templates/07-graphs/min-cost-flow.cpp"
 #include "templates/07-graphs/dinic.cpp"
-#include "templates/07-graphs/minimum-cut.cpp"
 #undef int
 
 int main() {
@@ -40,10 +39,9 @@ int main() {
             if ((mask >> s & 1) && !(mask >> t & 1))
                 best_cut = min(best_cut, cut_value(mask));
         assert(dinic() == best_cut);
-        residual_reachable();
         int mask = 0;
-        for (int u = 1; u <= n; ++u) mask |= int(seen[u]) << u;
-        assert(seen[s] && !seen[t] && cut_value(mask) == best_cut);
+        for (int u = 1; u <= n; ++u) mask |= int(depth[u] >= 0) << u;
+        assert(depth[s] >= 0 && depth[t] < 0 && cut_value(mask) == best_cut);
         int balance[7]{};
         int best_flow = -1, best_cost = 0;
         auto enumerate = [&](auto&& self, size_t index, int cost) -> void {

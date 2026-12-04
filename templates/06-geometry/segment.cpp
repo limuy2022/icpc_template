@@ -24,7 +24,7 @@ Point projection(Point p, Point a, Point b) { // a != b
 }
 ld point_segment_distance(Point p, Point a, Point b) {
     Point v = b - a;
-    if (norm2(v) == 0) return length(p - a);
+    if (sgn(norm2(v)) == 0) return length(p - a);
     ld t = clamp(dot(p - a, v) / norm2(v), 0.0L, 1.0L);
     return length(p - (a + v * t));
 }

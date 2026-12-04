@@ -1,50 +1,28 @@
 #include <bits/stdc++.h>
 using namespace std;
-struct HuffNode {
-    long long weight;
-    int left = -1, right = -1;
-};
-vector<HuffNode> huff;
-int huff_root = -1;
-long long huff_cost = 0;
-void build_huffman(const vector<long long>& weights) {
-    huff.clear();
-    huff_root = -1;
-    huff_cost = 0;
-    using Item = pair<long long, int>;
-    priority_queue<Item, vector<Item>, greater<Item>> q;
-    for (long long w : weights) {
-        int id = (int)huff.size();
-        huff.push_back({w});
-        q.push({w, id});
-    }
-    while (q.size() > 1) {
-        auto [a, u] = q.top();
-        q.pop();
-        auto [b, v] = q.top();
-        q.pop();
-        int id = (int)huff.size();
-        huff.push_back({a + b, u, v});
-        huff_cost += a + b;
-        q.push({a + b, id});
-    }
-    if (!q.empty()) huff_root = q.top().second;
-}
-vector<string> huffman_codes(int leaves) {
-    vector<string> result(leaves);
-    if (huff_root == -1) return result;
-    vector<pair<int, string>> todo{{huff_root, ""}};
-    while (!todo.empty()) {
-        auto [u, code] = todo.back();
-        todo.pop_back();
-        if (huff[u].left == -1)
-            result[u] = code;
-        else {
-            todo.push_back({huff[u].right, code + '1'});
-            todo.push_back({huff[u].left, code + '0'});
+// k-ary Huffman: returns {min WPL, min max-depth}
+pair<long long, int> huffman(const vector<long long>& w, int k = 2) {
+    using P = pair<long long, int>; // (weight, depth)
+    priority_queue<P, vector<P>, greater<P>> pq;
+    for (long long x : w) pq.push({x, 0});
+    if (pq.size() <= 1) return {0, 0};
+    int rem = (pq.size() - 1) % (k - 1);
+    if (rem)
+        for (int i = 0; i < k - 1 - rem; ++i) pq.push({0, 0});
+    long long cost = 0;
+    while (pq.size() > 1) {
+        long long sum = 0;
+        int dep = 0;
+        for (int i = 0; i < k; ++i) {
+            auto [v, d] = pq.top();
+            pq.pop();
+            sum += v;
+            dep = max(dep, d + 1);
         }
+        cost += sum;
+        pq.push({sum, dep});
     }
-    return result;
+    return {cost, pq.top().second};
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

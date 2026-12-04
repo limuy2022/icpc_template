@@ -72,7 +72,7 @@ int main() {
     ld area2 = 0;
     for (size_t i = 0; i < clipped.size(); ++i)
         area2 += cross(clipped[i], clipped[(i + 1) % clipped.size()]);
-    assert(area2 == 16);
+    assert(area2 == 16 && clip_left(square, a, c).size() == 3);
     assert(incircle(a, b, c, {2, 2}) > 0 && incircle(a, b, c, d) == 0);
     assert(invert_point(b, a, 4).x == 1);
     auto [inside, boundary] = lattice_polygon({{0, 0}, {4, 0}, {4, 4}, {0, 4}});

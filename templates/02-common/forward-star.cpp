@@ -6,7 +6,8 @@ template <class W = int> struct ForwardStar {
         int v, next;
         W val;
     } line[GA]{};
-    int n, cnt = 0, head[GN]{};
+    int n = 0, cnt = 0, head[GN]{};
+    ForwardStar() = default;
     ForwardStar(int n) : n(n) {}
     void init(int vertices) {
         n = vertices;

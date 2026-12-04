@@ -22,7 +22,7 @@ int tree_centroids(const Graph& g) {
             order[used++] = v;
         }
     }
-    for (int i = n - 1; i >= 0; --i) {
+    for (int i = used - 1; i >= 0; --i) {
         int u = order[i], largest = 0;
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;

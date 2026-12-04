@@ -3,53 +3,30 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../02-common/forward-star.cpp"
 #endif // PDF: endhide
-int fa[GN], dep[GN], sub[GN], son[GN];
-int top[GN], pos[GN], rev[GN];
+int fa[GN], dep[GN], sub[GN], son[GN], top[GN], pos[GN], rev[GN], hld_tim;
+void hld_dfs1(const Graph& g, int u, int p) {
+    fa[u] = p, dep[u] = (u == p ? 0 : dep[p] + 1), sub[u] = 1, son[u] = -1;
+    for (int i = g.head[u]; i; i = g.line[i].next) {
+        int v = g.line[i].v;
+        if (v == p) continue;
+        hld_dfs1(g, v, u);
+        sub[u] += sub[v];
+        if (son[u] == -1 || sub[v] > sub[son[u]]) son[u] = v;
+    }
+}
+void hld_dfs2(const Graph& g, int u, int chain) {
+    top[u] = chain, pos[u] = ++hld_tim, rev[hld_tim] = u;
+    if (son[u] != -1) hld_dfs2(g, son[u], chain);
+    for (int i = g.head[u]; i; i = g.line[i].next) {
+        int v = g.line[i].v;
+        if (v != fa[u] && v != son[u]) hld_dfs2(g, v, v);
+    }
+}
 void build_hld(const Graph& g, int root = 1) {
-    int n = g.n;
-    fill_n(sub + 1, n, 1);
-    fill_n(son + 1, n, -1);
-    if (n == 0) return;
-    static int order[GN];
-    int used = 1;
-    order[0] = root;
-    fa[root] = root;
-    dep[root] = 0;
-    for (int i = 0; i < n; ++i) {
-        int u = order[i];
-        for (int id = g.head[u]; id; id = g.line[id].next) {
-            int v = g.line[id].v;
-            if (v == fa[u]) continue;
-            fa[v] = u;
-            dep[v] = dep[u] + 1;
-            order[used++] = v;
-        }
-    }
-    for (int i = n - 1; i >= 0; --i) {
-        int u = order[i];
-        for (int id = g.head[u]; id; id = g.line[id].next) {
-            int v = g.line[id].v;
-            if (fa[v] != u) continue;
-            sub[u] += sub[v];
-            if (son[u] == -1 || sub[v] > sub[son[u]]) son[u] = v;
-        }
-    }
-    int timer = 1;
-    static int tasks[GN];
-    int pending = 0;
-    tasks[pending++] = root;
-    while (pending) {
-        int u = tasks[--pending], chain = u;
-        for (; u != -1; u = son[u]) {
-            top[u] = chain;
-            pos[u] = timer;
-            rev[timer++] = u;
-            for (int id = g.head[u]; id; id = g.line[id].next) {
-                int v = g.line[id].v;
-                if (fa[v] == u && v != son[u]) tasks[pending++] = v;
-            }
-        }
-    }
+    if (!g.n) return;
+    hld_tim = 0;
+    hld_dfs1(g, root, root);
+    hld_dfs2(g, root, root);
 }
 int hld_lca(int u, int v) {
     while (top[u] != top[v]) {

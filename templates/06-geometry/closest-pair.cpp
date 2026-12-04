@@ -6,7 +6,8 @@ using namespace std;
 ld closest_pair2(vector<Point> p) {
     if (p.size() < 2) return numeric_limits<ld>::infinity();
     sort(p.begin(), p.end(), lex_less);
-    vector<Point> buffer(p.size());
+    vector<Point> buffer(p.size()), strip;
+    strip.reserve(p.size());
     auto by_y = [](Point a, Point b) { return a.y != b.y ? a.y < b.y : a.x < b.x; };
     auto solve = [&](auto&& self, int l, int r) -> ld {
         if (r - l <= 3) {
@@ -22,7 +23,7 @@ ld closest_pair2(vector<Point> p) {
         merge(p.begin() + l, p.begin() + mid, p.begin() + mid, p.begin() + r,
               buffer.begin() + l, by_y);
         copy(buffer.begin() + l, buffer.begin() + r, p.begin() + l);
-        vector<Point> strip;
+        strip.clear();
         for (int i = l; i < r; ++i) {
             ld dx = p[i].x - middle_x;
             if (dx * dx >= best) continue;

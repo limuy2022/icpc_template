@@ -1,8 +1,6 @@
 # 计算几何 · 二维基础与精度
 
-按 OI Wiki 计算几何目录的 13 个专题编排，覆盖二维与三维基础、距离、Pick、三角剖分、凸包、扫描线、卡壳、半平面交、最近点对、随机增量、最小圆覆盖、反演。
-
-几何页码：二维基础 34、线与多边形 35、圆 36、三维 37、距离与 Pick 38、凸包 39、扫描线 40、卡壳 41、半平面交 42、最近点对 43、最小圆覆盖 44、三角剖分 45、反演 46、有理数 47。
+按 OI Wiki 计算几何目录的 13 个专题编排，覆盖二维与三维基础、距离、Pick、三角剖分、凸包、扫描线、卡壳、半平面交、最近点对、最小圆覆盖、反演与有理数。
 
 ## 点、向量与共用函数
 
@@ -139,6 +137,10 @@ for each remaining point P:
 
 # 计算几何 · 二维凸包与 Minkowski 和
 
+- **适用问题**：点集最小周长/面积包围盒、凸包直径与宽度前置、凸包上二分/切线查询、两凸包 Minkowski 和。
+- **复杂度**：Andrew 单调链 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：调用 `auto h = convex_hull(pts);` 返回逆时针严格凸包顶点（自动去重且去掉共线边点）。
+
 ## Andrew 单调链（只留极点，逆时针）
 
 [C++ 源码](../templates/06-geometry/convex-hull.cpp)
@@ -170,6 +172,10 @@ for each remaining point P:
 - 二维离线数点按 x 排序，将 y 压缩，用区间计数结构维护。矩形查询拆为四个前缀，边界统一$\leq $或 <。
 
 # 计算几何 · 旋转卡壳
+
+- **适用问题**：点集最远点对（凸包直径）、最小面积/周长外接矩形、两凸包最小/最大距离。
+- **复杂度**：求凸包 $\mathcal{O}(n \log n)$，卡壳本身 $\mathcal{O}(h)$（$h$ 为凸包点数）。
+- **用法**：先求凸包 `h = convex_hull(pts)`，再调 `convex_diameter2(h)` 返回最远点对距离的**平方**。
 
 ## 凸包直径（平方距离）
 
@@ -233,6 +239,10 @@ intersect each pair of adjacent deque lines, including last with first
 
 # 计算几何 · 平面最近点对
 
+- **适用问题**：给定平面 $n$ 个点，求任意两点间最小欧氏距离。
+- **复杂度**：分治 + 按 $y$ 归并 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：直接调 `closest_pair2(pts)` 返回最近点对距离的**平方**（点数 $< 2$ 返回 $+\infty$）。
+
 ## 分治与归并，$\mathcal{O}(n \log  n)$
 
 [C++ 源码](../templates/06-geometry/closest-pair.cpp)
@@ -248,6 +258,10 @@ intersect each pair of adjacent deque lines, including last with first
 - 最小周长三角形也可用分治带状筛选，但阈值与常数邻域需重新证明，不能把点对代码直接换成三重循环。
 
 # 计算几何 · 随机增量与最小圆覆盖
+
+- **适用问题**：求覆盖平面给定 $n$ 个点的最小半径圆（圆心与半径）。
+- **复杂度**：随机打乱后期望 $\mathcal{O}(n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：直接调 `Circle c = smallest_circle(pts);`，读 `c.o`（圆心）与 `c.r`（半径）。
 
 ## 三点外接圆与三层循环
 
@@ -340,7 +354,7 @@ Divide and conquer:
 
 # 计算几何 · 手写有理数
 
-分数始终约为最简形式，分母为正，零统一为 0/1。分子和分母存 ll，中间运算用 i128，约分用 GNU 的 std::__gcd，传入同类型非负整数。类型别名见第 13 页。
+分数始终约为最简形式，分母为正，零统一为 0/1。分子和分母存 ll，中间运算用 i128，约分用 GNU 的 std::__gcd，传入同类型非负整数（类型别名见数论章）。
 
 [C++ 源码](../templates/06-geometry/rational.cpp)
 

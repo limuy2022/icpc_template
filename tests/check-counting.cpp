@@ -82,6 +82,7 @@ int main() {
                 if (!sub) break;
             }
             assert(spanning_tree_count(graph, mod) == trees);
+            assert(spanning_tree_count(graph, 12) == trees % 12);
         }
         assert(conn[n] == count &&
                unlabeled_simple_graphs(n, mod) == (ll)classes.size());
@@ -112,14 +113,8 @@ int main() {
     for (int trial = 0; trial < 100; ++trial) {
         vector<ll> weights(rng() % 7);
         for (ll& x : weights) x = 1 + rng() % 10;
-        build_huffman(weights);
-        auto codes = huffman_codes(weights.size());
-        ll cost = 0;
-        for (size_t i = 0; i < codes.size(); ++i) {
-            cost += weights[i] * codes[i].size();
-            for (size_t j = 0; j < codes.size(); ++j)
-                if (i != j) assert(codes[j].compare(0, codes[i].size(), codes[i]) != 0);
-        }
-        assert(huff_cost == cost && cost == brute_huffman(brute_huffman, weights));
+        auto [cost, dep] = huffman(weights);
+        assert(cost == brute_huffman(brute_huffman, weights));
+        assert(weights.size() <= 1 ? dep == 0 : dep >= 1);
     }
 }

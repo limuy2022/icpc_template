@@ -3,8 +3,10 @@ import os
 from gen import make_case
 
 candidate, brute = "./main", "./brute"
+tc = 0
 
 while True:
+    tc += 1
     with open("fail.in", "w") as f:
         f.write(make_case())
     if (
@@ -14,3 +16,5 @@ while True:
     ):
         print("FAIL")
         break
+    if tc % 100 == 0:
+        print(f"PASS {tc}")

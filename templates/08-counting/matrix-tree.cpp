@@ -4,29 +4,28 @@ using namespace std;
 #include "../05-number-theory/modular-arithmetic.cpp"
 #include "../02-common/forward-star.cpp"
 #endif // PDF: endhide
-ll determinant_mod(vector<vector<ll>> a, ll p) { // square; p prime
+// 辗转相除求行列式，同时支持质数与合数模数 p
+ll determinant_mod(vector<vector<ll>> a, ll p) {
     int n = (int)a.size();
     for (auto& row : a)
         for (ll& x : row) x = norm(x, p);
-    ll answer = 1 % p;
+    ll ans = 1 % p;
     for (int col = 0; col < n; ++col) {
-        int pivot = col;
-        while (pivot < n && a[pivot][col] == 0) ++pivot;
-        if (pivot == n) return 0;
-        if (pivot != col) {
-            swap(a[pivot], a[col]);
-            answer = norm(-answer, p);
-        }
-        ll value = a[col][col], inv = pow_mod(value, p - 2, p);
-        answer = mul_mod(answer, value, p);
         for (int i = col + 1; i < n; ++i) {
-            ll factor = mul_mod(a[i][col], inv, p);
-            for (int j = col + 1; j < n; ++j)
-                a[i][j] = norm((i128)a[i][j] - mul_mod(factor, a[col][j], p), p);
-            a[i][col] = 0;
+            while (a[i][col]) {
+                ll t = a[col][col] / a[i][col];
+                if (t) {
+                    for (int j = col; j < n; ++j)
+                        a[col][j] = (a[col][j] - (i128)t * a[i][j] % p + p) % p;
+                }
+                swap(a[col], a[i]);
+                ans = ans ? p - ans : 0;
+            }
         }
+        ans = (i128)ans * a[col][col] % p;
+        if (!ans) return 0;
     }
-    return answer;
+    return ans;
 }
 ll spanning_tree_count(const ForwardStar<ll>& g, ll p) {
     int n = g.n;

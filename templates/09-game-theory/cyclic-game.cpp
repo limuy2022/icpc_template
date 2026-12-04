@@ -6,8 +6,8 @@ using namespace std;
 int outcome[GN];
 void game_outcomes(const Graph& g) {
     int n = g.n;
-    static Graph reverse(0);
-    reverse.init(n);
+    static Graph rg;
+    rg.init(n);
     static int remain[GN];
     fill_n(remain + 1, n, 0);
     fill_n(outcome + 1, n, 0);
@@ -15,7 +15,7 @@ void game_outcomes(const Graph& g) {
     for (int u = 1; u <= n; ++u) {
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
-            reverse.add(v, u);
+            rg.add(v, u);
             ++remain[u];
         }
         if (remain[u] == 0) {
@@ -26,8 +26,8 @@ void game_outcomes(const Graph& g) {
     while (!q.empty()) {
         int v = q.front();
         q.pop();
-        for (int id = reverse.head[v]; id; id = reverse.line[id].next) {
-            int u = reverse.line[id].v;
+        for (int id = rg.head[v]; id; id = rg.line[id].next) {
+            int u = rg.line[id].v;
             if (outcome[u] != 0) continue;
             if (outcome[v] == -1) {
                 outcome[u] = 1;

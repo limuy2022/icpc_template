@@ -8,7 +8,7 @@ void catalan_numbers(int n, ll mod, ll c[]) { // c has at least n+1 entries
     for (int k = 1; k <= n; ++k) {
         c[k] = 0;
         for (int i = 0; i < k; ++i)
-            c[k] = norm((i128)c[k] + mul_mod(c[i], c[k - 1 - i], mod), mod);
+            c[k] = (ll)((c[k] + (i128)c[i] * c[k - 1 - i]) % mod);
     }
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

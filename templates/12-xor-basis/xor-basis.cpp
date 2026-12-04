@@ -4,45 +4,58 @@ using namespace std;
 #include "../05-number-theory/modular-arithmetic.cpp"
 #endif // PDF: endhide
 struct XorBasis {
-    u64 b[64]{};
-    int rank = 0;
-    bool dependent = false;
+    u64 a[64]{}, d[64]{};
+    int rank = 0, cnt = 0;
+    bool zero = false; // 是否能由非空子集异或出 0
     bool insert(u64 x) {
-        for (int i = 63; i >= 0; --i)
-            if ((x >> i) & 1ULL) {
-                if (!b[i]) {
-                    b[i] = x;
-                    ++rank;
-                    return true;
-                }
-                x ^= b[i];
-            }
-        dependent = true;
-        return false;
+        for (int b = 63; b >= 0; --b) {
+            if (!(x >> b & 1)) continue;
+            if (!a[b]) return a[b] = x, ++rank, true;
+            x ^= a[b];
+        }
+        return zero = true, false;
     }
     bool contains(u64 x) const {
-        for (int i = 63; i >= 0; --i)
-            if ((x >> i) & 1ULL) {
-                if (!b[i]) return false;
-                x ^= b[i];
+        for (int b = 63; b >= 0; --b)
+            if (x >> b & 1) {
+                if (!a[b]) return false;
+                x ^= a[b];
             }
         return true;
     }
-    u64 max_xor(u64 seed = 0) const {
-        for (int i = 63; i >= 0; --i) seed = max(seed, seed ^ b[i]);
-        return seed;
+    u64 max_xor(u64 x = 0) const {
+        for (int b = 63; b >= 0; --b) x = max(x, x ^ a[b]);
+        return x;
     }
-    u64 min_xor(u64 seed = 0) const {
-        for (int i = 63; i >= 0; --i) seed = min(seed, seed ^ b[i]);
-        return seed;
+    u64 min_xor(u64 x = 0) const {
+        for (int b = 63; b >= 0; --b) x = min(x, x ^ a[b]);
+        return x;
     }
-    void merge(const XorBasis& other) {
-        dependent = dependent || other.dependent;
-        for (u64 x : other.b)
-            if (x) insert(x);
+    void merge(const XorBasis& o) {
+        zero |= o.zero;
+        for (int b = 0; b < 64; ++b)
+            if (o.a[b]) insert(o.a[b]);
     }
-    void ordered_vectors(u64 out[]) const;
-    optional<u64> kth(u128 k, bool nonempty = false) const;
+    void build() { // 查询 kth 前调用一次，O(64^2)
+        u64 t[64];
+        copy_n(a, 64, t);
+        cnt = 0;
+        for (int i = 0; i < 64; ++i) {
+            if (!t[i]) continue;
+            for (int j = 0; j < i; ++j)
+                if (t[i] >> j & 1) t[i] ^= t[j];
+            d[cnt++] = t[i];
+        }
+    }
+    // 0-based 第 k 小；nonempty=true 仅考虑非空子集；越界返回 false
+    bool kth(u128 k, u64& res, bool nonempty = false) const {
+        if (nonempty && !zero) ++k;
+        if (k >= ((u128)1 << cnt)) return false;
+        res = 0;
+        for (int i = 0; i < cnt; ++i)
+            if ((k >> i) & 1) res ^= d[i];
+        return true;
+    }
 };
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

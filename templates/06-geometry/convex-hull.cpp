@@ -6,7 +6,9 @@ using namespace std;
 vector<Point> convex_hull(vector<Point> p) {
     sort(p.begin(), p.end(), lex_less);
     p.erase(unique(p.begin(), p.end(),
-                   [](Point a, Point b) { return a.x == b.x && a.y == b.y; }),
+                   [](Point a, Point b) {
+                       return sgn(a.x - b.x) == 0 && sgn(a.y - b.y) == 0;
+                   }),
             p.end());
     if (p.size() <= 1) return p;
     vector<Point> lower, upper;

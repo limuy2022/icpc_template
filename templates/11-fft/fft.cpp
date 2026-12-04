@@ -1,32 +1,33 @@
 #include <bits/stdc++.h>
 using namespace std;
-using Complex = complex<long double>;
-void fft(vector<Complex>& a, bool inverse_transform) {
-    size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; ++i) {
-        size_t bit = n >> 1;
+struct C {
+    double x, y;
+    C operator+(C o) const { return {x + o.x, y + o.y}; }
+    C operator-(C o) const { return {x - o.x, y - o.y}; }
+    C operator*(C o) const { return {x * o.x - y * o.y, x * o.y + y * o.x}; }
+};
+void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
+    int n = (int)a.size();
+    for (int i = 1, j = 0; i < n; ++i) {
+        int bit = n >> 1;
         for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) swap(a[i], a[j]);
+        if (i < (j ^= bit)) swap(a[i], a[j]);
     }
-    long double pi = acosl(-1.0L);
-    for (size_t len = 2; len <= n;) {
-        long double angle = (inverse_transform ? -2 : 2) * pi / len;
-        Complex root(cosl(angle), sinl(angle));
-        for (size_t start = 0; start < n; start += len) {
-            Complex w(1, 0);
-            for (size_t j = 0; j < len / 2; ++j) {
-                Complex x = a[start + j], y = a[start + j + len / 2] * w;
-                a[start + j] = x + y;
-                a[start + j + len / 2] = x - y;
-                w *= root;
+    static const double PI = acos(-1.0);
+    for (int len = 2; len <= n; len <<= 1) {
+        int half = len >> 1;
+        double ang = inv * 2.0 * PI / len;
+        vector<C> w(half);
+        for (int j = 0; j < half; ++j) w[j] = {cos(ang * j), sin(ang * j)};
+        for (int i = 0; i < n; i += len)
+            for (int j = 0; j < half; ++j) {
+                C u = a[i + j], v = a[i + j + half] * w[j];
+                a[i + j] = u + v;
+                a[i + j + half] = u - v;
             }
-        }
-        if (len == n) break;
-        len <<= 1;
     }
-    if (inverse_transform)
-        for (Complex& x : a) x /= (long double)n;
+    if (inv == -1)
+        for (C& x : a) x.x /= n, x.y /= n;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

@@ -25,6 +25,7 @@ int ac_insert(string_view s) {
     return u; // save endpoint for this pattern
 }
 void ac_build() {
+    ac_used = 0;
     for (int c = 0; c < 26; ++c)
         if (ac[0].go[c]) ac_order[ac_used++] = ac[0].go[c];
     for (int i = 0; i < ac_used; ++i) {
