@@ -44,3 +44,49 @@ $998244353 = 119 \cdot 2^{23} + 1$，原根 $g = 3$，无浮点精度误差，�
 - **用法**：任意模数乘法调 `convolution_mtt(a, b, mod)`（依赖 `fft.cpp`）；多项式求逆调 `poly_inv(a, m)`（要求 `a[0] != 0`，依赖 `ntt.cpp`）。
 
 [C++ 源码](../templates/11-fft/mtt-poly-inv.cpp)
+
+# 多项式 · 除法、取模与对数（ln）
+
+- **适用问题**：多项式求导、积分、带余除法取模与 $\ln A(x) \bmod x^m$。
+- **复杂度**：均为 $\mathcal{O}(N \log N)$（依赖 `ntt.cpp` 与 `mtt-poly-inv.cpp`）。
+- **用法**：`poly_div_mod(a, b)` 返回 `{q, r}`；`poly_ln(a, m)` 要求 `a[0] == 1`。
+
+[C++ 源码](../templates/11-fft/poly-div-ln.cpp)
+
+# 多项式 · 指数、开根与快速幂（exp / sqrt / pow）
+
+- **适用问题**：牛顿迭代求 $\exp A(x)$、$\sqrt{A(x)}$ 与 $A(x)^k \bmod x^m$。
+- **复杂度**：均为 $\mathcal{O}(N \log N)$（依赖 `poly-div-ln.cpp`）。
+- **用法**：`poly_exp` 要求 `a[0] == 0`；`poly_sqrt` 要求 `a[0] == 1`；`poly_pow` 自动处理前导零与 `a[0] != 1`。
+
+[C++ 源码](../templates/11-fft/poly-exp-sqrt-pow.cpp)
+
+# 多项式 · 常系数齐次线性递推（Bostan-Mori）
+
+- **适用问题**：给定前 $k$ 项与递推式 $a_n = \sum_{j=1}^k c_j a_{n-j}$，求超大下标 $a_n \bmod 998244353$（可与 Berlekamp-Massey 串联）。
+- **复杂度**：时间 $\mathcal{O}(k \log k \log n)$，空间 $\mathcal{O}(k)$。
+- **用法**：`linear_recurrence(a, c, n)` 中 `c[0]` 对应 $a_{n-1}$ 的系数；也可直接调 `bostan_mori(P, Q, n)` 求 $[x^n] P(x)/Q(x)$。
+
+[C++ 源码](../templates/11-fft/bostan-mori.cpp)
+
+# 多项式 · 多点求值与快速插值
+
+- **适用问题**：对 $m$ 个任意点一次性求 $f(x_i)$，或由 $m$ 个点值反求唯一 $m-1$ 次插值多项式。
+- **复杂度**：时间 $\mathcal{O}(N \log^2 N)$，空间 $\mathcal{O}(N \log N)$。
+- **用法**：依赖 `ntt.cpp`、`mtt-poly-inv.cpp` 与 `poly-ops.cpp`；快速插值要求 `xs` 两两不同。
+
+[C++ 源码](../templates/11-fft/poly-eval-interp.cpp)
+
+# 多项式 · 平移与 Chirp Z 变换
+
+- **适用问题**：`poly_taylor_shift` 求 $f(x+c)$；`poly_value_shift` 由 $f(0..n-1)$ 求 $f(c..c+m-1)$；`chirp_z` 求等比数列点值 $f(c^0), f(c^1), \dots, f(c^{m-1})$。
+- **复杂度**：三者均为 $\mathcal{O}(N \log N)$（依赖 `ntt.cpp`）。
+
+[C++ 源码](../templates/11-fft/poly-shift-czt.cpp)
+
+# 多项式 · 分治 NTT、幂级数复合与拉格朗日反演
+
+- **适用问题**：`cdq_ntt` 解决半在线卷积 $f_i = \sum_{j=1}^i f_{i-j} g_j$；`poly_comp` 计算 $f(g(x)) \bmod x^m$（Brent-Kung 分块）；`lagrange_inversion_nth` 求复合逆单项 $[x^n] f^{-1}(x)$。
+- **复杂度**：分治 NTT 为 $\mathcal{O}(N \log^2 N)$；复合为 $\mathcal{O}(N \sqrt{N} \log N + N^2)$；单点拉格朗日反演为 $\mathcal{O}(N \log N)$。
+
+[C++ 源码](../templates/11-fft/poly-cdq-comp.cpp)

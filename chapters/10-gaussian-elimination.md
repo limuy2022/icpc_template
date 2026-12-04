@@ -27,3 +27,9 @@ p 为质数，每行 n + 1 项。返回秩（无解返回 `-1`），有解时解
 [C++ 源码](../templates/10-gaussian-elimination/xor-gauss.cpp)
 
 - 有解时解数为 $2^{n - r}$；常用于开关灯/网格翻转模型。若需最少操作次数，可在自由元较少时枚举零空间组合。
+
+# 线性代数 · 任意模数行列式与特征多项式
+
+- **适用问题**：`det_any_mod` 用辗转相除消元求任意正模数行列式（$\mathcal{O}(n^3 + n^2\log M)$）；`char_poly` 用 Hessenberg 约化求模素数特征多项式 $\det(xI - A)$（$\mathcal{O}(n^3)$）。
+
+[C++ 源码](../templates/10-gaussian-elimination/det-charpoly.cpp)

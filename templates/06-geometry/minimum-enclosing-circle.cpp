@@ -28,7 +28,7 @@ Circle through_three(Point a, Point b, Point c) {
     return {o, length(o - a)};
 }
 Circle smallest_circle(vector<Point> p) {
-    static mt19937 rng(114514);
+    static mt19937 rng(random_device{}());
     shuffle(p.begin(), p.end(), rng);
     Circle c{{0, 0}, -1};
     for (int i = 0; i < (int)p.size(); ++i)

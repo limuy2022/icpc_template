@@ -382,3 +382,85 @@ original flow on edge = l + reverse residual of its saved edge
 - **用法**：调 `build_kruskal_tree(n, edges)`，边点编号 `n+1..krt_tot`，点权 `krt_val[u]` 为合并边权。
 
 [C++ 源码](../templates/07-graphs/kruskal-tree.cpp)
+
+# 图论 · 最短路（Dijkstra / SPFA / Johnson）
+
+- **适用问题**：非负权单源最短路（Dijkstra）、负权边与差分约束判负环（SPFA）、含负权边全源最短路（Johnson）。
+- **复杂度**：Dijkstra $\mathcal{O}(m \log n)$；SPFA 最坏 $\mathcal{O}(nm)$；Johnson $\mathcal{O}(nm \log n)$。
+
+[C++ 源码](../templates/07-graphs/shortest-path.cpp)
+
+# 图论 · MST 与拓扑排序
+
+- **适用问题**：Kruskal 最小生成树（不连通返回 `-1`）、Kahn 拓扑排序（有环返回空）。
+
+[C++ 源码](../templates/07-graphs/mst-topo.cpp)
+
+# 图论 · 树的直径与 $O(1)$ RMQ LCA
+
+- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`elca_*`）。
+
+[C++ 源码](../templates/07-graphs/tree-diam-lca.cpp)
+
+# 图论 · $k$ 短路与同余最短路
+
+- **适用问题**：`kth_shortest_path` 用反图 Dijkstra 估价 + A\* 求第 $k$ 短路；`mod_shortest_path_count` 求非负整数线性组合在 $[0, L]$ 内可表出个数。
+
+[C++ 源码](../templates/07-graphs/kth-path.cpp)
+
+# 图论 · 点分治与最小斯坦纳树
+
+## 01 · 点分治（树上距离 $\le K$ 点对计数）
+
+[C++ 源码](../templates/07-graphs/centroid-decomp.cpp)
+
+# 图论 · 最小斯坦纳树与稳定匹配
+
+- **适用问题**：`steiner_tree` 求含 $k$ 个关键点的最小连通子图（$\mathcal{O}(n \cdot 3^k + m \log m \cdot 2^k)$）；`stable_match` 用 Gale-Shapley 求稳定匹配（$\mathcal{O}(n^2)$）。
+
+[C++ 源码](../templates/07-graphs/steiner-tree.cpp)
+
+[C++ 源码](../templates/07-graphs/stable-match.cpp)
+
+# 图论 · 上下界网络流（可执行封装）
+
+- **适用问题**：无源汇可行流（`bf_feasible`）、有源汇上下界最大流/最小流（`bf_solve(s, t, is_min)`），自包含 Dinic 零宏污染。
+
+[C++ 源码](../templates/07-graphs/bounded-flow.cpp)
+
+# 图论 · Stoer-Wagner 全局最小割与最小割树
+
+## 01 · Stoer-Wagner 无向图全局最小割（$\mathcal{O}(V^3)$）
+
+[C++ 源码](../templates/07-graphs/stoer-wagner.cpp)
+
+# 图论 · 最小割树（Gomory-Hu Tree）
+
+- **适用问题**：仅需 $V-1$ 次最大流即可求无向带权图任意两点间最小割（树上路径最小边权即为原图两点最小割）。
+
+[C++ 源码](../templates/07-graphs/gomory-hu.cpp)
+
+# 图论 · 支配树（Lengauer-Tarjan）
+
+- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `dom_idom[u]`（必经点问题）。
+- **复杂度**：时间 $\mathcal{O}((V + E) \log V)$，空间 $\mathcal{O}(V + E)$。
+
+[C++ 源码](../templates/07-graphs/dominator-tree.cpp)
+
+# 图论 · 三元环、四元环计数与最小环
+
+- **适用问题**：无向简单图三元环/四元环计数（$\mathcal{O}(m\sqrt{m})$）与无向正权图 Floyd 最小环（$\mathcal{O}(V^3)$）。
+
+[C++ 源码](../templates/07-graphs/cycle-counting.cpp)
+
+# 图论 · 弦图 MCS、最大团与 LGV 引理
+
+## 01 · 弦图判定（MCS）与 Bron-Kerbosch 最大团
+
+[C++ 源码](../templates/07-graphs/chordal-clique.cpp)
+
+# 图论 · LGV 引理（DAG 不相交路径计数）
+
+- **适用问题**：DAG 上从起点集 $A$ 到终点集 $B$ 的 $k$ 条两两不相交路径方案数（$\det(e(A_i, B_j)) \bmod p$）。
+
+[C++ 源码](../templates/07-graphs/lgv-lemma.cpp)

@@ -1,0 +1,388 @@
+#include <cassert>
+#include "templates/15-data-structures/cartesian-tree.cpp"
+#include "templates/15-data-structures/dsu-advanced.cpp"
+#include "templates/15-data-structures/leftist-tree.cpp"
+#include "templates/15-data-structures/block-array.cpp"
+#include "templates/15-data-structures/cat-tree.cpp"
+#include "templates/15-data-structures/seg-beats.cpp"
+#include "templates/15-data-structures/splay.cpp"
+#include "templates/15-data-structures/persistent-trie.cpp"
+#include "templates/15-data-structures/persistent-dsu.cpp"
+#include "templates/15-data-structures/persistent-fhq.cpp"
+#include "templates/15-data-structures/bit-segtree.cpp"
+#include "templates/15-data-structures/kd-tree.cpp"
+#include "templates/15-data-structures/lct.cpp"
+#include "templates/15-data-structures/divide-combine-tree.cpp"
+
+int main() {
+    mt19937 rng(1502);
+    // 1. Cartesian Tree
+    {
+        vector<int> a = {0, 5, 2, 8, 1, 4, 3, 7, 6}, ls, rs;
+        int rt = build_cartesian_tree(a, ls, rs);
+        assert(rt == 4);
+        vector<int> in;
+        function<void(int)> dfs = [&](int u) {
+            if (!u) return;
+            if (ls[u]) assert(a[ls[u]] >= a[u]);
+            if (rs[u]) assert(a[rs[u]] >= a[u]);
+            dfs(ls[u]), in.push_back(u), dfs(rs[u]);
+        };
+        dfs(rt);
+        assert(in == vector<int>({1, 2, 3, 4, 5, 6, 7, 8}));
+    }
+    // 2. Weighted DSU & Rollback DSU (randomized vs brute graph / snapshots)
+    {
+        for (int tc = 0; tc < 30; ++tc) {
+            int n = 2 + rng() % 12;
+            wdsu_init(n);
+            vector<vector<pair<int, long long>>> adj(n + 1);
+            for (int op = 0; op < 40; ++op) {
+                int u = 1 + rng() % n, v = 1 + rng() % n;
+                long long w = int(rng() % 21) - 10;
+                // BFS in brute graph to see if u and v are connected and their potential diff
+                vector<long long> dist(n + 1, 0);
+                vector<bool> vis(n + 1, false);
+                queue<int> q;
+                q.push(v), vis[v] = true;
+                while (!q.empty()) {
+                    int x = q.front();
+                    q.pop();
+                    for (auto [y, d] : adj[x])
+                        if (!vis[y]) vis[y] = true, dist[y] = dist[x] + d, q.push(y);
+                }
+                bool exp_ok = !vis[u] || dist[u] == w;
+                assert(wdsu_unite(u, v, w) == exp_ok);
+                if (exp_ok && !vis[u]) {
+                    adj[v].push_back({u, w});
+                    adj[u].push_back({v, -w});
+                }
+                int a = 1 + rng() % n, b = 1 + rng() % n;
+                // Check consistency on connected pair
+                if (wdsu_find(a) == wdsu_find(b)) {
+                    vector<long long> d2(n + 1, 0);
+                    vector<bool> v2(n + 1, false);
+                    queue<int> q2;
+                    q2.push(b), v2[b] = true;
+                    while (!q2.empty()) {
+                        int x = q2.front();
+                        q2.pop();
+                        for (auto [y, d] : adj[x])
+                            if (!v2[y]) v2[y] = true, d2[y] = d2[x] + d, q2.push(y);
+                    }
+                    assert(v2[a] && wdsu_d[a] - wdsu_d[b] == d2[a]);
+                }
+            }
+        }
+        // Rollback DSU nested checkpoints
+        for (int tc = 0; tc < 20; ++tc) {
+            int n = 4 + rng() % 12;
+            rdsu_init(n);
+            vector<pair<int, int>> edges;
+            vector<pair<int, int>> checkpoints; // (rdsu_top, edges.size())
+            for (int op = 0; op < 60; ++op) {
+                int act = rng() % 4;
+                if (act <= 1) {
+                    if (rng() % 2) checkpoints.push_back({rdsu_top, (int)edges.size()});
+                    int u = 1 + rng() % n, v = 1 + rng() % n;
+                    rdsu_unite(u, v);
+                    edges.push_back({u, v});
+                } else if (act == 2 && !checkpoints.empty()) {
+                    auto [tp, esz] = checkpoints.back();
+                    checkpoints.pop_back();
+                    rdsu_rollback(tp);
+                    edges.resize(esz);
+                }
+                // Verify comps and connectivity against brute DSU
+                vector<int> fa(n + 1);
+                iota(fa.begin(), fa.end(), 0);
+                function<int(int)> f = [&](int x) { return fa[x] == x ? x : fa[x] = f(fa[x]); };
+                int comps = n;
+                for (auto [u, v] : edges)
+                    if (f(u) != f(v)) fa[f(u)] = f(v), --comps;
+                assert(rdsu_comps == comps);
+                int a = 1 + rng() % n, b = 1 + rng() % n;
+                assert((rdsu_find(a) == rdsu_find(b)) == (f(a) == f(b)));
+            }
+        }
+    }
+    // 3. Leftist Tree (randomized multi-test vs brute sets)
+    {
+        for (int tc = 0; tc < 15; ++tc) {
+            int n = 2 + rng() % 25;
+            vector<long long> vals(n + 1);
+            for (int i = 1; i <= n; ++i) vals[i] = int(rng() % 31) - 15;
+            lt_init(n, vals.data());
+            vector<int> grp(n + 1);
+            iota(grp.begin(), grp.end(), 0);
+            vector<set<pair<long long, int>>> heaps(n + 1);
+            vector<bool> dead(n + 1, false);
+            for (int i = 1; i <= n; ++i) heaps[i].insert({vals[i], i});
+            for (int op = 0; op < n * 3; ++op) {
+                if (rng() % 2 == 0) {
+                    int u = 1 + rng() % n, v = 1 + rng() % n;
+                    lt_unite(u, v);
+                    if (!dead[u] && !dead[v] && grp[u] != grp[v]) {
+                        int gu = grp[u], gv = grp[v];
+                        for (auto pr : heaps[gv]) heaps[gu].insert(pr), grp[pr.second] = gu;
+                        heaps[gv].clear();
+                    }
+                } else {
+                    int u = 1 + rng() % n;
+                    auto got = lt_pop(u);
+                    if (dead[u]) {
+                        assert(got.second == -1);
+                    } else {
+                        int gu = grp[u];
+                        auto exp = *heaps[gu].begin();
+                        heaps[gu].erase(heaps[gu].begin());
+                        dead[exp.second] = true;
+                        assert(got == exp);
+                    }
+                }
+            }
+        }
+    }
+    // 4. Block Array & Cat Tree
+    {
+        int n = 25;
+        vector<long long> a(n + 1);
+        for (int i = 1; i <= n; ++i) a[i] = int(rng() % 50) - 25;
+        blk_init(n, a.data());
+        for (int op = 0; op < 40; ++op) {
+            int l = 1 + rng() % n, r = 1 + rng() % n;
+            if (l > r) swap(l, r);
+            long long v = int(rng() % 21) - 10;
+            if (op % 2 == 0) {
+                blk_add(l, r, v);
+                for (int i = l; i <= r; ++i) a[i] += v;
+            } else {
+                int cnt = 0;
+                for (int i = l; i <= r; ++i) cnt += (a[i] < v);
+                assert(blk_count_less(l, r, v) == cnt);
+            }
+        }
+        vector<long long> b(a.begin() + 1, a.end());
+        cat_build(b.data(), n);
+        for (int l = 0; l < n; ++l) {
+            long long s = 0;
+            for (int r = l; r < n; ++r) {
+                s += b[r];
+                assert(cat_query(l, r) == s);
+            }
+        }
+    }
+    // 5. SegBeats
+    {
+        int n = 20;
+        vector<long long> a(n + 1), h(n + 1);
+        for (int i = 1; i <= n; ++i) a[i] = h[i] = int(rng() % 41) - 20;
+        sb_build(1, 1, n, a.data());
+        for (int op = 0; op < 100; ++op) {
+            int l = 1 + rng() % n, r = 1 + rng() % n;
+            if (l > r) swap(l, r);
+            int tp = rng() % 4;
+            if (tp == 0) {
+                long long v = int(rng() % 21) - 10;
+                sb_upd(1, 1, n, l, r, v, false);
+                for (int i = l; i <= r; ++i) a[i] += v, h[i] = max(h[i], a[i]);
+            } else if (tp == 1) {
+                long long v = int(rng() % 41) - 20;
+                sb_upd(1, 1, n, l, r, v, true);
+                for (int i = l; i <= r; ++i) a[i] = min(a[i], v);
+            } else if (tp == 2) {
+                long long s = 0;
+                for (int i = l; i <= r; ++i) s += a[i];
+                assert(sb_query(1, 1, n, l, r).first == s);
+            } else {
+                long long mx = LLONG_MIN;
+                for (int i = l; i <= r; ++i) mx = max(mx, h[i]);
+                assert(sb_query(1, 1, n, l, r).second == mx);
+            }
+        }
+    }
+    // 6. Splay
+    {
+        spl_init();
+        multiset<int> ms;
+        for (int op = 0; op < 200; ++op) {
+            int x = rng() % 30;
+            if (ms.empty() || rng() % 3 != 0) {
+                spl_insert(x), ms.insert(x);
+            } else {
+                int y = *next(ms.begin(), rng() % ms.size());
+                spl_erase(y), ms.erase(ms.find(y));
+            }
+            if (!ms.empty()) {
+                int k = 1 + rng() % ms.size();
+                assert(spl_kth(k) == *next(ms.begin(), k - 1));
+                int rk = 1;
+                for (int v : ms) rk += (v < x);
+                assert(spl_rank(x) == rk);
+            }
+        }
+    }
+    // 7. Persistent Trie, DSU, FHQ
+    {
+        ptr_init();
+        vector<int> arr = {0, 3, 10, 5, 25, 2, 8}, rts(arr.size());
+        for (int i = 1; i < (int)arr.size(); ++i) rts[i] = ptr_insert(rts[i - 1], arr[i]);
+        for (int l = 1; l < (int)arr.size(); ++l)
+            for (int r = l; r < (int)arr.size(); ++r) {
+                int x = 13, best = 0;
+                for (int i = l; i <= r; ++i) best = max(best, arr[i] ^ x);
+                assert(ptr_max_xor(rts[l - 1], rts[r], x) == best);
+            }
+        // Persistent DSU with branching version history vs brute snapshots
+        {
+            int n = 10;
+            vector<int> rts = {pdsu_init(n)};
+            vector<vector<int>> snaps(1, vector<int>(n + 1));
+            iota(snaps[0].begin(), snaps[0].end(), 0);
+            for (int v = 1; v <= 50; ++v) {
+                int base = rng() % v;
+                int a = 1 + rng() % n, b = 1 + rng() % n;
+                rts.push_back(pdsu_unite(rts[base], a, b));
+                auto cur = snaps[base];
+                int ca = cur[a], cb = cur[b];
+                for (int i = 1; i <= n; ++i)
+                    if (cur[i] == cb) cur[i] = ca;
+                snaps.push_back(cur);
+                for (int q = 0; q < 5; ++q) {
+                    int ver = rng() % (v + 1), x = 1 + rng() % n, y = 1 + rng() % n;
+                    assert(pdsu_same(rts[ver], x, y) == (snaps[ver][x] == snaps[ver][y]));
+                }
+            }
+        }
+        // Persistent FHQ with branching version history vs brute multisets
+        {
+            pfhq_init();
+            vector<int> rts = {0};
+            vector<vector<int>> snaps(1);
+            for (int v = 1; v <= 80; ++v) {
+                int base = rng() % v;
+                auto cur = snaps[base];
+                if (cur.empty() || rng() % 3 != 0) {
+                    int x = int(rng() % 30) - 15;
+                    rts.push_back(pfhq_insert(rts[base], x));
+                    cur.push_back(x);
+                    sort(cur.begin(), cur.end());
+                } else {
+                    int idx = rng() % cur.size();
+                    int x = cur[idx];
+                    rts.push_back(pfhq_erase(rts[base], x));
+                    cur.erase(cur.begin() + idx);
+                }
+                snaps.push_back(cur);
+                int ver = rng() % (v + 1);
+                if (!snaps[ver].empty()) {
+                    int k = 1 + rng() % snaps[ver].size();
+                    assert(pfhq_kth(rts[ver], k) == snaps[ver][k - 1]);
+                }
+            }
+        }
+    }
+    // 8. BIT+SegTree & K-D Tree
+    {
+        int n = 15, V = 20;
+        vector<int> a(n + 1);
+        bs_init(n, V);
+        for (int i = 1; i <= n; ++i) a[i] = 1 + rng() % V, bs_add(i, a[i], 1);
+        for (int op = 0; op < 40; ++op) {
+            int pos = 1 + rng() % n, nv = 1 + rng() % V;
+            bs_add(pos, a[pos], -1), a[pos] = nv, bs_add(pos, a[pos], 1);
+            int l = 1 + rng() % n, r = 1 + rng() % n;
+            if (l > r) swap(l, r);
+            int k = 1 + rng() % (r - l + 1);
+            vector<int> seg(a.begin() + l, a.begin() + r + 1);
+            sort(seg.begin(), seg.end());
+            assert(bs_kth(l, r, k) == seg[k - 1]);
+        }
+        vector<KDPt> pts;
+        for (int i = 0; i < 30; ++i)
+            pts.push_back({int(rng() % 41) - 20, int(rng() % 41) - 20, 1 + int(rng() % 10)});
+        kdt_init(pts);
+        for (int q = 0; q < 20; ++q) {
+            long long xl = int(rng() % 21) - 20, xh = xl + rng() % 25;
+            long long yl = int(rng() % 21) - 20, yh = yl + rng() % 25;
+            long long s = 0, best = LLONG_MAX;
+            for (auto& p : pts) {
+                if (xl <= p.x && p.x <= xh && yl <= p.y && p.y <= yh) s += p.w;
+                best = min(best, (p.x - xl) * (p.x - xl) + (p.y - yl) * (p.y - yl));
+            }
+            assert(kdt_rect_sum(kdt_rt, xl, xh, yl, yh) == s);
+            long long got = LLONG_MAX;
+            kdt_near(kdt_rt, xl, yl, got);
+            assert(got == best);
+        }
+    }
+    // 9. LCT (randomized multi-test link/cut/set/findroot/path_xor vs brute DFS forest)
+    {
+        for (int tc = 0; tc < 5; ++tc) {
+            int n = 15;
+            lct_init(n);
+            vector<int> val(n + 1, 0);
+            vector<set<int>> adj(n + 1);
+            for (int i = 1; i <= n; ++i) {
+                val[i] = rng() % 1000;
+                lct_set(i, val[i]);
+            }
+            auto dfs_path = [&](int s, int t) -> pair<bool, int> {
+                vector<int> vis(n + 1, 0);
+                function<int(int)> dfs = [&](int u) -> int {
+                    vis[u] = 1;
+                    if (u == t) return val[u];
+                    for (int v : adj[u])
+                        if (!vis[v]) {
+                            int r = dfs(v);
+                            if (r != -1) return r ^ val[u];
+                        }
+                    return -1;
+                };
+                int r = dfs(s);
+                return {r != -1, r};
+            };
+            for (int op = 0; op < 300; ++op) {
+                int tp = rng() % 5;
+                int u = 1 + rng() % n, v = 1 + rng() % n;
+                if (tp == 0) { // link
+                    bool same = dfs_path(u, v).first;
+                    assert(lct_link(u, v) == !same);
+                    if (!same) adj[u].insert(v), adj[v].insert(u);
+                } else if (tp == 1) { // cut
+                    bool has_edge = adj[u].count(v) > 0;
+                    assert(lct_cut(u, v) == has_edge);
+                    if (has_edge) adj[u].erase(v), adj[v].erase(u);
+                } else if (tp == 2) { // set
+                    int nv = rng() % 1000;
+                    val[u] = nv;
+                    lct_set(u, nv);
+                } else if (tp == 3) { // findroot connectivity
+                    assert((lct_findroot(u) == lct_findroot(v)) == dfs_path(u, v).first);
+                } else { // path_xor
+                    auto [ok, px] = dfs_path(u, v);
+                    if (ok) assert(lct_path_xor(u, v) == px);
+                }
+            }
+        }
+    }
+    // 10. Divide-Combine Tree
+    {
+        for (int tc = 0; tc < 30; ++tc) {
+            int n = 1 + rng() % 10;
+            vector<int> p(n + 1);
+            iota(p.begin() + 1, p.end(), 1);
+            shuffle(p.begin() + 1, p.end(), rng);
+            dct_build(p.data(), n);
+            long long brute = 0;
+            for (int l = 1; l <= n; ++l) {
+                int mn = p[l], mx = p[l];
+                for (int r = l; r <= n; ++r) {
+                    mn = min(mn, p[r]), mx = max(mx, p[r]);
+                    if (mx - mn == r - l) ++brute;
+                }
+            }
+            assert(dct_count_segs() == brute);
+        }
+    }
+}

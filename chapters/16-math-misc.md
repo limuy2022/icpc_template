@@ -41,3 +41,22 @@
 - **用法**：构造矩阵 `A`（$m \times n$）、右端 `b`（$m$）、目标 `c`（$n$），调 `simplex(A, b, c, ans, x)`；返回 `1` 有最优解、`0` 无解、`-1` 无界。
 
 [C++ 源码](../templates/16-math-misc/simplex.cpp)
+
+# 数学杂项 · 拟阵交（Matroid Intersection）
+
+- **适用问题**：同时满足两个拟阵独立性的最大子集（示例：彩色图最大彩虹森林 = 图拟阵 $\cap$ 划分拟阵）。
+- **复杂度**：增广轮数 $\le r$，单轮 $\mathcal{O}(m \cdot \text{oracle})$。
+
+[C++ 源码](../templates/16-math-misc/matroid-inter.cpp)
+
+# 数学杂项 · C++ 压位高精度整数（BigInt）
+
+- **适用问题**：C++ 侧无 Python 时的超大整数加、减、乘、单精度除模与比较（压 9 位 `BASE = 1e9`）。
+
+[C++ 源码](../templates/16-math-misc/bigint.cpp)
+
+# 数学杂项 · Schreier-Sims、杨氏矩阵与格雷码
+
+- **适用问题**：`schreier_sims_order` 求置换群阶数；`rsk_tableau` 构造杨氏矩阵（行长对应前 $k$ 条最长非降子序列长度和）；`gray_encode`/`gray_decode` 格雷码互转。
+
+[C++ 源码](../templates/16-math-misc/schreier-rsk.cpp)

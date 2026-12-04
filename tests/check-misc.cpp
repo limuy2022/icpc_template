@@ -24,6 +24,7 @@
 #include "templates/16-math-misc/berlekamp-massey.cpp"
 #include "templates/16-math-misc/simpson.cpp"
 #include "templates/16-math-misc/simplex.cpp"
+#include "templates/18-random/random-utils.cpp"
 
 int main() {
     mt19937 rng(1601);
@@ -333,5 +334,68 @@ int main() {
         assert(simplex({{1}}, {-1}, {1}, ans, x) == 0);
         // unbounded: max x s.t. -x <= 1, x >= 0
         assert(simplex({{-1}}, {1}, {1}, ans, x) == -1);
+
+        // Randomized 2D bounded LP vs exact vertex enumeration (feasible & infeasible)
+        for (int tc = 0; tc < 80; ++tc) {
+            int m = 2 + rng() % 6;
+            vector<vector<double>> A;
+            vector<double> b;
+            for (int i = 0; i < m; ++i) {
+                double a0 = int(rng() % 11) - 5, a1 = int(rng() % 11) - 5;
+                if (a0 == 0 && a1 == 0) a0 = 1;
+                double bi = int(rng() % 21) - 5;
+                A.push_back({a0, a1});
+                b.push_back(bi);
+            }
+            // Add bounding box x0 <= 10, x1 <= 10 to ensure boundedness
+            A.push_back({1, 0}), b.push_back(10);
+            A.push_back({0, 1}), b.push_back(10);
+            vector<double> c = {double(int(rng() % 11) - 5), double(int(rng() % 11) - 5)};
+            // All boundary lines: A[i] . x = b[i], plus x0 = 0, x1 = 0
+            vector<array<double, 3>> lines;
+            for (size_t i = 0; i < A.size(); ++i) lines.push_back({A[i][0], A[i][1], b[i]});
+            lines.push_back({1, 0, 0});
+            lines.push_back({0, 1, 0});
+            bool has_feas = false;
+            double best = -1e18;
+            for (size_t i = 0; i < lines.size(); ++i)
+                for (size_t j = i + 1; j < lines.size(); ++j) {
+                    double det = lines[i][0] * lines[j][1] - lines[i][1] * lines[j][0];
+                    if (fabs(det) < 1e-12) continue;
+                    double px = (lines[i][2] * lines[j][1] - lines[i][1] * lines[j][2]) / det;
+                    double py = (lines[i][0] * lines[j][2] - lines[i][2] * lines[j][0]) / det;
+                    if (px < -1e-9 || py < -1e-9) continue;
+                    bool ok = true;
+                    for (size_t k = 0; k < A.size(); ++k)
+                        if (A[k][0] * px + A[k][1] * py > b[k] + 1e-9) ok = false;
+                    if (ok) has_feas = true, best = max(best, c[0] * px + c[1] * py);
+                }
+            double got_ans = 0;
+            vector<double> got_x;
+            int status = simplex(A, b, c, got_ans, got_x);
+            assert((status == 1) == has_feas);
+            if (has_feas) {
+                assert(fabs(got_ans - best) < 1e-6);
+                assert(got_x[0] >= -1e-7 && got_x[1] >= -1e-7);
+                for (size_t k = 0; k < A.size(); ++k)
+                    assert(A[k][0] * got_x[0] + A[k][1] * got_x[1] <= b[k] + 1e-6);
+            }
+        }
+    }
+
+    // 6. Random utilities sanity check
+    {
+        xs_state = 123456789ULL;
+        set<uint64_t> seen;
+        for (int i = 0; i < 200; ++i) {
+            long long v = rand_int(-50, 50);
+            assert(-50 <= v && v <= 50);
+            double d = rand_real(-2.0, 3.0);
+            assert(-2.0 <= d && d < 3.0);
+            seen.insert(xorshift64());
+        }
+        assert(seen.size() == 200);
+        assert(splitmix64(0) != splitmix64(1));
+        assert(time_seed() > 0);
     }
 }

@@ -1,0 +1,75 @@
+#include <bits/stdc++.h>
+using namespace std;
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+#include "../05-number-theory/modular-arithmetic.cpp"
+#endif // PDF: endhide
+// 1) 任意正模数行列式（辗转相除消元，O(n^3 + n^2 log M)，0-based）
+ll det_any_mod(vector<vector<ll>> a, ll mod) {
+    int n = (int)a.size();
+    ll det = 1;
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) a[i][j] = (a[i][j] % mod + mod) % mod;
+    for (int i = 0; i < n; ++i) {
+        for (int j = i + 1; j < n; ++j) {
+            while (a[j][i]) {
+                ll t = a[i][i] / a[j][i];
+                if (t)
+                    for (int k = i; k < n; ++k)
+                        a[i][k] = (a[i][k] - mul_mod(t, a[j][k], mod) + mod) % mod;
+                swap(a[i], a[j]), det = (mod - det) % mod;
+            }
+        }
+        if (!a[i][i]) return 0;
+        det = mul_mod(det, a[i][i], mod);
+    }
+    return det;
+}
+// 2) 矩阵特征多项式 det(xI - A) mod p（Hessenberg 约化 + DP，O(n^3)，p 为素数）
+vector<ll> char_poly(vector<vector<ll>> a, ll p) {
+    int n = (int)a.size();
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) a[i][j] = (a[i][j] % p + p) % p;
+    for (int j = 0; j < n - 2; ++j) {
+        int piv = -1;
+        for (int i = j + 1; i < n; ++i)
+            if (a[i][j]) {
+                piv = i;
+                break;
+            }
+        if (piv == -1) continue;
+        if (piv != j + 1) {
+            swap(a[piv], a[j + 1]);
+            for (int i = 0; i < n; ++i) swap(a[i][piv], a[i][j + 1]);
+        }
+        ll inv = pow_mod(a[j + 1][j], p - 2, p);
+        for (int i = j + 2; i < n; ++i) {
+            if (!a[i][j]) continue;
+            ll f = mul_mod(a[i][j], inv, p);
+            for (int k = j; k < n; ++k)
+                a[i][k] = (a[i][k] - mul_mod(f, a[j + 1][k], p) + p) % p;
+            for (int k = 0; k < n; ++k)
+                a[k][j + 1] = (a[k][j + 1] + mul_mod(f, a[k][i], p)) % p;
+        }
+    }
+    vector<vector<ll>> dp(n + 1);
+    dp[0] = {1};
+    for (int i = 1; i <= n; ++i) {
+        dp[i].assign(i + 1, 0);
+        for (int k = 0; k < i; ++k) {
+            dp[i][k + 1] = (dp[i][k + 1] + dp[i - 1][k]) % p;
+            dp[i][k] = (dp[i][k] - mul_mod(a[i - 1][i - 1], dp[i - 1][k], p) + p) % p;
+        }
+        ll prod = 1;
+        for (int j = i - 1; j >= 1; --j) {
+            prod = mul_mod(prod, a[j][j - 1], p);
+            ll c = mul_mod(prod, a[j - 1][i - 1], p);
+            if (!c) continue;
+            for (int k = 0; k < j; ++k)
+                dp[i][k] = (dp[i][k] - mul_mod(c, dp[j - 1][k], p) + p) % p;
+        }
+    }
+    return dp[n];
+}
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+int main() {}
+#endif // PDF: endhide

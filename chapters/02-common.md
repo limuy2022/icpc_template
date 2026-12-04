@@ -55,3 +55,9 @@ hypotl, fmal             hypotf128, fmaf128
 - `std::sqrt(x)`、`std::sin(x)`、`std::log(x)` 接受 long double 参数，也返回 long double。
 - GNU C++17/20 下，`std::sqrt`、`std::sin`、`std::log` 等可能没有匹配的 __float128 重载。用 glibc 的 `f128` 函数。
 - 对 `__float128 x` 调用 `sqrtl(x)` 会先把参数转成 long double。用 `sqrtf128(x)` 保留精度。
+
+# ICPC 模板 · 快读、三分法、单调栈与单调队列
+
+- **适用问题**：`FastIO` 百万级整数快读；`ternary_max` 实数三分求单峰极值；`sliding_window_min` 单调队列滑动窗口最值；`largest_histogram` 单调栈直方图最大矩形。
+
+[C++ 源码](../templates/02-common/fast-io-ternary.cpp)

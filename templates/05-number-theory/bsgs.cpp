@@ -5,7 +5,7 @@ using namespace std;
 #endif // PDF: endhide
 struct BsgsHash {
     size_t operator()(u64 x) const {
-        static const u64 S = chrono::steady_clock::now().time_since_epoch().count();
+        static const u64 S = random_device{}();
         x += S + 0x9e3779b97f4a7c15ULL;
         x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
         x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;

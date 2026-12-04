@@ -1,0 +1,23 @@
+#include <bits/stdc++.h>
+using namespace std;
+// Lyndon 分解（Duval 算法，O(n) 时间 O(1) 额外空间，0-based）
+// 返回所有 Lyndon 因子区间 [l, r]（闭区间）
+vector<pair<int, int>> lyndon_duval(const string& s) {
+    int n = (int)s.size(), i = 0;
+    vector<pair<int, int>> res;
+    while (i < n) {
+        int j = i + 1, k = i;
+        while (j < n && s[k] <= s[j]) {
+            if (s[k] < s[j])
+                k = i;
+            else
+                ++k;
+            ++j;
+        }
+        while (i <= k) res.push_back({i, i + j - k - 1}), i += j - k;
+    }
+    return res;
+}
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+int main() {}
+#endif // PDF: endhide

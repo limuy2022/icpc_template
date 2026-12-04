@@ -1,0 +1,8 @@
+{
+  "title": "ICPC 赛场模板",
+  "output": "output/pdf/ICPC-Template.pdf",
+  "chapters": "*",
+  "exclude": {
+    "19-heuristic-opt.md": "*"
+  }
+}

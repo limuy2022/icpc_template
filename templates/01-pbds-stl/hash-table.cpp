@@ -10,8 +10,7 @@ struct SplitMix {
         return x ^ (x >> 31);
     }
     size_t operator()(uint64_t x) const {
-        static const uint64_t FIXED =
-            chrono::steady_clock::now().time_since_epoch().count();
+        static const uint64_t FIXED = random_device{}();
         return splitmix64(x + FIXED);
     }
 };

@@ -36,6 +36,19 @@
 uv run build.py
 ```
 
+如需按不同比赛自由勾选章节与算法页，可启动内置本地 Web GUI（零额外依赖）：
+
+```sh
+uv run gui.py
+```
+
+在界面中勾选所需模块后可直接编译 PDF，或保存为 JSON 预设（如 `profiles/cacc.json`），后续用命令行一键生成：
+
+```sh
+uv run build.py --config profiles/cacc.json
+uv run build.py --list  # 列出所有章节与专题页
+```
+
 脚本按文件名顺序读取 `chapters/NN-*.md`，自动展开引用的源码并输出至 `output/pdf/ICPC-Template.pdf`（该输出路径已加入 `.gitignore`）。
 
 - **排版特性**：自动生成带页码跳转的目录页与 PDF 书签，每个一级标题对应一页 A4；数学公式在本地渲染为矢量图形，打印与构建均无需联网。

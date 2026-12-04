@@ -7,6 +7,7 @@
 #include "templates/08-counting/connected-labeled-graphs.cpp"
 #include "templates/08-counting/derangements.cpp"
 #include "templates/08-counting/matrix-tree.cpp"
+#include "templates/08-counting/prufer.cpp"
 #include "templates/09-game-theory/wythoff.cpp"
 
 int main() {
@@ -116,5 +117,70 @@ int main() {
         auto [cost, dep] = huffman(weights);
         assert(cost == brute_huffman(brute_huffman, weights));
         assert(weights.size() <= 1 ? dep == 0 : dep >= 1);
+    }
+
+    // Prufer code: exhaustive bijection for n = 2..5 + randomized brute check for n <= 50
+    auto graph_edges = [](const Graph& g) {
+        vector<pair<int, int>> es;
+        for (int u = 1; u <= g.n; ++u)
+            for (int e = g.head[u]; e; e = g.line[e].next)
+                if (u < g.line[e].v) es.emplace_back(u, g.line[e].v);
+        sort(es.begin(), es.end());
+        return es;
+    };
+    auto is_tree = [&](int n, const vector<pair<int, int>>& es) {
+        if ((int)es.size() != n - 1) return false;
+        vector<int> fa(n + 1);
+        iota(fa.begin(), fa.end(), 0);
+        function<int(int)> find = [&](int x) { return fa[x] == x ? x : fa[x] = find(fa[x]); };
+        for (auto [u, v] : es) {
+            int ru = find(u), rv = find(v);
+            if (ru == rv) return false;
+            fa[ru] = rv;
+        }
+        return true;
+    };
+    for (int n = 2; n <= 5; ++n) {
+        int len = n - 2, total = 1;
+        for (int i = 0; i < len; ++i) total *= n;
+        set<vector<pair<int, int>>> seen_trees;
+        for (int mask = 0; mask < total; ++mask) {
+            int code[10]{}, back[10]{};
+            int tmp = mask;
+            for (int i = 1; i <= len; ++i) code[i] = 1 + tmp % n, tmp /= n;
+            Graph g;
+            prufer_decode(n, code, g);
+            auto es = graph_edges(g);
+            assert(is_tree(n, es));
+            assert(seen_trees.insert(es).second);
+            prufer_encode(g, back);
+            for (int i = 1; i <= len; ++i) assert(back[i] == code[i]);
+        }
+    }
+    for (int tc = 0; tc < 80; ++tc) {
+        int n = 3 + rng() % 48;
+        vector<int> code(n + 1), back(n + 1);
+        for (int i = 1; i <= n - 2; ++i) {
+            if (tc == 0) code[i] = n; // star
+            else if (tc == 1) code[i] = i + 1; // path
+            else code[i] = 1 + rng() % n;
+        }
+        Graph g;
+        prufer_decode(n, code.data(), g);
+        auto es = graph_edges(g);
+        assert(is_tree(n, es));
+        prufer_encode(g, back.data());
+        for (int i = 1; i <= n - 2; ++i) assert(back[i] == code[i]);
+        // Brute O(n^2) Prüfer encode by repeatedly removing smallest leaf
+        vector<set<int>> adj(n + 1);
+        for (auto [u, v] : es) adj[u].insert(v), adj[v].insert(u);
+        for (int i = 1; i <= n - 2; ++i) {
+            int leaf = 1;
+            while (adj[leaf].size() != 1) ++leaf;
+            int nb = *adj[leaf].begin();
+            assert(back[i] == nb);
+            adj[leaf].clear();
+            adj[nb].erase(leaf);
+        }
     }
 }

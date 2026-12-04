@@ -10,8 +10,7 @@ struct TupleHash {
     }
 
     template <class Key> size_t operator()(const Key& key) const {
-        static const uint64_t seed =
-            chrono::steady_clock::now().time_since_epoch().count();
+        static const uint64_t seed = random_device{}();
         uint64_t h = seed;
         apply(
             [&](const auto&... x) {

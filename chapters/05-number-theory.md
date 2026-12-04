@@ -609,3 +609,29 @@ D 为非平方整数，$2\leq D\leq 10^9$。使用 GNU 内置 i128，超出其�
 - -1 方程可解当且仅当 L 为奇数，其基本解在第 L-1 项。±4 方程与完整二次整数环的单位也相关，不能复用相同终止位置。
 - 广义$x^{2}-Dy^{2}=N$可能无解，也可能有多个不等价的基本解。一个种子乘 +1 方程的单位只能生成它自己的解轨道。
 - PQa 从 $\frac{P+\sqrt{D}}{Q}$ 展开，$a=\left\lfloor\frac{P+\sqrt{D}}{Q}\right\rfloor$，P'=aQ-P、$Q'=\frac{D-(P')^2}{Q}$；枚举适当的初始同余根处理广义方程。
+
+# 数论 · Min_25 筛源码
+
+- **适用问题**：求积性函数前缀和 $\sum_{i=1}^n f(i)$（要求 $f(p)$ 为低次多项式、$f(p^e)$ 易算），双数组 `id1`/`id2` $\mathcal{O}(1)$ 索引。
+- **复杂度**：时间 $\mathcal{O}(n^{3/4}/\log n)$，空间 $\mathcal{O}(\sqrt{n})$。
+
+[C++ 源码](../templates/05-number-theory/min25-sieve.cpp)
+
+# 数论 · Powerful Number 筛源码
+
+- **适用问题**：构造易求前缀和的积性函数 $g$ 满足 $f(p)=g(p)$，DFS 枚举所有 Powerful Number 求 $\sum_{d\in\mathrm{PN}} h(d) G(\lfloor n/d\rfloor)$。
+- **复杂度**：$\mathcal{O}(\sqrt{n})$ 个 PN 状态。
+
+[C++ 源码](../templates/05-number-theory/pn-sieve.cpp)
+
+# 数论 · 高次剩余与 Garner 混合进制源码
+
+- **适用问题**：`kth_residue(k, a, p)` 解 $x^k \equiv a \pmod p$（原根 + BSGS）；`garner_mod(r, m, M)` 由两两互素模数恢复最小非负解模任意 $M$。
+
+[C++ 源码](../templates/05-number-theory/kth-residue.cpp)
+
+# 数论 · 万能欧几里得源码
+
+- **适用问题**：将直线 $y = \frac{px+r}{q}$ 上的上升/右移事件抽象为幺半群乘法，单次 $\mathcal{O}(\log \max(p, q))$ 同时算出 $\sum y, \sum xy, \sum y^2$。
+
+[C++ 源码](../templates/05-number-theory/universal-euclid.cpp)

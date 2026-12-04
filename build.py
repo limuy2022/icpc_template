@@ -2,6 +2,7 @@
 import argparse
 from functools import lru_cache
 from io import BytesIO
+import json
 from pathlib import Path
 import re
 import shutil
@@ -86,15 +87,16 @@ def read_cpp(source):
     return [line.removeprefix("    ") for line in lines[start + 1:-1]]
 
 
-def read_pages():
+def read_catalog():
     chapters = sorted((ROOT / "chapters").glob("[0-9][0-9]-*.md"))
     if not chapters:
         raise SystemExit("找不到章节文件：chapters/NN-*.md")
-    pages = []
+    catalog = []
     for chapter in chapters:
-        code = False
+        pages = []
+        code_lang = None
         for number, line in enumerate(chapter.read_text(encoding="utf-8").splitlines(), 1):
-            include = SOURCE_INCLUDE.fullmatch(line) if not code else None
+            include = SOURCE_INCLUDE.fullmatch(line) if code_lang is None else None
             if include:
                 language, path = include.groups()
                 source = (chapter.parent / path).resolve()
@@ -104,24 +106,67 @@ def read_pages():
                     raise SystemExit(f"{chapter.name}:{number} 找不到模板 {path}")
                 body = pages[-1][1]
                 body.append(("space", ""))
+                lang = "cpp" if language == "C++" else "py"
                 lines = (read_cpp(source) if language == "C++" else
                          source.read_text(encoding="utf-8").splitlines())
                 for source_line in lines:
-                    body.append(("code", source_line.expandtabs(4)))
+                    body.append(("code", (source_line.expandtabs(4), lang)))
                 body.append(("space", ""))
             elif line.startswith(FENCE):
-                code = not code
+                if code_lang is None:
+                    tag = line[len(FENCE):].strip().lower()
+                    code_lang = ("cpp" if tag in ("c++", "cpp", "c") else
+                                 "py" if tag in ("py", "python") else "text")
+                else:
+                    code_lang = None
                 pages[-1][1].append(("space", ""))
-            elif not code and line.startswith("# "):
+            elif code_lang is None and line.startswith("# "):
                 pages.append((line[2:], []))
-            elif code:
-                pages[-1][1].append(("code", line.expandtabs(4)))
+            elif code_lang is not None:
+                pages[-1][1].append(("code", (line.expandtabs(4), code_lang)))
             elif line.startswith("## "):
                 pages[-1][1].append(("heading", line[3:]))
             else:
                 pages[-1][1].append(("text" if line else "space", line))
-        if code:
+        if code_lang is not None:
             raise SystemExit(f"{chapter.name} 的代码块没有结束标记。")
+        catalog.append((chapter.name, pages))
+    return catalog
+
+
+def read_pages(config=None):
+    catalog = read_catalog()
+    if not config:
+        return [page for _, ch_pages in catalog for page in ch_pages]
+    inc = config.get("chapters", "*")
+    exc = config.get("exclude") or {}
+    pages = []
+    for ch_name, ch_pages in catalog:
+        # 1. 白名单筛选（"*" 或省略代表全选）
+        if inc == "*" or inc is True:
+            picked = list(ch_pages)
+        elif isinstance(inc, dict) and ch_name in inc:
+            rule = inc[ch_name]
+            if rule == "*" or rule is True:
+                picked = list(ch_pages)
+            elif isinstance(rule, list):
+                wanted = set(rule)
+                picked = [p for p in ch_pages if p[0] in wanted]
+            else:
+                picked = []
+        else:
+            picked = []
+        # 2. 反选黑名单排除
+        if picked and ch_name in exc:
+            erule = exc[ch_name]
+            if erule == "*" or erule is True:
+                picked = []
+            elif isinstance(erule, list):
+                blocked = set(erule)
+                picked = [p for p in picked if p[0] not in blocked]
+        pages.extend(picked)
+    if not pages:
+        raise SystemExit("配置未选中任何页面，请检查 JSON 配置文件。")
     return pages
 
 
@@ -207,6 +252,96 @@ def paragraph(pdf, text, y, size, leading):
 
 
 CODE_RUN = re.compile(r"[\x00-\x7f]+|[^\x00-\x7f]+")
+MONO_BOLD = "Courier-Bold"
+
+SYN_DEFAULT = (0.12, 0.12, 0.12)
+SYN_KW = (0.0, 0.22, 0.72)
+SYN_TYPE = (0.08, 0.42, 0.58)
+SYN_COMMENT = (0.26, 0.48, 0.30)
+SYN_STRING = (0.68, 0.12, 0.12)
+SYN_NUMBER = (0.04, 0.45, 0.45)
+SYN_PREPROC = (0.48, 0.12, 0.56)
+
+CPP_KW = {
+    "alignas", "alignof", "auto", "bool", "break", "case", "catch", "char",
+    "class", "const", "constexpr", "continue", "decltype", "default", "delete",
+    "do", "double", "else", "enum", "explicit", "extern", "false", "float",
+    "for", "friend", "goto", "if", "inline", "int", "long", "mutable",
+    "namespace", "new", "noexcept", "nullptr", "operator", "private",
+    "protected", "public", "return", "short", "signed", "sizeof", "static",
+    "struct", "switch", "template", "this", "throw", "true", "try", "typedef",
+    "typename", "union", "unsigned", "using", "virtual", "void", "while",
+}
+CPP_TYPES = {
+    "ll", "i128", "u64", "u128", "ull", "ld", "int64_t", "uint64_t", "size_t",
+    "string", "string_view", "vector", "array", "pair", "tuple", "set",
+    "multiset", "map", "unordered_map", "unordered_set", "queue", "deque",
+    "stack", "priority_queue", "bitset", "optional", "regex", "smatch",
+    "sregex_iterator", "istringstream", "stringstream", "mt19937",
+    "mt19937_64", "random_device", "uniform_int_distribution",
+    "uniform_real_distribution", "Point", "Circle", "Graph", "ForwardStar",
+    "Rat", "Mat", "C", "HLine", "Line", "Rect", "XorBasis", "DoubleHash",
+    "OrderedSet", "Heap", "HashMap", "TupleHash", "SplitMix",
+}
+PY_KW = {
+    "False", "None", "True", "and", "as", "assert", "break", "class",
+    "continue", "def", "del", "elif", "else", "except", "finally", "for",
+    "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not",
+    "or", "pass", "raise", "return", "try", "while", "with", "yield",
+}
+PY_BUILTINS = {
+    "abs", "all", "any", "dict", "enumerate", "float", "int", "len", "list",
+    "map", "max", "min", "open", "pow", "print", "range", "reversed", "set",
+    "sorted", "str", "sum", "tuple", "zip", "Decimal", "Fraction", "date",
+    "datetime", "timedelta",
+}
+
+CPP_TOK = re.compile(
+    r'(?P<comment>//.*$|/\*.*?\*/)'
+    r'|(?P<string>R"\(.*?\)"|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')'
+    r'|(?P<number>\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[uUlLfFqQ]*\b)'
+    r'|(?P<ident>\b[A-Za-z_][A-Za-z0-9_]*\b)'
+)
+PY_TOK = re.compile(
+    r'(?P<comment>#.*$)'
+    r'|(?P<string>[fFrRbB]?"(?:\\.|[^"\\])*"|[fFrRbB]?\'(?:\\.|[^\'\\])*\')'
+    r'|(?P<number>\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)\b)'
+    r'|(?P<ident>\b[A-Za-z_][A-Za-z0-9_]*\b)'
+)
+
+
+def highlight_line(line, lang):
+    if lang == "text" or not line:
+        return [(line, SYN_DEFAULT, False)]
+    if lang == "cpp" and line.lstrip().startswith("#"):
+        pos = line.find("//")
+        if pos != -1:
+            return [(line[:pos], SYN_PREPROC, False), (line[pos:], SYN_COMMENT, False)]
+        return [(line, SYN_PREPROC, False)]
+    pattern = CPP_TOK if lang == "cpp" else PY_TOK
+    kw_set = CPP_KW if lang == "cpp" else PY_KW
+    type_set = CPP_TYPES if lang == "cpp" else PY_BUILTINS
+    tokens, last = [], 0
+    for m in pattern.finditer(line):
+        if m.start() > last:
+            tokens.append((line[last:m.start()], SYN_DEFAULT, False))
+        kind, text = m.lastgroup, m.group()
+        if kind == "comment":
+            tokens.append((text, SYN_COMMENT, False))
+        elif kind == "string":
+            tokens.append((text, SYN_STRING, False))
+        elif kind == "number":
+            tokens.append((text, SYN_NUMBER, False))
+        elif text in kw_set:
+            tokens.append((text, SYN_KW, True))
+        elif text in type_set:
+            tokens.append((text, SYN_TYPE, False))
+        else:
+            tokens.append((text, SYN_DEFAULT, False))
+        last = m.end()
+    if last < len(line):
+        tokens.append((line[last:], SYN_DEFAULT, False))
+    return tokens
 
 
 def code_line_width(line, size):
@@ -218,26 +353,31 @@ def code_line_width(line, size):
 
 def layout(pdf, title, body, scale):
     y = paragraph(pdf, title, HEIGHT - 31, 21, 27) - 5
-    max_unit = max((code_line_width(line, 1.0) for kind, line in body if kind == "code"), default=0.6)
+    max_unit = max((code_line_width(line[0], 1.0) for kind, line in body if kind == "code"), default=0.6)
     code_size = min(9.25 * scale, (TEXT_WIDTH - 10) / max(0.6, max_unit))
     if code_size < 7.5:
         raise ValueError("代码行过长，请在 Markdown 源文件中断行。")
-    for kind, line in body:
+    for kind, item in body:
         if kind == "space":
             y -= 3 * scale
         elif kind == "code":
+            line, lang = item
             y -= 10.2 * scale
             if pdf is not None:
                 x = MARGIN + 10
-                for run in CODE_RUN.findall(line):
-                    font = MONO if run.isascii() else BODY
-                    pdf.setFont(font, code_size)
-                    pdf.drawString(x, y + 2, run)
-                    x += pdfmetrics.stringWidth(run, font, code_size)
+                pdf.saveState()
+                for seg, rgb, bold in highlight_line(line, lang):
+                    pdf.setFillColorRGB(*rgb)
+                    for run in CODE_RUN.findall(seg):
+                        font = (MONO_BOLD if bold else MONO) if run.isascii() else BODY
+                        pdf.setFont(font, code_size)
+                        pdf.drawString(x, y + 2, run)
+                        x += pdfmetrics.stringWidth(run, font, code_size)
+                pdf.restoreState()
         elif kind == "heading":
-            y = paragraph(pdf, line, y, 13 * scale, 17 * scale) - 2
+            y = paragraph(pdf, item, y, 13 * scale, 17 * scale) - 2
         else:
-            y = paragraph(pdf, line, y, 9.6 * scale, 13 * scale)
+            y = paragraph(pdf, item, y, 9.6 * scale, 13 * scale)
     return y
 
 
@@ -307,12 +447,12 @@ def draw_toc(pdf, pages):
     return toc_pages, total_pages
 
 
-def build_pdf(pages):
+def build_pdf(pages, doc_title="ICPC Template"):
     rcParams["mathtext.fontset"] = "stix"
     rcParams["svg.fonttype"] = "path"
     stream = BytesIO()
     pdf = canvas.Canvas(stream, pagesize=A4, invariant=True)
-    pdf.setTitle("ICPC Template")
+    pdf.setTitle(doc_title)
     toc_pages, total_pages = draw_toc(pdf, pages)
     for number, (title, body) in enumerate(pages, 1):
         page_no = toc_pages + number
@@ -337,10 +477,30 @@ def build_pdf(pages):
 def main():
     parser = argparse.ArgumentParser(description="从章节 Markdown 生成 ICPC 赛场模板 PDF")
     parser.add_argument("--font", type=Path, help="中文 TrueType 字体文件（TTF 或 TTC）")
+    parser.add_argument("--config", type=Path, help="JSON 筛选配置文件（按章/专题页筛选）")
+    parser.add_argument("-o", "--output", type=Path, help="输出 PDF 路径")
+    parser.add_argument("--list", action="store_true", help="列出所有章节与专题页标题")
     args = parser.parse_args()
+    if args.list:
+        total = 0
+        for ch_name, ch_pages in read_catalog():
+            print(f"{ch_name} ({len(ch_pages)} 页)")
+            for title, _ in ch_pages:
+                total += 1
+                print(f"  - {title}")
+        print(f"合计 {total} 页正文")
+        return
+    config = None
+    if args.config:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
     register_font(args.font)
-    content = build_pdf(read_pages())
-    output = ROOT / "output" / "pdf" / "ICPC-Template.pdf"
+    doc_title = (config or {}).get("title") or "ICPC Template"
+    pages = read_pages(config)
+    content = build_pdf(pages, doc_title=doc_title)
+    default_out = (config or {}).get("output") or "output/pdf/ICPC-Template.pdf"
+    output = args.output if args.output else Path(default_out)
+    if not output.is_absolute():
+        output = ROOT / output
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(content)
     print(output)

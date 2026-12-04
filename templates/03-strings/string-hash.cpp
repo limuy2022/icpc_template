@@ -8,7 +8,7 @@ struct DoubleHash {
     DoubleHash(string_view s = "") { build(s); }
     void build(string_view s) {
         if (!B1) {
-            mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
+            mt19937_64 rng(random_device{}());
             B1 = 131 + rng() % 100000000;
             B2 = 13331 + rng() % 100000000;
         }

@@ -97,3 +97,34 @@
 - **用法**：`pam_init()` → 逐字符 `pam_extend(ch)` → 结束后调一次 `pam_propagate()`；本质不同回文数为 `pam_sz - 2`，节点 `u >= 2` 的长度与出现次数为 `pam_len[u]`、`pam_cnt[u]`。
 
 [C++ 源码](../templates/03-strings/pam.cpp)
+
+# 字符串算法 · 广义后缀自动机（GSAM）
+
+- **适用问题**：多模式串集合的公共子串、本质不同子串总数、多串子串出现次数统计。
+- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`gsam_insert_trie`），再 `gsam_build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
+
+[C++ 源码](../templates/03-strings/general-sam.cpp)
+
+# 字符串算法 · 后缀树（Ukkonen）
+
+- **适用问题**：在线 $\mathcal{O}(n)$ 构建压缩后缀 Trie，支持本质不同子串计数、字典序第 $k$ 小子串、最长重复子串等。
+- **复杂度**：时间 $\mathcal{O}(n \log |\Sigma|)$，空间 $\mathcal{O}(n)$。
+
+[C++ 源码](../templates/03-strings/suffix-tree.cpp)
+
+# 字符串算法 · 序列自动机与 Lyndon 分解
+
+## 01 · 序列自动机（子序列匹配与计数）
+
+[C++ 源码](../templates/03-strings/seq-automaton.cpp)
+
+## 02 · Lyndon 分解（Duval 算法，$\mathcal{O}(n)$）
+
+[C++ 源码](../templates/03-strings/lyndon-duval.cpp)
+
+# 字符串算法 · Main-Lorentz 平方串查找
+
+- **适用问题**：$\mathcal{O}(n \log n)$ 找出字符串中所有形如 $WW$ 的平方串（tandem repeats）。
+- **用法**：`main_lorentz(s)` 返回所有 `{起点 l, 半长 len}`（0-based）。
+
+[C++ 源码](../templates/03-strings/main-lorentz.cpp)

@@ -1,0 +1,442 @@
+#include <cassert>
+#include "templates/05-number-theory/modular-arithmetic.cpp"
+#include "templates/07-graphs/shortest-path.cpp"
+#include "templates/07-graphs/mst-topo.cpp"
+#include "templates/07-graphs/tree-diam-lca.cpp"
+#include "templates/07-graphs/kth-path.cpp"
+#include "templates/07-graphs/centroid-decomp.cpp"
+#include "templates/07-graphs/steiner-tree.cpp"
+#include "templates/07-graphs/bounded-flow.cpp"
+#include "templates/07-graphs/stoer-wagner.cpp"
+#include "templates/07-graphs/gomory-hu.cpp"
+#include "templates/07-graphs/stable-match.cpp"
+#include "templates/07-graphs/dominator-tree.cpp"
+#include "templates/07-graphs/cycle-counting.cpp"
+#include "templates/07-graphs/chordal-clique.cpp"
+#include "templates/07-graphs/lgv-lemma.cpp"
+
+int main() {
+    mt19937 rng(7001);
+
+    // 1. Dijkstra, SPFA, Johnson vs Floyd (random + negative edges + neg cycles + n=1 + disconnected)
+    for (int tc = 0; tc < 80; ++tc) {
+        int n = 1 + rng() % 8;
+        int m = rng() % (n * n + 1);
+        vector<vector<pair<int, long long>>> g(n + 1), gpos(n + 1);
+        vector<vector<long long>> fl(n + 1, vector<long long>(n + 1, SP_INF));
+        vector<vector<long long>> flp(n + 1, vector<long long>(n + 1, SP_INF));
+        for (int i = 1; i <= n; ++i) fl[i][i] = flp[i][i] = 0;
+        for (int i = 0; i < m; ++i) {
+            int u = 1 + rng() % n, v = 1 + rng() % n;
+            long long w = int(rng() % 17) - 3;
+            g[u].push_back({v, w});
+            fl[u][v] = min(fl[u][v], w);
+            long long wp = rng() % 15;
+            gpos[u].push_back({v, wp});
+            flp[u][v] = min(flp[u][v], wp);
+        }
+        for (int k = 1; k <= n; ++k)
+            for (int i = 1; i <= n; ++i)
+                for (int j = 1; j <= n; ++j) {
+                    if (fl[i][k] < SP_INF && fl[k][j] < SP_INF)
+                        fl[i][j] = min(fl[i][j], fl[i][k] + fl[k][j]);
+                    if (flp[i][k] < SP_INF && flp[k][j] < SP_INF)
+                        flp[i][j] = min(flp[i][j], flp[i][k] + flp[k][j]);
+                }
+        for (int s = 1; s <= n; ++s) {
+            auto d = dijkstra(n, s, gpos);
+            for (int t = 1; t <= n; ++t) assert(d[t] == flp[s][t]);
+        }
+        bool neg_cyc = false;
+        for (int i = 1; i <= n; ++i)
+            if (fl[i][i] < 0) neg_cyc = true;
+        auto jres = johnson(n, g);
+        assert(jres.empty() == neg_cyc);
+        if (!neg_cyc)
+            for (int i = 1; i <= n; ++i)
+                for (int j = 1; j <= n; ++j) assert(jres[i][j] == fl[i][j]);
+    }
+
+    // 2. MST, Topo, Tree Diameter, O(1) RMQ LCA vs brute (multi-test + n=1 + disconnected)
+    {
+        assert(mst_kruskal(1, {}) == 0);
+        assert(mst_kruskal(3, {{1, 2, 5}}) == -1);
+        for (int tc = 0; tc < 80; ++tc) {
+            int n = 1 + rng() % 12;
+            vector<vector<pair<int, long long>>> tw(n + 1);
+            vector<vector<int>> tu(n + 1);
+            vector<int> par(n + 1), dep(n + 1);
+            for (int v = 2; v <= n; ++v) {
+                int p = 1 + rng() % (v - 1);
+                long long w = rng() % 20;
+                par[v] = p, dep[v] = dep[p] + 1;
+                tw[p].push_back({v, w}), tw[v].push_back({p, w});
+                tu[p].push_back(v), tu[v].push_back(p);
+            }
+            // Brute diameter via all-pairs DFS
+            long long best_d = 0;
+            for (int s = 1; s <= n; ++s) {
+                vector<long long> d(n + 1, -1);
+                queue<int> q;
+                d[s] = 0, q.push(s);
+                while (!q.empty()) {
+                    int u = q.front();
+                    q.pop();
+                    best_d = max(best_d, d[u]);
+                    for (auto [v, w] : tw[u])
+                        if (d[v] == -1) d[v] = d[u] + w, q.push(v);
+                }
+            }
+            assert(tree_diameter(n, tw).first == best_d);
+            elca_build(n, 1, tu);
+            for (int u = 1; u <= n; ++u)
+                for (int v = 1; v <= n; ++v) {
+                    int a = u, b = v;
+                    while (dep[a] > dep[b]) a = par[a];
+                    while (dep[b] > dep[a]) b = par[b];
+                    while (a != b) a = par[a], b = par[b];
+                    assert(elca_query(u, v) == a);
+                }
+            // Random DAG topo sort
+            vector<vector<int>> dag(n + 1);
+            vector<int> perm(n);
+            iota(perm.begin(), perm.end(), 1);
+            shuffle(perm.begin(), perm.end(), rng);
+            for (int i = 0; i < n; ++i)
+                for (int j = i + 1; j < n; ++j)
+                    if (rng() % 3 == 0) dag[perm[i]].push_back(perm[j]);
+            auto ord = topo_sort(n, dag);
+            assert((int)ord.size() == n);
+            vector<int> rk(n + 1);
+            for (int i = 0; i < n; ++i) rk[ord[i]] = i;
+            for (int u = 1; u <= n; ++u)
+                for (int v : dag[u]) assert(rk[u] < rk[v]);
+        }
+    }
+
+    // 3. Kth shortest path & Mod shortest path vs brute
+    for (int tc = 0; tc < 40; ++tc) {
+        int n = 2 + rng() % 5;
+        vector<vector<pair<int, long long>>> g(n + 1);
+        for (int u = 1; u <= n; ++u)
+            for (int v = u + 1; v <= n; ++v)
+                for (int e = 0; e < 2; ++e)
+                    if (rng() % 2) g[u].push_back({v, 1 + (long long)(rng() % 10)});
+        vector<long long> all_paths;
+        function<void(int, long long)> dfs = [&](int u, long long d) {
+            if (u == n) { all_paths.push_back(d); return; }
+            for (auto [v, w] : g[u]) dfs(v, d + w);
+        };
+        dfs(1, 0);
+        sort(all_paths.begin(), all_paths.end());
+        for (int k = 1; k <= min(6, (int)all_paths.size() + 2); ++k) {
+            long long exp = k <= (int)all_paths.size() ? all_paths[k - 1] : -1;
+            assert(kth_shortest_path(n, 1, n, k, g) == exp);
+        }
+        int cnt = 1 + rng() % 3;
+        vector<int> a(cnt);
+        for (int& x : a) x = 2 + rng() % 9;
+        int L = rng() % 60;
+        vector<bool> ok(L + 1);
+        ok[0] = true;
+        for (int i = 0; i <= L; ++i)
+            if (ok[i])
+                for (int x : a)
+                    if (i + x <= L) ok[i + x] = true;
+        int exp_c = (int)count(ok.begin(), ok.end(), true);
+        assert(mod_shortest_path_count(a, L) == exp_c);
+    }
+
+    // 4. Centroid decomposition vs O(n^2) all-pairs (multi-test + n=1 + K=0)
+    for (int tc = 0; tc < 80; ++tc) {
+        int n = 1 + rng() % 18;
+        cd_init(n);
+        vector<vector<pair<int, int>>> g(n + 1);
+        for (int v = 2; v <= n; ++v) {
+            int p = 1 + rng() % (v - 1), w = rng() % 10;
+            cd_g[p].push_back({v, w}), cd_g[v].push_back({p, w});
+            g[p].push_back({v, w}), g[v].push_back({p, w});
+        }
+        int K = tc == 0 ? 0 : (int)(rng() % 25);
+        long long brute = 0;
+        for (int s = 1; s <= n; ++s) {
+            vector<int> d(n + 1, -1);
+            queue<int> q;
+            d[s] = 0, q.push(s);
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                if (u > s && d[u] <= K) ++brute;
+                for (auto [v, w] : g[u])
+                    if (d[v] == -1) d[v] = d[u] + w, q.push(v);
+            }
+        }
+        assert(centroid_decomp_pairs(n, K) == brute);
+    }
+
+    // 5. Steiner tree vs brute subset edge enumeration
+    for (int tc = 0; tc < 30; ++tc) {
+        int n = 3 + rng() % 4;
+        vector<array<int, 3>> es;
+        vector<vector<pair<int, long long>>> g(n + 1);
+        for (int u = 1; u <= n; ++u)
+            for (int v = u + 1; v <= n; ++v)
+                if (rng() % 2 || v == u + 1) {
+                    int w = 1 + rng() % 10;
+                    es.push_back({u, v, w});
+                    g[u].push_back({v, w}), g[v].push_back({u, w});
+                }
+        vector<int> keys = {1, n};
+        if (n >= 4) keys.push_back(2);
+        long long brute = 1LL << 60;
+        int m = (int)es.size();
+        for (int mask = 0; mask < (1 << m); ++mask) {
+            long long sum = 0;
+            vector<int> fa(n + 1);
+            iota(fa.begin(), fa.end(), 0);
+            function<int(int)> f = [&](int x) { return fa[x] == x ? x : fa[x] = f(fa[x]); };
+            for (int i = 0; i < m; ++i)
+                if (mask >> i & 1) fa[f(es[i][0])] = f(es[i][1]), sum += es[i][2];
+            bool ok = true;
+            for (int k : keys)
+                if (f(k) != f(keys[0])) ok = false;
+            if (ok) brute = min(brute, sum);
+        }
+        assert(steiner_tree(n, g, keys) == brute);
+    }
+
+    // 6. Bounded flow: feasible max/min + infeasible cases + multi-test
+    {
+        bf_init(4);
+        bf_add(1, 2, 2, 5), bf_add(1, 3, 1, 4), bf_add(2, 4, 1, 3);
+        bf_add(3, 4, 2, 5), bf_add(2, 3, 0, 2);
+        assert(bf_solve(1, 4, false) == 8);
+        bf_init(4);
+        bf_add(1, 2, 2, 5), bf_add(1, 3, 1, 4), bf_add(2, 4, 1, 3);
+        bf_add(3, 4, 2, 5), bf_add(2, 3, 0, 2);
+        assert(bf_solve(1, 4, true) == 3);
+        // Infeasible lower bound
+        bf_init(3);
+        bf_add(1, 2, 5, 6), bf_add(2, 3, 0, 3);
+        assert(bf_solve(1, 3, false) == -1);
+    }
+
+    // 7. Stoer-Wagner & Gomory-Hu vs 2^(n-1)-1 brute cut enumeration (incl. disconnected)
+    for (int tc = 0; tc < 60; ++tc) {
+        int n = 2 + rng() % 6;
+        vector<vector<long long>> g(n + 1, vector<long long>(n + 1));
+        vector<array<long long, 3>> es;
+        for (int u = 1; u <= n; ++u)
+            for (int v = u + 1; v <= n; ++v)
+                if (rng() % 2) {
+                    long long w = 1 + rng() % 9;
+                    g[u][v] = g[v][u] = w;
+                    es.push_back({u, v, w});
+                }
+        long long global_min = LLONG_MAX;
+        vector<vector<long long>> pair_min(n + 1, vector<long long>(n + 1, LLONG_MAX));
+        for (int mask = 1; mask < (1 << n) - 1; ++mask) {
+            long long cut = 0;
+            for (int u = 1; u <= n; ++u)
+                if (mask >> (u - 1) & 1)
+                    for (int v = 1; v <= n; ++v)
+                        if (!(mask >> (v - 1) & 1)) cut += g[u][v];
+            global_min = min(global_min, cut);
+            for (int u = 1; u <= n; ++u)
+                if (mask >> (u - 1) & 1)
+                    for (int v = 1; v <= n; ++v)
+                        if (!(mask >> (v - 1) & 1))
+                            pair_min[u][v] = pair_min[v][u] = min(pair_min[u][v], cut);
+        }
+        assert(stoer_wagner(n, g) == global_min);
+        auto tr = gomory_hu(n, es);
+        assert((int)tr.size() == n - 1);
+        vector<vector<pair<int, long long>>> adj(n + 1);
+        for (auto [u, v, w] : tr) adj[u].push_back({v, w}), adj[v].push_back({u, w});
+        for (int s = 1; s <= n; ++s) {
+            vector<long long> mn(n + 1, -1);
+            queue<int> q;
+            mn[s] = LLONG_MAX, q.push(s);
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                for (auto [v, w] : adj[u])
+                    if (mn[v] == -1) mn[v] = min(mn[u], w), q.push(v);
+            }
+            for (int t = 1; t <= n; ++t)
+                if (s != t) assert(mn[t] == pair_min[s][t]);
+        }
+    }
+
+    // 8. Gale-Shapley stable matching: 80 random instances verified for bijection + 0 blocking pairs
+    for (int tc = 0; tc < 80; ++tc) {
+        int n = 1 + rng() % 10;
+        vector<vector<int>> pm(n + 1, vector<int>(n)), pw(n + 1, vector<int>(n));
+        vector<vector<int>> rkm(n + 1, vector<int>(n + 1)), rkw(n + 1, vector<int>(n + 1));
+        for (int i = 1; i <= n; ++i) {
+            iota(pm[i].begin(), pm[i].end(), 1), shuffle(pm[i].begin(), pm[i].end(), rng);
+            iota(pw[i].begin(), pw[i].end(), 1), shuffle(pw[i].begin(), pw[i].end(), rng);
+            for (int j = 0; j < n; ++j) rkm[i][pm[i][j]] = j, rkw[i][pw[i][j]] = j;
+        }
+        auto m = stable_match(n, pm, pw);
+        vector<int> mw(n + 1);
+        for (int u = 1; u <= n; ++u) assert(1 <= m[u] && m[u] <= n && !mw[m[u]]), mw[m[u]] = u;
+        for (int u = 1; u <= n; ++u)
+            for (int v = 1; v <= n; ++v)
+                assert(!(rkm[u][v] < rkm[u][m[u]] && rkw[v][u] < rkw[v][mw[v]]));
+    }
+
+    // 9. Dominator tree vs brute-force node-removal reachability (100 random directed graphs)
+    for (int tc = 0; tc < 100; ++tc) {
+        int n = 1 + rng() % 12;
+        dom_init(n);
+        vector<vector<int>> g(n + 1);
+        int m = rng() % (n * 3 + 1);
+        for (int i = 0; i < m; ++i) {
+            int u = 1 + rng() % n, v = 1 + rng() % n;
+            dom_g[u].push_back(v), g[u].push_back(v);
+        }
+        dom_build(1);
+        auto reach = [&](int ban) {
+            vector<bool> vis(n + 1);
+            if (ban == 1) return vis;
+            queue<int> q;
+            vis[1] = true, q.push(1);
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                for (int v : g[u])
+                    if (v != ban && !vis[v]) vis[v] = true, q.push(v);
+            }
+            return vis;
+        };
+        auto r0 = reach(0);
+        for (int u = 1; u <= n; ++u) {
+            assert((dom_idom[u] != 0) == r0[u]);
+            if (!r0[u]) continue;
+            // Collect all dominators of u via dom_idom chain
+            vector<bool> chain(n + 1);
+            for (int x = u;; x = dom_idom[x]) {
+                chain[x] = true;
+                if (x == 1) break;
+            }
+            for (int d = 1; d <= n; ++d) {
+                auto rd = reach(d);
+                assert(chain[d] == !rd[u]);
+            }
+        }
+    }
+
+    // 10. C3, C4, Min cycle vs O(n^4) brute force (60 random graphs)
+    for (int tc = 0; tc < 60; ++tc) {
+        int n = 1 + rng() % 9;
+        vector<pair<int, int>> es;
+        vector<vector<int>> adj(n + 1, vector<int>(n + 1));
+        constexpr long long INF = 1LL << 55;
+        vector<vector<long long>> w(n + 1, vector<long long>(n + 1, INF));
+        for (int i = 1; i <= n; ++i) w[i][i] = 0;
+        for (int u = 1; u <= n; ++u)
+            for (int v = u + 1; v <= n; ++v)
+                if (rng() % 2) {
+                    es.push_back({u, v}), adj[u][v] = adj[v][u] = 1;
+                    w[u][v] = w[v][u] = 1 + rng() % 15;
+                }
+        long long c3 = 0, c4 = 0;
+        for (int a = 1; a <= n; ++a)
+            for (int b = a + 1; b <= n; ++b)
+                for (int c = b + 1; c <= n; ++c)
+                    c3 += (adj[a][b] && adj[b][c] && adj[a][c]);
+        for (int a = 1; a <= n; ++a)
+            for (int b = a + 1; b <= n; ++b) {
+                long long common = 0;
+                for (int c = 1; c <= n; ++c) common += (adj[a][c] && adj[b][c]);
+                c4 += common * (common - 1) / 2;
+            }
+        assert(count_c3(n, es) == c3);
+        assert(count_c4(n, es) == c4 / 2);
+        // Min cycle vs simple cycle DFS
+        long long best_cyc = INF;
+        for (int s = 1; s <= n; ++s) {
+            vector<bool> vis(n + 1);
+            function<void(int, int, int, long long)> dfs = [&](int u, int p, int len, long long d) {
+                if (d >= best_cyc) return;
+                for (int v = s; v <= n; ++v) {
+                    if (v == p || w[u][v] >= INF || v == u) continue;
+                    if (v == s && len >= 3) best_cyc = min(best_cyc, d + w[u][v]);
+                    else if (v > s && !vis[v]) vis[v] = true, dfs(v, u, len + 1, d + w[u][v]), vis[v] = false;
+                }
+            };
+            vis[s] = true, dfs(s, 0, 1, 0);
+        }
+        assert(min_cycle_floyd(n, w) == best_cyc);
+    }
+
+    // 11. Chordal MCS & Max Clique BK vs 2^n brute (80 random graphs)
+    for (int tc = 0; tc < 80; ++tc) {
+        int n = 1 + rng() % 10;
+        vector<vector<int>> g(n + 1);
+        vector<unsigned long long> adj(n);
+        for (int u = 1; u <= n; ++u)
+            for (int v = u + 1; v <= n; ++v)
+                if (rng() % 2) {
+                    g[u].push_back(v), g[v].push_back(u);
+                    adj[u - 1] |= 1ULL << (v - 1), adj[v - 1] |= 1ULL << (u - 1);
+                }
+        int brute_clq = 0;
+        for (int m = 0; m < (1 << n); ++m) {
+            int sz = __builtin_popcount(m);
+            if (sz <= brute_clq) continue;
+            bool ok = true;
+            for (int i = 0; i < n && ok; ++i)
+                if (m >> i & 1)
+                    if (((adj[i] | (1ULL << i)) & m) != (unsigned long long)m) ok = false;
+            if (ok) brute_clq = sz;
+        }
+        assert(max_clique_bk(n, adj) == brute_clq);
+        vector<int> peo;
+        if (mcs_chordal(n, g, peo)) {
+            vector<int> pos(n + 1);
+            for (int i = 1; i <= n; ++i) pos[peo[i]] = i;
+            for (int i = 1; i <= n; ++i) {
+                int u = peo[i];
+                vector<int> hi;
+                for (int v : g[u])
+                    if (pos[v] > i) hi.push_back(v);
+                for (int a : hi)
+                    for (int b : hi)
+                        if (a != b) assert(adj[a - 1] >> (b - 1) & 1);
+            }
+        }
+    }
+
+    // 12. LGV lemma on grid graphs vs exact binomial determinant
+    {
+        for (int R = 2; R <= 4; ++R) {
+            int C = 3, N = R * C;
+            vector<vector<int>> dag(N + 1);
+            for (int r = 0; r < R; ++r)
+                for (int c = 0; c < C; ++c) {
+                    int u = r * C + c + 1;
+                    if (r + 1 < R) dag[u].push_back(u + C);
+                    if (c + 1 < C) dag[u].push_back(u + 1);
+                }
+            // Count disjoint path pairs from (0,0)->(R-2,C-1) and (1,0)->(R-1,C-1) by brute DFS
+            int a1 = 1, a2 = C + 1, b1 = (R - 2) * C + C, b2 = (R - 1) * C + C;
+            long long brute = 0;
+            vector<bool> used(N + 1);
+            function<void(int)> dfs2 = [&](int u) {
+                if (u == b2) { ++brute; return; }
+                for (int v : dag[u])
+                    if (!used[v]) dfs2(v);
+            };
+            function<void(int)> dfs1 = [&](int u) {
+                used[u] = true;
+                if (u == b1) { if (!used[a2]) dfs2(a2); }
+                else for (int v : dag[u]) dfs1(v);
+                used[u] = false;
+            };
+            dfs1(a1);
+            assert(lgv_paths(N, dag, {a1, a2}, {b1, b2}, 998244353) == brute);
+        }
+    }
+}

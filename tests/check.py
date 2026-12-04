@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 import random
+import re
 import runpy
 import subprocess
 import sys
@@ -10,24 +11,50 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+STANDALONE_ONLY = {
+    "templates/02-common/float128.cpp",
+    "templates/02-common/long-double.cpp",
+}
 
 
 def run(args, data="", cwd=ROOT):
     return subprocess.run(
         args, input=data, cwd=cwd, text=True, stdout=subprocess.PIPE,
-        check=True, timeout=45,
+        check=True, timeout=60,
     ).stdout
 
 
-def check_cpp(source, scratch):
-    binary = scratch / source.stem
-    run([os.environ.get("CXX", "g++"), "-std=gnu++17", "-O2",
-         "-fno-exceptions", "-I", str(ROOT), str(source), "-o", str(binary)])
+def check_cpp(source, scratch, sanitize=False):
+    binary = scratch / f"{'san-' if sanitize else ''}{source.stem}"
+    flags = [os.environ.get("CXX", "g++"), "-std=gnu++17", "-O2",
+             "-fno-exceptions", "-I", str(ROOT)]
+    if sanitize:
+        flags += ["-fsanitize=undefined", "-fno-sanitize-recover=all"]
+        if source.stem != "check-pbds":
+            flags.append("-D_GLIBCXX_DEBUG")
+    run(flags + [str(source), "-o", str(binary)])
     data, expected = {
         "long-double": ("3.9\n", "2.000000000000000000\n"),
         "float128": ("3.9\n", "2\n"),
     }.get(source.stem, ("", ""))
     assert run([binary], data) == expected, source
+
+
+def check_coverage(standalone, comparisons):
+    included = set()
+    for suite in comparisons:
+        for inc in re.findall(r'#include\s+"([^"]+)"', suite.read_text()):
+            if inc.startswith("templates/"):
+                included.add(inc)
+    uncovered = []
+    for path in standalone:
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in included or rel in STANDALONE_ONLY or path.stem.endswith("-example"):
+            continue
+        if "// PDF: body" in path.read_text():
+            continue
+        uncovered.append(rel)
+    assert not uncovered, f"Uncovered algorithm templates: {uncovered}"
 
 
 def check_python(scratch):
@@ -96,19 +123,33 @@ def check_python(scratch):
     (scratch / "brute").write_text("#!/bin/sh\nexit 1\n")
     assert run([sys.executable, trial], cwd=scratch) == "FAIL\n"
 
+    # Verify templates/19-heuristic-opt/bench.py
+    bench_dir = scratch / "bench"
+    (bench_dir / "cases").mkdir(parents=True)
+    (bench_dir / "cases/01.in").write_text("10\n")
+    (bench_dir / "cases/02.in").write_text("30\n")
+    main_bin = bench_dir / "main"
+    main_bin.write_text("#!/bin/sh\ncat\n")
+    main_bin.chmod(0o755)
+    bench_script = bench_dir / "bench.py"
+    bench_script.write_bytes((ROOT / "templates/19-heuristic-opt/bench.py").read_bytes())
+    bench_out = run([sys.executable, bench_script], cwd=bench_dir)
+    assert bench_out.startswith("cases=2 avg=20.00 min=10.00(01.in)"), bench_out
+
 
 def main():
     standalone = sorted((ROOT / "templates").rglob("*.cpp"))
     comparisons = sorted((ROOT / "tests").glob("check-*.cpp"))
+    check_coverage(standalone, comparisons)
     with tempfile.TemporaryDirectory(prefix="icpc-check-") as directory:
         scratch = Path(directory)
+        tasks = [(s, False) for s in standalone] + [(c, True) for c in comparisons]
         with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as pool:
-            for _ in pool.map(lambda source: check_cpp(source, scratch),
-                              standalone + comparisons):
+            for _ in pool.map(lambda item: check_cpp(item[0], scratch, item[1]), tasks):
                 pass
         check_python(scratch)
     print(f"PASS: {len(standalone)} standalone C++, "
-          f"{len(comparisons)} comparison suites, 9 Python scripts")
+          f"{len(comparisons)} comparison suites (UBSan+Debug), 10 Python scripts")
 
 
 if __name__ == "__main__":

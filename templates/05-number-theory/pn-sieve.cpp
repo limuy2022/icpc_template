@@ -1,0 +1,47 @@
+#include <bits/stdc++.h>
+using namespace std;
+// Powerful Number 筛：sum_{i=1}^n f(i) = sum_{d is PN} h(d) * G(n/d)
+// 示例：f(p^e) = p^e * (p^e - 1)，取 g(n) = n * phi(n) 或简单取 g(p^e) = p^e*(p-1)
+// 此处示范通用框架：已知 f(p^e) 与容易求前缀和的 g(p^e)（满足 f(p) == g(p)）
+long long pn_sieve(long long n, long long mod, function<long long(long long, int)> f_pe,
+                   function<long long(long long, int)> g_pe,
+                   function<long long(long long)> sum_g) {
+    int sq = (int)sqrt((long double)n);
+    vector<bool> np(sq + 1);
+    vector<int> pr;
+    for (int i = 2; i <= sq; ++i) {
+        if (!np[i]) pr.push_back(i);
+        for (int p : pr) {
+            if (1LL * i * p > sq) break;
+            np[i * p] = true;
+            if (i % p == 0) break;
+        }
+    }
+    long long ans = 0;
+    function<void(int, long long, long long)> dfs = [&](int idx, long long d,
+                                                        long long hd) {
+        ans = (ans + hd * (sum_g(n / d) % mod)) % mod;
+        for (int i = idx; i < (int)pr.size(); ++i) {
+            long long p = pr[i];
+            if (d > n / p / p) break;
+            vector<long long> f = {1}, g = {1}, h = {1};
+            long long pe = p;
+            for (int e = 1; pe <= n / d; ++e) {
+                f.push_back(f_pe(p, e) % mod);
+                g.push_back(g_pe(p, e) % mod);
+                long long he = f[e];
+                for (int k = 1; k <= e; ++k)
+                    he = (he - g[k] * h[e - k] % mod + mod) % mod;
+                h.push_back(he);
+                if (e >= 2 && he) dfs(i + 1, d * pe, hd * he % mod);
+                if (pe > n / d / p) break;
+                pe *= p;
+            }
+        }
+    };
+    dfs(0, 1, 1);
+    return (ans % mod + mod) % mod;
+}
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+int main() {}
+#endif // PDF: endhide

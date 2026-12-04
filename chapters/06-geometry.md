@@ -378,3 +378,19 @@ Divide and conquer:
 - **用法**：复用 `Point` 与 `Circle`，直接调用 `circle_line_inter` / `circle_circle_inter` / `point_circle_tangents`，返回 0、1 或 2 个交点/切点。
 
 [C++ 源码](../templates/06-geometry/circle-ops.cpp)
+
+# 计算几何 · Minkowski 和与多边形三角剖分
+
+## 01 · Minkowski 和（$\mathcal{O}(n + m)$）
+
+[C++ 源码](../templates/06-geometry/minkowski.cpp)
+
+## 02 · 简单多边形耳切法三角剖分（$\mathcal{O}(n^2)$）
+
+[C++ 源码](../templates/06-geometry/triangulation.cpp)
+
+# 计算几何 · 三维基础与增量三维凸包源码
+
+- **适用问题**：三维点积/叉积/混合积、点到平面距离、增量三维凸包（$\mathcal{O}(n^2)$）及其表面积与体积计算。
+
+[C++ 源码](../templates/06-geometry/geometry-3d.cpp)

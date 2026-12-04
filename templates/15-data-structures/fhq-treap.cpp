@@ -6,7 +6,7 @@ int fhq_ls[FHQ_N], fhq_rs[FHQ_N], fhq_val[FHQ_N], fhq_sz[FHQ_N];
 unsigned fhq_pri[FHQ_N];
 bool fhq_rev[FHQ_N];
 int fhq_tot, fhq_root;
-mt19937 fhq_rng(114514);
+mt19937 fhq_rng(random_device{}());
 void fhq_init() {
     fhq_tot = fhq_root = 0;
 }

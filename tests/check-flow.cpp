@@ -68,4 +68,91 @@ int main() {
         auto [flow, cost] = min_cost_flow(s, t);
         assert(flow == best_flow && cost == best_cost);
     }
+
+    // General directed graphs with cycles, bidirectional & parallel edges, negative costs (no neg cycles), and flow limit
+    for (int trial = 0; trial < 200; ++trial) {
+        int N = 2 + rng() % 8;
+        int S = 1 + rng() % N, T = 1 + rng() % N;
+        while (T == S) T = 1 + rng() % N;
+        n = N, s = S, t = T, cnt = 1;
+        fill_n(head + 1, N, 0);
+        mcf_init(N);
+
+        // Random node potentials ensure no negative cycles even with negative edge costs
+        vector<int> pot(N + 1);
+        for (int i = 1; i <= N; ++i) pot[i] = int(rng() % 21) - 10;
+
+        struct E {
+            int u, v, cap, cost;
+        };
+        vector<E> es;
+        int m = rng() % (N * 3 + 1);
+        for (int i = 0; i < m; ++i) {
+            int u = 1 + rng() % N, v = 1 + rng() % N;
+            if (u == v) continue;
+            int cap = 1 + rng() % 6;
+            int cost = (trial % 2 == 0) ? (int)(rng() % 10) : (pot[v] - pot[u] + int(rng() % 6));
+            es.push_back({u, v, cap, cost});
+            add(u, v, cap), add(v, u, 0);
+            mcf_add(u, v, cap, cost);
+        }
+
+        // Dinic vs min-cut enumeration on general directed graph
+        ll best_cut = LLONG_MAX;
+        for (int mask = 0; mask < (1 << N); ++mask) {
+            if (!((mask >> (S - 1)) & 1) || ((mask >> (T - 1)) & 1)) continue;
+            ll cut = 0;
+            for (auto& e : es)
+                if (((mask >> (e.u - 1)) & 1) && !((mask >> (e.v - 1)) & 1)) cut += e.cap;
+            best_cut = min(best_cut, cut);
+        }
+        ll dflow = dinic();
+        assert(dflow == best_cut);
+
+        // Brute Bellman-Ford successive shortest path for MCMF (with optional flow limit)
+        ll lim = (trial % 3 == 0) ? (ll)(rng() % (dflow + 2)) : LLONG_MAX;
+        struct RE {
+            int to, rev, cap, cost;
+        };
+        vector<vector<RE>> adj(N + 1);
+        for (auto& e : es) {
+            int a = (int)adj[e.u].size(), b = (int)adj[e.v].size();
+            adj[e.u].push_back({e.v, b, e.cap, e.cost});
+            adj[e.v].push_back({e.u, a, 0, -e.cost});
+        }
+        ll ref_flow = 0, ref_cost = 0;
+        const ll BINF = LLONG_MAX / 4;
+        while (ref_flow < lim) {
+            vector<ll> dist(N + 1, BINF);
+            vector<int> pv(N + 1, -1), pe(N + 1, -1);
+            dist[S] = 0;
+            for (int it = 0; it < N - 1; ++it) {
+                bool upd = false;
+                for (int u = 1; u <= N; ++u)
+                    if (dist[u] < BINF)
+                        for (int i = 0; i < (int)adj[u].size(); ++i) {
+                            auto& e = adj[u][i];
+                            if (e.cap > 0 && dist[e.to] > dist[u] + e.cost) {
+                                dist[e.to] = dist[u] + e.cost;
+                                pv[e.to] = u, pe[e.to] = i;
+                                upd = true;
+                            }
+                        }
+                if (!upd) break;
+            }
+            if (dist[T] == BINF) break;
+            ll push = lim - ref_flow;
+            for (int v = T; v != S; v = pv[v]) push = min(push, (ll)adj[pv[v]][pe[v]].cap);
+            for (int v = T; v != S; v = pv[v]) {
+                auto& e = adj[pv[v]][pe[v]];
+                e.cap -= (int)push;
+                adj[v][e.rev].cap += (int)push;
+            }
+            ref_flow += push;
+            ref_cost += push * dist[T];
+        }
+        auto [got_flow, got_cost] = min_cost_flow(S, T, lim);
+        assert(got_flow == ref_flow && got_cost == (i128)ref_cost);
+        if (lim == LLONG_MAX) assert(got_flow == dflow);
+    }
 }
