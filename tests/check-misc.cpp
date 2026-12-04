@@ -1,0 +1,337 @@
+#include <cassert>
+#include "templates/05-number-theory/modular-arithmetic.cpp"
+#include "templates/02-common/forward-star.cpp"
+#include "templates/03-strings/string-hash.cpp"
+#include "templates/03-strings/pam.cpp"
+#include "templates/03-strings/min-rep-trie.cpp"
+#include "templates/06-geometry/point.cpp"
+#include "templates/06-geometry/minimum-enclosing-circle.cpp"
+#include "templates/06-geometry/half-plane-clip.cpp"
+#include "templates/06-geometry/half-plane-inter.cpp"
+#include "templates/06-geometry/circle-ops.cpp"
+#include "templates/07-graphs/hld.cpp"
+#include "templates/07-graphs/euler-path.cpp"
+#include "templates/07-graphs/virtual-tree.cpp"
+#include "templates/07-graphs/blossom.cpp"
+#include "templates/07-graphs/dmst.cpp"
+#include "templates/07-graphs/kruskal-tree.cpp"
+#include "templates/11-fft/fft.cpp"
+#include "templates/11-fft/ntt.cpp"
+#include "templates/11-fft/fwt.cpp"
+#include "templates/11-fft/mtt-poly-inv.cpp"
+#include "templates/16-math-misc/lagrange.cpp"
+#include "templates/16-math-misc/matrix-pow.cpp"
+#include "templates/16-math-misc/berlekamp-massey.cpp"
+#include "templates/16-math-misc/simpson.cpp"
+#include "templates/16-math-misc/simplex.cpp"
+
+int main() {
+    mt19937 rng(1601);
+
+    // 1. Strings: DoubleHash, PAM, min_representation, 01-Trie
+    for (int tc = 0; tc < 120; ++tc) {
+        int n = 1 + rng() % 25;
+        string s(n, 'a');
+        for (char& c : s) c += rng() % 3;
+        DoubleHash dh(s);
+        for (int i = 0; i < n; ++i)
+            for (int j = i + 1; j <= n; ++j) {
+                int len = j - i;
+                int k = rng() % (n - len + 1);
+                assert((dh.get(i, j) == dh.get(k, k + len)) ==
+                       (s.substr(i, len) == s.substr(k, len)));
+            }
+        pam_init();
+        for (char c : s) pam_extend(c);
+        pam_propagate();
+        map<string, int> pal;
+        for (int i = 0; i < n; ++i)
+            for (int j = i + 1; j <= n; ++j) {
+                string t = s.substr(i, j - i), r = t;
+                reverse(r.begin(), r.end());
+                if (t == r) ++pal[t];
+            }
+        assert(pam_sz - 2 == (int)pal.size());
+        long long tot_pal = 0, ref_tot = 0;
+        for (int u = 2; u < pam_sz; ++u) tot_pal += pam_cnt[u];
+        for (auto& [k, v] : pal) ref_tot += v;
+        assert(tot_pal == ref_tot);
+
+        string best_rot = s;
+        for (int i = 1; i < n; ++i) best_rot = min(best_rot, s.substr(i) + s.substr(0, i));
+        int mr = min_representation(s);
+        assert(s.substr(mr) + s.substr(0, mr) == best_rot);
+
+        t01_init();
+        vector<int> xs(1 + rng() % 20);
+        for (int& x : xs) x = rng() % 100000, t01_insert(x);
+        for (int q = 0; q < 10; ++q) {
+            int y = rng() % 100000, best = 0;
+            for (int x : xs) best = max(best, x ^ y);
+            assert(t01_max_xor(y) == best);
+        }
+    }
+
+    // 2. Geometry: O(n log n) half-plane intersection vs O(n^2) clip_left, and circle ops
+    for (int tc = 0; tc < 80; ++tc) {
+        vector<Point> box = {{-100, -100}, {100, -100}, {100, 100}, {-100, 100}};
+        vector<HLine> hls;
+        for (int i = 0; i < 4; ++i) hls.emplace_back(box[i], box[(i + 1) % 4]);
+        auto poly = box;
+        int k = 1 + rng() % 8;
+        for (int i = 0; i < k; ++i) {
+            Point a{ld(int(rng() % 41) - 20), ld(int(rng() % 41) - 20)};
+            Point b{ld(int(rng() % 41) - 20), ld(int(rng() % 41) - 20)};
+            if (sgn(norm2(a - b)) == 0) continue;
+            hls.emplace_back(a, b);
+            poly = clip_left(poly, a, b);
+        }
+        auto got = half_plane_intersection(hls);
+        auto area2 = [](const vector<Point>& p) {
+            ld s = 0;
+            for (size_t i = 0; i < p.size(); ++i) s += cross(p[i], p[(i + 1) % p.size()]);
+            return fabsl(s);
+        };
+        assert(fabsl(area2(got) - area2(poly)) < 1e-6L);
+    }
+    {
+        Circle c1{{0, 0}, 5}, c2{{8, 0}, 5};
+        auto cl = circle_line_inter(c1, {-10, 3}, {10, 3});
+        assert(cl.size() == 2 && fabsl(cl[0].x + 4) < 1e-9L && fabsl(cl[1].x - 4) < 1e-9L);
+        auto cc = circle_circle_inter(c1, c2);
+        assert(cc.size() == 2 && fabsl(cc[0].x - 4) < 1e-9L && fabsl(fabsl(cc[0].y) - 3) < 1e-9L);
+        auto tg = point_circle_tangents({10, 0}, c1);
+        assert(tg.size() == 2);
+        for (Point t : tg) {
+            assert(fabsl(length(t - c1.o) - c1.r) < 1e-9L);
+            assert(fabsl(dot(t - c1.o, t - Point{10, 0})) < 1e-9L);
+        }
+    }
+
+    // 3. Graphs: Euler path, Virtual Tree, Blossom, DMST, Kruskal tree
+    for (int tc = 0; tc < 80; ++tc) {
+        // Euler path (directed & undirected)
+        int n = 2 + rng() % 6, m = 1 + rng() % 10;
+        for (bool dir : {false, true}) {
+            vector<pair<int, int>> es;
+            int cur = 1 + rng() % n;
+            for (int i = 0; i < m; ++i) {
+                int nxt = 1 + rng() % n;
+                es.push_back({cur, nxt});
+                cur = nxt;
+            }
+            shuffle(es.begin(), es.end(), rng);
+            auto path = euler_path(n, es, dir);
+            assert((int)path.size() == m + 1);
+            multiset<pair<int, int>> want, got;
+            for (auto [u, v] : es) want.insert(dir ? pair{u, v} : pair{min(u, v), max(u, v)});
+            for (int i = 0; i < m; ++i) {
+                int u = path[i], v = path[i + 1];
+                got.insert(dir ? pair{u, v} : pair{min(u, v), max(u, v)});
+            }
+            assert(want == got);
+        }
+
+        // Virtual Tree
+        int tn = 2 + rng() % 20;
+        Graph tg(tn);
+        for (int v = 2; v <= tn; ++v) tg.add_undirected(v, 1 + rng() % (v - 1));
+        build_hld(tg, 1);
+        vector<int> keys;
+        for (int i = 0, k = 1 + rng() % tn; i < k; ++i) keys.push_back(1 + rng() % tn);
+        auto [vnodes, vedges] = build_virtual_tree(keys);
+        assert(vedges.size() + 1 == vnodes.size());
+        set<int> vset(vnodes.begin(), vnodes.end());
+        for (int x : keys) assert(vset.count(x));
+        for (int x : keys)
+            for (int y : keys) assert(vset.count(hld_lca(x, y)));
+
+        // Blossom vs exact bitmask DP on general graphs (n <= 10)
+        int bn = 2 + rng() % 9;
+        Graph bg(bn);
+        vector<int> adj_mask(bn);
+        for (int u = 0; u < bn; ++u)
+            for (int v = u + 1; v < bn; ++v)
+                if (rng() % 3 == 0) {
+                    bg.add_undirected(u + 1, v + 1);
+                    adj_mask[u] |= 1 << v;
+                    adj_mask[v] |= 1 << u;
+                }
+        vector<int> dp(1 << bn, 0);
+        for (int mask = 1; mask < (1 << bn); ++mask) {
+            int u = __builtin_ctz(mask);
+            dp[mask] = dp[mask ^ (1 << u)];
+            for (int rem = mask & adj_mask[u]; rem; rem &= rem - 1) {
+                int v = __builtin_ctz(rem);
+                dp[mask] = max(dp[mask], 1 + dp[mask ^ (1 << u) ^ (1 << v)]);
+            }
+        }
+        int got_m = blossom(bg);
+        assert(got_m == dp[(1 << bn) - 1]);
+        int paired = 0;
+        for (int u = 1; u <= bn; ++u)
+            if (bl_match[u]) {
+                assert(bl_match[bl_match[u]] == u);
+                assert(adj_mask[u - 1] >> (bl_match[u] - 1) & 1);
+                ++paired;
+            }
+        assert(paired == 2 * got_m);
+
+        // DMST vs brute spanning arborescence (n <= 5)
+        int dn = 2 + rng() % 4;
+        vector<DEdge> des;
+        for (int u = 1; u <= dn; ++u)
+            for (int v = 1; v <= dn; ++v)
+                if (u != v && rng() % 2) des.push_back({u, v, 1 + (ll)(rng() % 20)});
+        ll brute_dmst = LLONG_MAX;
+        int em = (int)des.size();
+        if (em <= 12) {
+            for (int mask = 0; mask < (1 << em); ++mask) {
+                if (__builtin_popcount(mask) != dn - 1) continue;
+                int indeg[6]{}, reach = 1 << 1;
+                ll cost = 0;
+                bool ok = true;
+                for (int i = 0; i < em; ++i)
+                    if (mask >> i & 1) {
+                        if (++indeg[des[i].v] > 1 || des[i].v == 1) ok = false;
+                        cost += des[i].w;
+                    }
+                if (!ok) continue;
+                for (int it = 0; it < dn; ++it)
+                    for (int i = 0; i < em; ++i)
+                        if ((mask >> i & 1) && (reach >> des[i].u & 1))
+                            reach |= 1 << des[i].v;
+                if (__builtin_popcount(reach) == dn) brute_dmst = min(brute_dmst, cost);
+            }
+            ll got_d = dmst(dn, 1, des);
+            assert(got_d == (brute_dmst == LLONG_MAX ? -1 : brute_dmst));
+        }
+
+        // Kruskal reconstruction tree vs Floyd minimax path
+        int kn = 2 + rng() % 8;
+        vector<KEdge> kes;
+        ll floyd[10][10];
+        for (int i = 1; i <= kn; ++i)
+            for (int j = 1; j <= kn; ++j) floyd[i][j] = (i == j ? 0 : LLONG_MAX / 4);
+        for (int u = 1; u <= kn; ++u)
+            for (int v = u + 1; v <= kn; ++v)
+                if (rng() % 2) {
+                    ll w = 1 + rng() % 30;
+                    kes.push_back({u, v, w});
+                    floyd[u][v] = floyd[v][u] = min(floyd[u][v], w);
+                }
+        for (int k = 1; k <= kn; ++k)
+            for (int i = 1; i <= kn; ++i)
+                for (int j = 1; j <= kn; ++j)
+                    floyd[i][j] = min(floyd[i][j], max(floyd[i][k], floyd[k][j]));
+        int tot = build_kruskal_tree(kn, kes);
+        for (int u = 1; u <= kn; ++u)
+            for (int v = u + 1; v <= kn; ++v) {
+                if (floyd[u][v] >= LLONG_MAX / 4) continue;
+                // Climb in Kruskal tree to find LCA
+                vector<int> anc(tot + 1);
+                for (int x = u; x; x = krt_fa[x]) anc[x] = 1;
+                int lca = v;
+                while (!anc[lca]) lca = krt_fa[lca];
+                assert(krt_val[lca] == floyd[u][v]);
+            }
+    }
+
+    // 4. FWT, MTT, Poly Inverse
+    for (int tc = 0; tc < 60; ++tc) {
+        int n = 1 << (1 + rng() % 5);
+        vector<int> a(n), b(n);
+        for (int i = 0; i < n; ++i) a[i] = rng() % 1000, b[i] = rng() % 1000;
+        for (int op = 0; op < 3; ++op) {
+            vector<int> fa = a, fb = b, ref(n);
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    int idx = op == 0 ? (i | j) : (op == 1 ? (i & j) : (i ^ j));
+                    ref[idx] = (ref[idx] + 1LL * a[i] * b[j]) % FWT_MOD;
+                }
+            if (op == 0) fwt_or(fa, 1), fwt_or(fb, 1);
+            else if (op == 1) fwt_and(fa, 1), fwt_and(fb, 1);
+            else fwt_xor(fa, 1), fwt_xor(fb, 1);
+            for (int i = 0; i < n; ++i) fa[i] = (int)(1LL * fa[i] * fb[i] % FWT_MOD);
+            if (op == 0) fwt_or(fa, -1);
+            else if (op == 1) fwt_and(fa, -1);
+            else fwt_xor(fa, -1);
+            assert(fa == ref);
+        }
+        int mod = (tc % 2 ? 1000000007 : 1000000000);
+        vector<int> pa(1 + rng() % 15), pb(1 + rng() % 15);
+        for (int& x : pa) x = rng() % mod;
+        for (int& x : pb) x = rng() % mod;
+        vector<int> pref(pa.size() + pb.size() - 1);
+        for (size_t i = 0; i < pa.size(); ++i)
+            for (size_t j = 0; j < pb.size(); ++j)
+                pref[i + j] = (int)((pref[i + j] + 1LL * pa[i] * pb[j]) % mod);
+        assert(convolution_mtt(pa, pb, mod) == pref);
+
+        int m = 1 + rng() % 15;
+        vector<int> f(m);
+        for (int& x : f) x = rng() % NTT_MOD;
+        f[0] = 1 + rng() % (NTT_MOD - 1);
+        auto inv = poly_inv(f, m);
+        auto prod = convolution_ntt(f, inv);
+        assert(prod[0] == 1);
+        for (int i = 1; i < m; ++i) assert(prod[i] == 0);
+    }
+
+    // 5. Lagrange, Matrix Pow, Berlekamp-Massey, Simpson, Simplex
+    const ll P = 1000000007;
+    for (int tc = 0; tc < 60; ++tc) {
+        int d = rng() % 6;
+        vector<ll> coef(d + 1);
+        for (ll& c : coef) c = rng() % 100;
+        auto eval = [&](ll x) {
+            ll r = 0, pw = 1;
+            for (ll c : coef) r = (r + c * pw) % P, pw = pw * norm(x, P) % P;
+            return r;
+        };
+        vector<ll> xs(d + 1), ys(d + 1);
+        for (int i = 0; i <= d; ++i) xs[i] = i, ys[i] = eval(i);
+        ll q = rng() % 100000;
+        assert(lagrange(xs, ys, q, P) == eval(q));
+        assert(lagrange_consecutive(ys, q, P) == eval(q));
+    }
+    {
+        Mat A = {{1, 1}, {1, 0}};
+        auto R = mat_pow(A, 10, P);
+        assert(R[0][0] == 89 && R[0][1] == 55);
+    }
+    {
+        // Fibonacci & order-3 recurrence for BM
+        vector<ll> fib = {1, 1, 2, 3, 5, 8, 13, 21};
+        auto c = berlekamp_massey(fib, P);
+        assert(c == (vector<ll>{1, 1}));
+        vector<ll> s = {1, 2, 5};
+        for (int i = 3; i < 16; ++i)
+            s.push_back((3 * s[i - 1] + 2 * s[i - 2] + 7 * s[i - 3]) % P);
+        auto c3 = berlekamp_massey(vector<ll>(s.begin(), s.begin() + 9), P);
+        assert(c3.size() == 3);
+        for (int i = 9; i < 16; ++i) {
+            ll pred = 0;
+            for (int j = 0; j < 3; ++j) pred = (pred + c3[j] * s[i - 1 - j]) % P;
+            assert(pred == s[i]);
+        }
+    }
+    {
+        double pi_est = 4.0 * integrate([](double x) { return sqrt(1.0 - x * x); }, 0.0, 1.0, 1e-8);
+        assert(fabs(pi_est - acos(-1.0)) < 1e-6);
+        double sin_est = integrate([](double x) { return sin(x); }, 0.0, acos(-1.0), 1e-9);
+        assert(fabs(sin_est - 2.0) < 1e-7);
+    }
+    {
+        // max 3x + 2y s.t. x + y <= 4, 2x + y <= 5, x,y >= 0 -> optimal at (1, 3), val = 9
+        double ans = 0;
+        vector<double> x;
+        int st = simplex({{1, 1}, {2, 1}}, {4, 5}, {3, 2}, ans, x);
+        assert(st == 1 && fabs(ans - 9.0) < 1e-7 && fabs(x[0] - 1.0) < 1e-7 &&
+               fabs(x[1] - 3.0) < 1e-7);
+        // infeasible: x <= -1, x >= 0
+        assert(simplex({{1}}, {-1}, {1}, ans, x) == 0);
+        // unbounded: max x s.t. -x <= 1, x >= 0
+        assert(simplex({{-1}}, {1}, {1}, ans, x) == -1);
+    }
+}

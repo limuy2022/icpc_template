@@ -132,6 +132,7 @@ def formula(tex, size):
     tex = re.sub(r"\\text\{([^}]*)\}", r"\\mathrm{\1}", tex)
     tex = re.sub(r"\\pmod\{([^}]*)\}", r"\\;(\\mathrm{mod}\\ \1)", tex)
     tex = re.sub(r"\\pmod\s+([A-Za-z0-9]+)", r"\\;(\\mathrm{mod}\\ \1)", tex)
+    tex = re.sub(r"\\bmod(?![A-Za-z])", r"\\;\\mathrm{mod}\\;", tex)
     tex = re.sub(r"\\sqrt\s+([A-Za-z0-9])", r"\\sqrt{\1}", tex)
     svg = BytesIO()
     depth = math_to_image(f"${tex}$", svg, prop=FontProperties(size=size),

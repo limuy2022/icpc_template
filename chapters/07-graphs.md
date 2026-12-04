@@ -338,3 +338,47 @@ original flow on edge = l + reverse residual of its saved edge
 - 上下界最小流为 base-原残量网络上的 maxflow(t,s)。若要求流值非负，可将反向增广 limit 设为 base。
 - 上述 t→s 辅助边建模针对非负 s-t 流值。若问题允许负流值，需要重新定义可行流方向与辅助结构。
 - 下界还带费用时，先计入固定费用 $\sum_e l_e c_e$，再解剩余模型；普通最大流的可行性过程不自动保证费用最优。
+
+# 图论 · 欧拉路径与虚树
+
+## 01 · Hierholzer 当前弧求欧拉路径/回路
+
+- **适用问题**：有向图/无向图一笔画（经过每条边恰一次），支持重边与自环。
+- **复杂度**：当前弧优化 $\mathcal{O}(V + E)$（不会被菊花图/重边卡成 $\mathcal{O}(E^2)$）。
+- **用法**：1-based 边列表 `edges` 调 `euler_path(n, edges, directed)`，返回长 $m+1$ 的点序列，无解返回空。
+
+[C++ 源码](../templates/07-graphs/euler-path.cpp)
+
+## 02 · 虚树构建
+
+- **适用问题**：多组询问每次给 $k$ 个关键点（$\sum k \le 2\cdot 10^5$），把原树压缩成仅含 $\le 2k$ 个点的虚树再跑树形 DP。
+- **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `pos[]` 与 `hld_lca`）。
+- **用法**：先对原树跑 `build_hld(g, 1)`，调 `auto [nodes, edges] = build_virtual_tree(keys);`，`nodes[0]` 为虚树根。
+
+[C++ 源码](../templates/07-graphs/virtual-tree.cpp)
+
+# 图论 · 一般图最大匹配（带花树 Blossom）
+
+- **适用问题**：非二分图（含奇环）的无向图最大匹配（如两两配对问题）。
+- **复杂度**：时间 $\mathcal{O}(V^3)$，空间 $\mathcal{O}(V + E)$，$V \le 500$ 稳过。
+- **用法**：`Graph g(n)` 用 `add_undirected` 加边 → 调 `blossom(g)` 返回最大匹配数，每个点的配对存于 `bl_match[1..n]`（`0` 表示未匹配）。
+
+[C++ 源码](../templates/07-graphs/blossom.cpp)
+
+# 图论 · 最小树形图与 Kruskal 重构树
+
+## 01 · 最小树形图（朱刘算法）
+
+- **适用问题**：有向带权图以指定 `root` 为根的最小外向生成树。
+- **复杂度**：$\mathcal{O}(VE)$，$V \le 1000, E \le 10^4$ 稳过。
+- **用法**：1-based 有向边 `{u, v, w}` 调 `dmst(n, root, edges)`，无解返回 `-1`。
+
+[C++ 源码](../templates/07-graphs/dmst.cpp)
+
+## 02 · Kruskal 重构树
+
+- **适用问题**：查询两点所有路径中“最大边权的最小值”、或只走边权 $\le W$ 的边能到达的连通块子树查询。
+- **复杂度**：建树 $\mathcal{O}(E \log E)$，随后倍增跳祖先单次查询 $\mathcal{O}(\log n)$。
+- **用法**：调 `build_kruskal_tree(n, edges)`，边点编号 `n+1..krt_tot`，点权 `krt_val[u]` 为合并边权。
+
+[C++ 源码](../templates/07-graphs/kruskal-tree.cpp)

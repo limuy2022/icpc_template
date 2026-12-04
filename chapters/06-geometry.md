@@ -362,3 +362,19 @@ Divide and conquer:
 - 直线 $y=x$ 与 $x+2y=1$ 的交点为 x=y=Rat(1,3)。一般直线交点可用克拉默法则，行列式为 0 时先判平行或重合。
 - 构造时传 ll 范围内的分子和非零分母，除数须非零。每一步约分后的分子和正分母都须能用 ll 表示。
 - 输入十进制坐标时，从字符构造分子和 10 的幂作为分母，避免先转浮点。输出读 p 和 q。
+
+# 计算几何 · O(n log n) 半平面交
+
+- **适用问题**：多边形核、大量半平面公共可行域、凸多边形交集、线性约束二维可行域。
+- **复杂度**：极角排序 + 双端队列 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：每个半平面构造 `HLine(a, b)`（保留 `a -> b` 左侧），传入 `half_plane_intersection(lines)` 返回逆时针凸多边形顶点（无界时可先加一个超大包围盒）。
+
+[C++ 源码](../templates/06-geometry/half-plane-inter.cpp)
+
+# 计算几何 · 圆的交点与切线
+
+- **适用问题**：直线与圆交点、两圆交点、点到圆切点（解析几何模拟、视线遮挡、最小圆切线等）。
+- **复杂度**：单次调用 $\mathcal{O}(1)$，全部已用 `sgn` 处理相切与相离边界。
+- **用法**：复用 `Point` 与 `Circle`，直接调用 `circle_line_inter` / `circle_circle_inter` / `point_circle_tangents`，返回 0、1 或 2 个交点/切点。
+
+[C++ 源码](../templates/06-geometry/circle-ops.cpp)

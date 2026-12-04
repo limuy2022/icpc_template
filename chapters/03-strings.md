@@ -73,3 +73,27 @@
 - 任意两后缀 x、y，若 rk[x] < rk[y]，LCP 为 height[rk[x]+1 .. rk[y]] 的最小值，可配 RMQ。
 - x == y 时 LCP = n-x。不同子串总数 = n(n+1)/2 - sum(height)，使用 64 位整数。
 - 最长重复子串允许重叠，长度是 max(height)。本模板未追加哨兵字符，空串没有有效数组项。
+
+# 字符串算法 · 双模防 Hack 字符串哈希
+
+- **适用问题**：$\mathcal{O}(1)$ 判断任意两子串相等、配合二分求 LCP / 回文判定 / 循环节判断。
+- **复杂度**：预处理 $\mathcal{O}(n)$，单次查询 $\mathcal{O}(1)$；运行时随机底数 + 双大质数模，免疫常规 Hack。
+- **用法**：`DoubleHash H(s);` 后调用 `H.get(l, r)` 取 0-based 半开区间 `[l, r)` 的双哈希 `pair`。
+
+[C++ 源码](../templates/03-strings/string-hash.cpp)
+
+# 字符串算法 · 最小表示法与 01-Trie
+
+- **适用问题**：`min_representation` 求循环同构最小字典序起点；`01-Trie` 求集合最大异或对。
+- **复杂度**：最小表示法 $\mathcal{O}(n)$；01-Trie 插入与查询均 $\mathcal{O}(31)$。
+- **用法**：`min_representation(s)` 返回 0-based 起点；01-Trie 先 `t01_init()` → `t01_insert(x)` → `t01_max_xor(x)`。
+
+[C++ 源码](../templates/03-strings/min-rep-trie.cpp)
+
+# 字符串算法 · 回文自动机 PAM
+
+- **适用问题**：统计本质不同回文子串数、每个回文子串出现次数、以每个位置结尾的最长回文长度、最小回文划分。
+- **复杂度**：时间 $\mathcal{O}(n)$，空间 $\mathcal{O}(26n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：`pam_init()` → 逐字符 `pam_extend(ch)` → 结束后调一次 `pam_propagate()`；本质不同回文数为 `pam_sz - 2`，节点 `u >= 2` 的长度与出现次数为 `pam_len[u]`、`pam_cnt[u]`。
+
+[C++ 源码](../templates/03-strings/pam.cpp)

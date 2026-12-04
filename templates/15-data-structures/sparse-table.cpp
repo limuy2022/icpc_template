@@ -1,0 +1,17 @@
+#include <bits/stdc++.h>
+using namespace std;
+constexpr int ST_N = 200005, ST_K = 19;
+int st[ST_K][ST_N];
+void st_build(const int a[], int n) { // 1-based: a[1..n]
+    for (int i = 1; i <= n; ++i) st[0][i] = a[i];
+    for (int k = 1; (1 << k) <= n; ++k)
+        for (int i = 1; i + (1 << k) - 1 <= n; ++i)
+            st[k][i] = min(st[k - 1][i], st[k - 1][i + (1 << (k - 1))]);
+}
+int st_query(int l, int r) { // 闭区间 [l, r] 最小值（改 max/gcd 通用）
+    int k = 31 - __builtin_clz(r - l + 1);
+    return min(st[k][l], st[k][r - (1 << k) + 1]);
+}
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+int main() {}
+#endif // PDF: endhide
