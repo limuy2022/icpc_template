@@ -46,14 +46,14 @@ int main() {
         }
         long long exact = *max_element(dp.begin(), dp.end());
         auto [got, ops] = beam_search(
-            BeamNode{0, 0, -1, -1, 0}, steps, 16,
+            BeamNode{0, 0, 0, 0}, steps, 16,
             [&](const BeamNode& u, auto push) {
                 int t = u.state / states, s = u.state % states;
                 for (int d : {-1, 0, 1}) {
                     int ns = s + d;
                     if (0 <= ns && ns < states) {
                         int nxt_st = (t + 1) * states + ns;
-                        push(BeamNode{u.score + val[t][ns], (uint64_t)nxt_st, -1, d, nxt_st});
+                        push(u.score + val[t][ns], (uint64_t)nxt_st, d, nxt_st);
                     }
                 }
             });
