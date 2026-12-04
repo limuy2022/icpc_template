@@ -240,13 +240,81 @@ def layout(pdf, title, body, scale):
     return y
 
 
+def draw_footer(pdf, page_no, total_pages):
+    pdf.setLineWidth(0.5)
+    pdf.line(MARGIN, 32, WIDTH - MARGIN, 32)
+    pdf.setFont(MONO, 8)
+    pdf.drawString(MARGIN, 20, "ICPC / GNU C++17")
+    pdf.setFont("Helvetica", 8)
+    pdf.drawRightString(WIDTH - MARGIN, 20, f"{page_no} / {total_pages}")
+
+
+def draw_toc(pdf, pages):
+    gap = 22
+    col_w = (TEXT_WIDTH - gap) / 2
+    y_top, y_bot, row_h = HEIGHT - 76, 44, 15.0
+    rows_per_col = int((y_top - y_bot) // row_h)
+    per_page = rows_per_col * 2
+    toc_pages = max(1, (len(pages) + per_page - 1) // per_page)
+    total_pages = toc_pages + len(pages)
+    font_size = 8.4
+    dot_w = pdfmetrics.stringWidth(".", MONO, font_size)
+    for tp in range(toc_pages):
+        heading = "目录" if toc_pages == 1 else f"目录（{tp + 1}/{toc_pages}）"
+        paragraph(pdf, heading, HEIGHT - 31, 20, 26)
+        pdf.saveState()
+        pdf.setStrokeColorRGB(0.82, 0.82, 0.82)
+        pdf.setLineWidth(0.5)
+        mid_x = MARGIN + col_w + gap / 2
+        pdf.line(mid_x, y_bot, mid_x, y_top + 10)
+        pdf.restoreState()
+        chunk = pages[tp * per_page:(tp + 1) * per_page]
+        for idx, (title, _) in enumerate(chunk):
+            page_no = toc_pages + tp * per_page + idx + 1
+            col = idx // rows_per_col
+            row = idx % rows_per_col
+            x0 = MARGIN + col * (col_w + gap)
+            y = y_top - row * row_h
+            num_str = str(page_no)
+            num_w = pdfmetrics.stringWidth(num_str, "Helvetica-Bold", font_size)
+            max_title_w = col_w - num_w - 10
+            label = title
+            while pdfmetrics.stringWidth(label, BODY, font_size) > max_title_w and len(label) > 1:
+                label = label[:-1]
+            if label != title:
+                label = label[:-1] + "…"
+            title_w = pdfmetrics.stringWidth(label, BODY, font_size)
+            pdf.setFont(BODY, font_size)
+            pdf.drawString(x0, y, label)
+            dots_space = max_title_w - title_w - 2
+            if dots_space > dot_w * 2:
+                pdf.saveState()
+                pdf.setFillColorRGB(0.65, 0.65, 0.65)
+                pdf.setFont(MONO, font_size)
+                dots = "." * int(dots_space / dot_w)
+                pdf.drawRightString(x0 + col_w - num_w - 4, y, dots)
+                pdf.restoreState()
+            pdf.setFont("Helvetica-Bold", font_size)
+            pdf.drawRightString(x0 + col_w, y, num_str)
+            pdf.linkRect("", f"page-{page_no}", (x0, y - 2, x0 + col_w, y + 9), Border="[0 0 0]")
+        key = f"toc-{tp + 1}"
+        pdf.bookmarkPage(key)
+        if tp == 0:
+            pdf.addOutlineEntry("目录", key)
+        draw_footer(pdf, tp + 1, total_pages)
+        pdf.showPage()
+    return toc_pages, total_pages
+
+
 def build_pdf(pages):
     rcParams["mathtext.fontset"] = "stix"
     rcParams["svg.fonttype"] = "path"
     stream = BytesIO()
     pdf = canvas.Canvas(stream, pagesize=A4, invariant=True)
     pdf.setTitle("ICPC Template")
+    toc_pages, total_pages = draw_toc(pdf, pages)
     for number, (title, body) in enumerate(pages, 1):
+        page_no = toc_pages + number
         try:
             for scale in (1, 0.97, 0.94, 0.91, 0.88):
                 if layout(None, title, body, scale) >= 43:
@@ -255,16 +323,11 @@ def build_pdf(pages):
                 raise ValueError("内容放不进一页，请压缩内容或拆分标题。")
             layout(pdf, title, body, scale)
         except ValueError as exc:
-            raise SystemExit(f"第 {number} 页《{title}》：{exc}") from exc
-        key = f"page-{number}"
+            raise SystemExit(f"第 {page_no} 页《{title}》：{exc}") from exc
+        key = f"page-{page_no}"
         pdf.bookmarkPage(key)
-        pdf.addOutlineEntry(title, key)
-        pdf.setLineWidth(0.5)
-        pdf.line(MARGIN, 32, WIDTH - MARGIN, 32)
-        pdf.setFont(MONO, 8)
-        pdf.drawString(MARGIN, 20, "ICPC / GNU C++17")
-        pdf.setFont("Helvetica", 8)
-        pdf.drawRightString(WIDTH - MARGIN, 20, f"{number} / {len(pages)}")
+        pdf.addOutlineEntry(f"{page_no}. {title}", key)
+        draw_footer(pdf, page_no, total_pages)
         pdf.showPage()
     pdf.save()
     return stream.getvalue()
