@@ -82,6 +82,12 @@
 
 [C++ 源码](../templates/03-strings/string-hash.cpp)
 
+## 高频应用与转化
+
+- **$\mathcal{O}(\log n)$ 求任意两子串 LCP 与比较字典序**：二分公共长度 `mid`，判 `H.get(l1, l1+mid) == H.get(l2, l2+mid)`；找到 LCP 后直接比较下一字符即可比大小。
+- **$\mathcal{O}(\log n)$ 求区间最小循环节**：子串 $s[l..r]$（长 $L$）以 $d \mid L$ 为周期 $\iff$ `H.get(l, r - d) == H.get(l + d, r)`；先线性筛出最小质因子，对 $L$ 逐个试除质因子缩周期即可。
+- **$\mathcal{O}(1)$ 判两区间是否互为重排（集合/多重集哈希）**：给每个值 $x$ 赋随机 64 位权 `splitmix64(x ^ seed)`，区间和（或异或和）相等即大概率为同一多重集，无需排序。
+
 # 字符串算法 · 最小表示法与 01-Trie
 
 - **适用问题**：`min_representation` 求循环同构最小字典序起点；`01-Trie` 求集合最大异或对。
@@ -97,6 +103,12 @@
 - **用法**：`pam_init()` → 逐字符 `pam_extend(ch)` → 结束后调一次 `pam_propagate()`；本质不同回文数为 `pam_sz - 2`，节点 `u >= 2` 的长度与出现次数为 `pam_len[u]`、`pam_cnt[u]`。
 
 [C++ 源码](../templates/03-strings/pam.cpp)
+
+## 高频应用与转化
+
+- **双回文拼串（最长两段回文之和）**：正反各跑一次 PAM，记下以每个位置结尾的最长回文 `pam_len[pam_last]`，枚举断点合并。
+- **两串公共回文子串对数**：对两串分别建 PAM，从各自偶根 `0` 和奇根 `1` 同步 DFS 相同字符转移边，累加 `cnt1[u] * cnt2[v]`。
+- **$\mathcal{O}(n \log n)$ 最小回文划分 DP**：同一条 fail 链按公差 `diff[u] = len[u] - len[fail[u]]` 最多分 $\mathcal{O}(\log n)$ 组等差数列，维护 `slink[u]` 跳链头批量转移。
 
 # 字符串算法 · 广义后缀自动机（GSAM）
 

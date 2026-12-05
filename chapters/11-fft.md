@@ -37,6 +37,12 @@ $998244353 = 119 \cdot 2^{23} + 1$，原根 $g = 3$，无浮点精度误差，�
 
 [C++ 源码](../templates/11-fft/fwt.cpp)
 
+## 高频转化套路
+
+- **高维前缀和（SOS DP）**：求 $F[S] = \sum_{T \subseteq S} a[T]$ 直接调用一次 `fwt_or(a, 1)` 即可（求超集和 $T \supseteq S$ 调 `fwt_and(a, 1)`）。
+- **子集卷积（要求 $i \mid j = k$ 且 $i \cap j = \emptyset$）**：按 `popcount` 将 $a, b$ 拆成 $n+1$ 层 $A_p, B_p$，每层做 `fwt_or(..., 1)`，点值按层做 $\mathcal{O}(n^2)$ 卷积 $C_{p+q}[s] \mathrel{+}= A_p[s] B_q[s]$，最后每层 `fwt_or(..., -1)` 并取 `C[popcount(s)][s]`，总计 $\mathcal{O}(n^2 2^n)$。
+- **异或 $k$ 次幂**：求从集合选 $k$ 个数异或和为 $x$ 的方案数，直接 `fwt_xor(a, 1)` 后对每个点值做快速幂 `pow_mod(a[i], k)`，再 `fwt_xor(a, -1)`。
+
 # 多项式 · 任意模数卷积 MTT 与多项式求逆
 
 - **适用问题**：`convolution_mtt` 解决任意模数（如 `10^9+7` 或合数）下的多项式乘法；`poly_inv` 求模 `998244353` 下 $A(x)^{-1} \bmod x^m$（多项式除法/ln/exp 基础）。
