@@ -43,13 +43,29 @@
 - **斜率优化 DP 无脑替代手写凸包**：把转移 $dp[i] = \min_j (dp[j] + a_i b_j + c_j) + d_i$ 写成直线 $y = b_j x + (dp[j] + c_j)$，在 $x = a_i$ 处查最小值——**即使斜率 $b_j$ 和查询点 $a_i$ 全都不单调也能直接 $\mathcal{O}(n \log V)$ 稳过**，彻底免去维护单调队列/CDQ/动态凸包。
 - **树上斜率优化（李超线段树合并）**：对子树各自维护一棵动态开点李超树，向上合并时按普通线段树合并逻辑把其中一棵树的线段插入另一棵，均摊 $\mathcal{O}(n \log V)$。
 
-# 数据结构 · 无旋 Treap（FHQ Treap / 文艺平衡树）
+# 数据结构 · 无旋 Treap（文艺平衡树 / 序列维护）
 
-- **适用问题**：PBDS 有序树不支持的**序列区间翻转、区间剪切拼接、区间打标记**（也可按权值分裂作普通平衡树）。
-- **复杂度**：单次分裂、合并、翻转均期望 $\mathcal{O}(\log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`fhq_init()` 后逐个 `fhq_root = fhq_merge(fhq_root, fhq_node(v))` 建树；翻转 1-based `[l, r]` 调 `fhq_reverse(l, r)`；中序遍历前务必 `fhq_pushdown(u)`。
+- **适用问题**：PBDS 有序树不支持的**序列区间翻转、区间剪切平移、区间插入删除与懒标记维护**。
+- **复杂度**：$O(n)$ 笛卡尔树建树；单次分裂、合并、翻转、剪切均期望 $\mathcal{O}(\log n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：`fhq_init()` → `fhq_root = fhq_build(a, n)`（1-based）→ `fhq_reverse(l, r)` / `fhq_move(l, r, p)`；删除子树可调 `fhq_recycle(u)` 复用空间；若同时维护区间加/推平/翻转，推平覆盖加标记，且维护**不对称信息（最大前后缀、区间哈希）**时翻转须同步 `swap(pre, suf)`。
 
 [C++ 源码](../templates/15-data-structures/fhq-treap.cpp)
+
+# 数据结构 · 无旋 Treap（权值分裂、前驱后继与重叠合并）
+
+- **适用问题**：动态多重集（支持重复值、前后驱、排名、第 $k$ 小），以及**两棵值域有交的平衡树合并**（树上集合合并、区间减 $k$ 后重排等势能题）。
+- **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`fv_merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
+- **用法**：`fv_init()` 后可用多棵根 `int rt = 0`；常规查询 `fv_rank/kth/pre/nxt` 均迭代实现不触发分裂；合并两棵值域有交的树调 `rt = fv_merge_overlap(rt1, rt2)`。
+
+[C++ 源码](../templates/15-data-structures/fhq-val.cpp)
+
+# 数据结构 · 无旋 Treap（维护 fa 指针反查节点位置）
+
+- **适用问题**：序列维护中既要支持**区间翻转/剪切**，又要**给定节点编号反查其当前排名**（如“把编号 `id` 移到队首/查 `id` 排第几”）。
+- **复杂度**：单次 `fp_pos(u)` 沿 `fp_fa` 上跳并自顶向下下传路径懒标记，期望 $\mathcal{O}(\log n)$。
+- **用法**：`fp_init()` 后记录新建节点编号 `id[i] = fp_node(v)` 并合并进 `fp_root`；随时调用 `fp_pos(id[i])` 得当前 1-based 位置。要点：`fp_split` 必须清零分离根的 `fp_fa`，`fp_pos` 统计前必须先自顶向下 `fp_down`。
+
+[C++ 源码](../templates/15-data-structures/fhq-pos.cpp)
 
 # 数据结构 · 莫队算法
 
@@ -123,12 +139,21 @@
 
 [C++ 源码](../templates/15-data-structures/persistent-dsu.cpp)
 
-# 数据结构 · 可持久化无旋 Treap
+# 数据结构 · 可持久化无旋 Treap（权值版）
 
-- **适用问题**：历史版本插入、删除与第 $k$ 小查询（分裂合并时路径复制）。
-- **复杂度**：单次操作期望 $\mathcal{O}(\log n)$，空间 $\mathcal{O}(q \log n)$。
+- **适用问题**：保留全部历史版本的权值平衡树（插入、单点删除、第 $k$ 小、排名、严格前驱与后继）。
+- **复杂度**：单次修改期望 $\mathcal{O}(\log n)$ 时间与空间（约 $2\sim 3\log n$ 个新节点）；`kth/rank/pre/nxt` **纯迭代只读不克隆**，零额外空间。
+- **用法**：`pfhq_init()` 后维护版本数组 `rt[0] = 0`；修改基于 `rt[ver]` 生成新根，查询直接传 `rt[ver]`。
 
 [C++ 源码](../templates/15-data-structures/persistent-fhq.cpp)
+
+# 数据结构 · 可持久化文艺平衡树（可持久化懒标记与区间复制）
+
+- **适用问题**：带历史版本的序列维护（插入、删除、区间翻转、区间和查询），以及**区间自我复制粘贴**（共享子树 DAG）。
+- **复杂度**：单次操作期望 $\mathcal{O}(\log n)$ 时间与空间。`prp_merge` 按子树大小 `sz` 比例随机选根，避免重复复制同一区间导致树高退化。
+- **用法**：`prp_init()` 后维护版本根 `rt[ver]`；下传翻转标记时通过 `prp_flip` **先克隆儿子再翻转**，绝不污染历史版本；区间复制只需 `prp_split` 拆出 `b` 后再次 `prp_merge` 到目标位置。
+
+[C++ 源码](../templates/15-data-structures/persistent-rope.cpp)
 
 # 数据结构 · 树套树（BIT 套权值线段树）
 
