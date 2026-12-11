@@ -185,6 +185,14 @@ void check_matching(mt19937& rng) {
         min_cost = min(min_cost, cost);
     } while (next_permutation(order.begin(), order.end()));
     assert(kuhn(g, right) == best_match && hopcroft_karp(g, right) == best_match);
+    set<int> used_left;
+    for (int v = 1; v <= right; ++v)
+        if (kuhn_match[v]) {
+            assert(kuhn_match[v] >= 1 && kuhn_match[v] <= left);
+            assert(edge[kuhn_match[v]][v]);
+            assert(used_left.insert(kuhn_match[v]).second);
+        }
+    assert((int)used_left.size() == best_match);
     auto [a, b] = minimum_vertex_cover(g, right);
     assert(a.size() + b.size() == (size_t)best_match);
     for (int u = 1; u <= left; ++u)
