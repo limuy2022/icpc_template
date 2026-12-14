@@ -29,6 +29,7 @@ u64 rooted_tree_hash(const Graph& g, int root, u64 salt) {
     for (int i = used - 1; i >= 0; --i) {
         int u = order[i];
         h[u] = tree_mix(salt);
+        // 子树哈希混合后相加，与邻接表顺序无关，重复儿子仍有贡献。
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
             if (parent[v] == u) h[u] += tree_mix(h[v] ^ salt);

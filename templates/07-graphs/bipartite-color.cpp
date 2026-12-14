@@ -7,6 +7,7 @@ int color[GN];
 bool bipartite_color(const Graph& g) {
     int n = g.n;
     fill_n(color + 1, n, -1);
+    // 图可能不连通，每个未染色的连通块都要单独启动 BFS。
     for (int root = 1; root <= n; ++root)
         if (color[root] == -1) {
             queue<int> q;

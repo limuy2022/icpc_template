@@ -30,6 +30,7 @@ int build(const int* p, int n) {
     N = n, tot = 0;
     fill_n(seg, 4 * n + 5, 0), fill_n(tag, 4 * n + 5, 0);
     vector<int> smx = {0}, smn = {0}, st;
+    // 对每个左端点 l 维护 max-min-(i-l)，排列中为 0 即连续段。
     for (int i = 1; i <= n; ++i) {
         auto pop_st = [&](vector<int>& s, bool is_mx) {
             while (s.size() > 1 && (is_mx ? p[s.back()] < p[i] : p[s.back()] > p[i])) {
@@ -40,6 +41,7 @@ int build(const int* p, int n) {
             s.push_back(i);
         };
         pop_st(smx, true), pop_st(smn, false);
+        // 右端点前进一步，所有旧区间的长度都增加 1。
         if (i > 1) sadd(1, 1, n, 1, i - 1, -1);
         int cur = node(i, i, p[i], p[i], 0);
         for (int lim = zero(1, 1, n); !st.empty() && L[st.back()] >= lim;) {

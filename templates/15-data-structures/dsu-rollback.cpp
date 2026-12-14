@@ -17,12 +17,14 @@ int find(int x) {
 bool unite(int x, int y) {
     x = find(x), y = find(y);
     if (x == y) return false;
+    // 非根的大小不再更新，按后进先出撤销时只需记住子根。
     if (sz[x] < sz[y]) swap(x, y);
     st[top++] = y;
     fa[y] = x, sz[x] += sz[y], --comps;
     return true;
 }
 void rollback(int snap) {
+    // 每次只撤销成功的合并；先恢复父根大小，再断开父边。
     while (top > snap) {
         int y = st[--top];
         sz[fa[y]] -= sz[y], fa[y] = y, ++comps;

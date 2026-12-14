@@ -22,6 +22,29 @@
 
 [C++ 源码](../templates/15-data-structures/fenwick.cpp)
 
+# 数据结构 · 左偏树与猫树
+
+- **适用问题**：左偏树（`LT`）动态合并小根堆并弹出堆顶；猫树（`CAT`）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
+- **复杂度**：左偏树单次 $\mathcal{O}(\log n)$；猫树预处理 $\mathcal{O}(n \log n)$、查询 $\mathcal{O}(1)$。
+
+[C++ 源码](../templates/15-data-structures/leftist-tree.cpp)
+
+[C++ 源码](../templates/15-data-structures/cat-tree.cpp)
+
+# 数据结构 · 分块（块状数组）
+
+- **适用问题**：区间加、查询区间内小于给定值的元素个数。
+- **复杂度**：块长 $B$ 约为 $\sqrt n$。整块加打标记，散块修改后重排，单次操作 $\mathcal{O}(\sqrt n\log n)$。
+- **用法**：`BLK::init(n, a)` 读入 1-based 数组，`BLK::add(l, r, v)` 区间加，`BLK::count_less(l, r, v)` 查闭区间。
+
+[C++ 源码](../templates/15-data-structures/block-array.cpp)
+
+# 数据结构 · 珂朵莉树（ODT）
+
+- **适用问题**：含区间推平操作的随机数据题，均摊段数 $\mathcal{O}(\log n)$。
+
+[C++ 源码](../templates/15-data-structures/odt.cpp)
+
 # 数据结构 · 可持久化线段树（主席树）
 
 - **适用问题**：静态区间第 $k$ 小、区间值域内元素个数、历史版本单点/区间查询。
@@ -36,6 +59,21 @@
 - **树上路径第 $k$ 小**：DFS 时每个点从父亲版本继承 `rt[u] = update(rt[fa[u]], val[u])`，查询 $(u, v)$ 路径用 `rt[u] + rt[v] - rt[lca] - rt[fa[lca]]` 同步二分。
 - **神秘数（区间最小不能由子集和凑出的正整数）**：维护当前可凑出 `[1, ans]`，每轮在 `[l, r]` 查权值 $\le \text{ans}+1$ 的总和 `s`，若 `s > ans` 则 `ans = s`（否则 `ans+1` 即答案，最多 $\mathcal{O}(\log V)$ 轮）。
 
+# 数据结构 · 线段树合并与分裂
+
+- **适用问题**：树上子树信息合并、SAM `endpos` 集合维护、区间局部排序（把区间分裂成多棵权值线段树再按需合并/分裂）。
+- **复杂度**：单次分裂 $\mathcal{O}(\log V)$，所有合并均摊总计 $\mathcal{O}(n \log V)$，空间 $\mathcal{O}(n \log V)$。
+- **用法**：`SGT::init()` → `SGT::add(rt, 1, V, x, 1)` 插入 → `rt = SGT::merge(rt1, rt2, 1, V)` 合并；`SGT::split_kth(x, y, k)` 保留前 $k$ 小给 `x` 其余给 `y`；`SGT::split_range(x, y, 1, V, ql, qr)` 拆出值域 `[ql, qr]` 到 `y`。
+
+[C++ 源码](../templates/15-data-structures/segtree-merge-split.cpp)
+
+# 数据结构 · 吉司机线段树（Segment Tree Beats）
+
+- **适用问题**：区间取 $\min$（`a[i] = min(a[i], v)`）、区间加，同时维护区间和、最大值与历史最大值。
+- **复杂度**：仅区间取 $\min$ 均摊 $\mathcal{O}(n \log n)$，叠加区间加均摊 $\mathcal{O}(n \log^2 n)$。
+
+[C++ 源码](../templates/15-data-structures/seg-beats.cpp)
+
 # 数据结构 · 李超线段树
 
 - **适用问题**：动态插入直线/线段并查询单点 $x$ 处的最大（或最小）值，替代复杂斜率优化凸包维护。
@@ -49,53 +87,33 @@
 - **斜率优化 DP 无脑替代手写凸包**：把转移 $dp[i] = \min_j (dp[j] + a_i b_j + c_j) + d_i$ 写成直线 $y = b_j x + (dp[j] + c_j)$，在 $x = a_i$ 处查最小值——**即使斜率 $b_j$ 和查询点 $a_i$ 全都不单调也能直接 $\mathcal{O}(n \log V)$ 稳过**，彻底免去维护单调队列/CDQ/动态凸包。
 - **树上斜率优化（李超线段树合并）**：对子树各自维护一棵动态开点李超树，向上合并时按普通线段树合并逻辑把其中一棵树的线段插入另一棵，均摊 $\mathcal{O}(n \log V)$。
 
-# 数据结构 · 无旋 Treap（文艺平衡树 / 序列维护）
+# 数据结构 · 树套树（BIT 套权值线段树）
 
-- **适用问题**：PBDS 有序树不支持的**序列区间翻转、区间剪切平移、区间插入删除与懒标记维护**。
-- **复杂度**：$O(n)$ 笛卡尔树建树；单次分裂、合并、翻转、剪切均期望 $\mathcal{O}(\log n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`FHQ::init()` → `FHQ::root = FHQ::build(a, n)`（1-based）→ `FHQ::flip_range(l, r)` / `FHQ::move(l, r, p)`；删除子树可调 `FHQ::recycle(u)` 复用空间；若同时维护区间加/推平/翻转，推平覆盖加标记，且维护**不对称信息（最大前后缀、区间哈希）**时翻转须同步 `swap(pre, suf)`。
+- **适用问题**：带单点修改的区间第 $k$ 小（值域离散化到 `[1, V]`）。
+- **复杂度**：单点修改与区间第 $k$ 小均 $\mathcal{O}(\log n \log V)$，空间 $\mathcal{O}((n+q)\log n \log V)$。
 
-[C++ 源码](../templates/15-data-structures/fhq-treap.cpp)
+[C++ 源码](../templates/15-data-structures/bit-segtree.cpp)
 
-# 数据结构 · 无旋 Treap（权值分裂、前驱后继与重叠合并）
+# 数据结构 · 2D K-D Tree
 
-- **适用问题**：动态多重集的排名、第 $k$ 小、前驱后继及值域重叠合并。
-- **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`FV::merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
-- **用法**：`FV::init()` 后各根置 0。查询无需分裂，合并用 `rt = FV::merge_overlap(x, y)`。
+- **适用问题**：二维静态点集矩形区域点权求和、平面最近欧氏距离查询。
+- **复杂度**：建树 $\mathcal{O}(n \log n)$，矩形查询 $\mathcal{O}(\sqrt{n})$，平面最近点平均 $\mathcal{O}(\log n)$。
 
-[C++ 源码](../templates/15-data-structures/fhq-val.cpp)
+[C++ 源码](../templates/15-data-structures/kd-tree.cpp)
 
-# 数据结构 · 无旋 Treap（维护 fa 指针反查节点位置）
+# 数据结构 · 普通与可持久化 01-Trie
 
-- **适用问题**：序列维护中既要支持**区间翻转/剪切**，又要**给定节点编号反查其当前排名**（如“把编号 `id` 移到队首/查 `id` 排第几”）。
-- **复杂度**：单次 `FP::pos(u)` 沿 `FP::fa` 上跳并自顶向下下传路径懒标记，期望 $\mathcal{O}(\log n)$。
-- **用法**：`FP::init()` 后记录新建节点编号 `id[i] = FP::node(v)` 并合并进 `FP::root`；随时调用 `FP::pos(id[i])` 得当前 1-based 位置。要点：`FP::split` 必须清零分离根的 `FP::fa`，`FP::pos` 统计前必须先自顶向下 `FP::down`。
+## 集合最大异或（T01）
 
-[C++ 源码](../templates/15-data-structures/fhq-pos.cpp)
+非负 31 位整数。先 `T01::init()`，再 `T01::insert(x)`，非空时用 `T01::max_xor(x)` 查询。每次操作走 31 层。
 
-# 数据结构 · 莫队算法
+[C++ 源码](../templates/15-data-structures/binary-trie.cpp)
 
-- **适用问题**：离线回答大量区间统计询问（区间不同数个数、区间众数/出现次数平方和等单步扩展 $\mathcal{O}(1)$ 的信息）。
-- **复杂度**：取块长 $B \approx n / \sqrt{q}$，时间 $\mathcal{O}(n \sqrt{q})$，$n, q \le 10^5$ 稳过；奇偶化排序常数减半。
-- **用法**：1-based 数组 `a[1..n]` 与询问列表 `qs` 直接调 `mo_distinct(a, qs, max_val)`；若删除难维护（如区间最大众数），改用**回滚莫队**（每块右端点向右扩展、左端点每次从块尾临时向左扩展再撤销）。
+## 区间最大异或（PTR）
 
-[C++ 源码](../templates/15-data-structures/mo-algorithm.cpp)
+默认存低 30 位。先 `PTR::init()`，令 `rt[0] = 0`，依次 `rt[i] = PTR::insert(rt[i-1], a[i])`。非空区间 $[l,r]$ 调 `PTR::max_xor(rt[l-1], rt[r], x)`。每次插入新建 `PTR_B + 2` 个节点。
 
-## 高频转化套路
-
-- **莫队 + `bitset`（离线查区间内两数差/和/积是否为 $x$）**：维护值域 `bitset<V> bs` 与翻转 `rbs`（`rbs[V - v] = 1`）：
-  - 存在 $a - b = x \iff$ `(bs & (bs << x)).any()`；
-  - 存在 $a + b = x \iff$ `(bs & (rbs >> (V - x))).any()`；
-  - 存在 $a \cdot b = x \iff$ 枚举 $x$ 的约数 $d$ 检查 `bs[d] && bs[x / d]`，总计 $\mathcal{O}(n\sqrt q + qV/w)$。
-- **不可删信息（区间众数 / 最大值）**：用**回滚莫队**（左端点按块分组，右端点单调增；每问只从块尾向左临时扩展并用栈记录撤销，避免实现 `del`）。
-
-# 数据结构 · 线段树合并与分裂
-
-- **适用问题**：树上子树信息合并、SAM `endpos` 集合维护、区间局部排序（把区间分裂成多棵权值线段树再按需合并/分裂）。
-- **复杂度**：单次分裂 $\mathcal{O}(\log V)$，所有合并均摊总计 $\mathcal{O}(n \log V)$，空间 $\mathcal{O}(n \log V)$。
-- **用法**：`SGT::init()` → `SGT::add(rt, 1, V, x, 1)` 插入 → `rt = SGT::merge(rt1, rt2, 1, V)` 合并；`SGT::split_kth(x, y, k)` 保留前 $k$ 小给 `x` 其余给 `y`；`SGT::split_range(x, y, 1, V, ql, qr)` 拆出值域 `[ql, qr]` 到 `y`。
-
-[C++ 源码](../templates/15-data-structures/segtree-merge-split.cpp)
+[C++ 源码](../templates/15-data-structures/persistent-trie.cpp)
 
 # 数据结构 · 普通并查集与带权并查集
 
@@ -141,37 +159,29 @@
 
 [C++ 源码](../templates/15-data-structures/persistent-dsu.cpp)
 
-# 数据结构 · 左偏树与猫树
+# 数据结构 · 无旋 Treap（文艺平衡树 / 序列维护）
 
-- **适用问题**：左偏树（`LT`）动态合并小根堆并弹出堆顶；猫树（`CAT`）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
-- **复杂度**：左偏树单次 $\mathcal{O}(\log n)$；猫树预处理 $\mathcal{O}(n \log n)$、查询 $\mathcal{O}(1)$。
+- **适用问题**：PBDS 有序树不支持的**序列区间翻转、区间剪切平移、区间插入删除与懒标记维护**。
+- **复杂度**：$O(n)$ 笛卡尔树建树；单次分裂、合并、翻转、剪切均期望 $\mathcal{O}(\log n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：`FHQ::init()` → `FHQ::root = FHQ::build(a, n)`（1-based）→ `FHQ::flip_range(l, r)` / `FHQ::move(l, r, p)`；删除子树可调 `FHQ::recycle(u)` 复用空间；若同时维护区间加/推平/翻转，推平覆盖加标记，且维护**不对称信息（最大前后缀、区间哈希）**时翻转须同步 `swap(pre, suf)`。
 
-[C++ 源码](../templates/15-data-structures/leftist-tree.cpp)
+[C++ 源码](../templates/15-data-structures/fhq-treap.cpp)
 
-[C++ 源码](../templates/15-data-structures/cat-tree.cpp)
+# 数据结构 · 无旋 Treap（维护 fa 指针反查节点位置）
 
-# 数据结构 · 分块（块状数组）与可持久化 01-Trie
+- **适用问题**：序列维护中既要支持**区间翻转/剪切**，又要**给定节点编号反查其当前排名**（如“把编号 `id` 移到队首/查 `id` 排第几”）。
+- **复杂度**：单次 `FP::pos(u)` 沿 `FP::fa` 上跳并自顶向下下传路径懒标记，期望 $\mathcal{O}(\log n)$。
+- **用法**：`FP::init()` 后记录新建节点编号 `id[i] = FP::node(v)` 并合并进 `FP::root`；随时调用 `FP::pos(id[i])` 得当前 1-based 位置。要点：`FP::split` 必须清零分离根的 `FP::fa`，`FP::pos` 统计前必须先自顶向下 `FP::down`。
 
-- **适用问题**：分块（`BLK`）支持区间加与区间查询小于 $v$ 的个数；可持久化 01-Trie（`PTR`）求区间最大异或值。
-- **复杂度**：分块单次 $\mathcal{O}(\sqrt{n \log n})$；可持久化 01-Trie 单次 $\mathcal{O}(\log V)$。
+[C++ 源码](../templates/15-data-structures/fhq-pos.cpp)
 
-[C++ 源码](../templates/15-data-structures/block-array.cpp)
+# 数据结构 · 无旋 Treap（权值分裂、前驱后继与重叠合并）
 
-[C++ 源码](../templates/15-data-structures/persistent-trie.cpp)
+- **适用问题**：动态多重集的排名、第 $k$ 小、前驱后继及值域重叠合并。
+- **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`FV::merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
+- **用法**：`FV::init()` 后各根置 0。查询无需分裂，合并用 `rt = FV::merge_overlap(x, y)`。
 
-# 数据结构 · 吉司机线段树（Segment Tree Beats）
-
-- **适用问题**：区间取 $\min$（`a[i] = min(a[i], v)`）、区间加，同时维护区间和、最大值与历史最大值。
-- **复杂度**：仅区间取 $\min$ 均摊 $\mathcal{O}(n \log n)$，叠加区间加均摊 $\mathcal{O}(n \log^2 n)$。
-
-[C++ 源码](../templates/15-data-structures/seg-beats.cpp)
-
-# 数据结构 · Splay 树
-
-- **适用问题**：动态维护有序集合（插入、删除、排名、第 $k$ 小），也是 LCT 的底层辅助树。
-- **复杂度**：所有操作均摊 $\mathcal{O}(\log n)$。
-
-[C++ 源码](../templates/15-data-structures/splay.cpp)
+[C++ 源码](../templates/15-data-structures/fhq-val.cpp)
 
 # 数据结构 · 可持久化无旋 Treap（权值版）
 
@@ -187,19 +197,12 @@
 
 [C++ 源码](../templates/15-data-structures/persistent-rope.cpp)
 
-# 数据结构 · 树套树（BIT 套权值线段树）
+# 数据结构 · Splay 树
 
-- **适用问题**：带单点修改的区间第 $k$ 小（值域离散化到 `[1, V]`）。
-- **复杂度**：单点修改与区间第 $k$ 小均 $\mathcal{O}(\log n \log V)$，空间 $\mathcal{O}((n+q)\log n \log V)$。
+- **适用问题**：动态维护有序集合（插入、删除、排名、第 $k$ 小），也是 LCT 的底层辅助树。
+- **复杂度**：所有操作均摊 $\mathcal{O}(\log n)$。
 
-[C++ 源码](../templates/15-data-structures/bit-segtree.cpp)
-
-# 数据结构 · 2D K-D Tree
-
-- **适用问题**：二维静态点集矩形区域点权求和、平面最近欧氏距离查询。
-- **复杂度**：建树 $\mathcal{O}(n \log n)$，矩形查询 $\mathcal{O}(\sqrt{n})$，平面最近点平均 $\mathcal{O}(\log n)$。
-
-[C++ 源码](../templates/15-data-structures/kd-tree.cpp)
+[C++ 源码](../templates/15-data-structures/splay.cpp)
 
 # 数据结构 · Link Cut Tree（动态树）
 

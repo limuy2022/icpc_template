@@ -6,7 +6,7 @@ void prefix_function(string_view s) {
     int n = (int)s.size();
     pi[0] = 0;
     for (int i = 1, j = 0; i < n; ++i) {
-        while (j && s[i] != s[j]) j = pi[j - 1];
+        while (j && s[i] != s[j]) j = pi[j - 1]; // 沿前后缀链回退
         if (s[i] == s[j]) ++j;
         pi[i] = j;
     }

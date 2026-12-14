@@ -27,12 +27,14 @@ ll hungarian(int n, int m) { // 要求 n <= m
             used[j0] = 1;
             int i0 = p[j0], j1 = 0;
             ll delta = INF;
+            // best[j] 记录交替树到未访问列 j 的最小松弛量。
             for (int j = 1; j <= m; ++j)
                 if (!used[j]) {
                     ll cur = w[i0][j] - u[i0] - v[j];
                     if (cur < best[j]) best[j] = cur, way[j] = j0;
                     if (best[j] < delta) delta = best[j], j1 = j;
                 }
+            // 按最小松弛量调整势，保持已有紧边并产生新的紧边。
             for (int j = 0; j <= m; ++j)
                 if (used[j])
                     u[p[j]] += delta, v[j] -= delta;

@@ -27,6 +27,7 @@ UENode universal_euclid(long long p, long long q, long long r, long long n, UENo
                         UENode R) {
     if (n <= 0) return {};
     if (r >= q) return ue_pow(U, r / q) * universal_euclid(p, q, r % q, n, U, R);
+    // 斜率的整数部分使每个横步多出固定数量的纵步。
     if (p >= q) return universal_euclid(p % q, q, r, n, U, ue_pow(U, p / q) * R);
     long long m = (long long)(((__int128)p * n + r) / q);
     if (m == 0) return ue_pow(R, n);

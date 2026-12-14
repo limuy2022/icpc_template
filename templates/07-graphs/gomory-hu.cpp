@@ -52,6 +52,7 @@ vector<array<long long, 3>> gomory_hu(int n, const vector<array<long long, 3>>& 
         long long flow = 0;
         while (bfs(s, t)) fill(cur.begin(), cur.end(), 0), flow += dfs(s, t, 1LL << 60);
         tree.push_back({s, t, flow});
+        // 最后一次 BFS 标出残量图源侧，同侧且同父的待处理点改挂到 s。
         for (int i = s + 1; i <= n; ++i)
             if (dep[i] != -1 && p[i] == t) p[i] = s;
     }

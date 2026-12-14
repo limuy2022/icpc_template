@@ -13,10 +13,12 @@ u64 pollard_rho(u64 n) {
     u64 s = 0, t = 0;
     for (u64 goal = 1;; goal <<= 1, s = t) {
         u64 val = 1;
+        // 每轮固定一个端点，另一端前进的步数按轮翻倍。
         for (u64 step = 1; step <= goal; ++step) {
             t = f(t);
             val = (u128)val * (t > s ? t - s : s - t) % n;
             if (val == 0) return n;
+            // 将多次差值乘积一起求 gcd，减少昂贵的取模次数。
             if (step % 127 == 0) {
                 u64 d = gcd(val, n);
                 if (d > 1) return d;

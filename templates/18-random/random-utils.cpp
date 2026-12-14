@@ -11,6 +11,7 @@ uint64_t time_seed() {
 
 // 3. 均匀整数 / 实数生成（严禁写 rand() % n，存在取模偏差且 Windows RAND_MAX 仅 32767）
 long long rand_int(long long l, long long r) { // 闭区间 [l, r]
+    // 用均匀分布生成闭区间整数，避免直接取模造成偏差。
     return uniform_int_distribution<long long>(l, r)(rng64);
 }
 double rand_real(double l = 0.0, double r = 1.0) { // 半开区间 [l, r)

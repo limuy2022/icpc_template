@@ -11,6 +11,7 @@ ll prime_count(ll n) { // n >= 0; O(n^{3/4} / log n)
     vector<ll> vals, g;
     vector<int> id1(s + 1), id2(s + 1);
     auto idx = [&](ll v) { return v <= s ? id1[v] : id2[n / v]; };
+    // 只存 n 的不同整商，小值直接索引，大值按 n/v 索引。
     for (ll l = 1, r; l <= n; l = r + 1) {
         ll v = n / l;
         r = n / v;
@@ -23,6 +24,7 @@ ll prime_count(ll n) { // n >= 0; O(n^{3/4} / log n)
         ll before = g[id1[p - 1]];
         if (g[id1[p]] == before) continue;
         ll p2 = p * p;
+        // 从大到小更新，保证读取的较小商仍是筛掉 p 之前的值。
         for (int i = 0; i < (int)vals.size() && vals[i] >= p2; ++i)
             g[i] -= g[idx(vals[i] / p)] - before;
     }

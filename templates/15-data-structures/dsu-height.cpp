@@ -11,6 +11,7 @@ void init(int n) {
     comps = n, top = 0;
 }
 int find(int x) {
+    // 只沿父链上跳；路径压缩会额外改父指针，栈里没有记录这些改动。
     while (fa[x] != x) x = fa[x];
     return x;
 }
@@ -26,6 +27,7 @@ bool unite(int x, int y) {
 void rollback(int snap) {
     while (top > snap) {
         int t = st[--top], y = abs(t);
+        // 等高合并才会增高，必须在断开父边前把父根高度减回去。
         if (t < 0) --h[fa[y]];
         fa[y] = y, ++comps;
     }

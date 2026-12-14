@@ -19,6 +19,7 @@ void sg_dag(const Graph& g) {
             if (--in[g.line[i].v] == 0) q[r++] = g.line[i].v;
     }
     fill_n(seen, n + 1, 0);
+    // 逆拓扑序保证后继已求出，当前点取后继 SG 集合的 mex。
     for (int i = r - 1; i >= 0; --i) {
         int u = q[i], stamp = i + 1;
         sg[u] = 0;

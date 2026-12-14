@@ -14,6 +14,7 @@ void raw(int u, int v, long long c) {
     to[ec] = v, cap[ec] = c, nx[ec] = hd[u], hd[u] = ec++;
     to[ec] = u, cap[ec] = 0, nx[ec] = hd[v], hd[v] = ec++;
 }
+// 先固定每条边的下界，剩余容量为上界减下界，差额记入 bal。
 int add(int u, int v, long long lo, long long hi) {
     bal[u] -= lo, bal[v] += lo;
     int id = ec;
@@ -57,6 +58,7 @@ long long flow(int s, int t) {
 }
 bool feasible() {
     long long need = 0;
+    // 下界产生净流入的点还需向外送流，由超级源点补入。
     for (int i = 1; i <= N; ++i) {
         if (bal[i] > 0)
             raw(SS, i, bal[i]), need += bal[i];
@@ -72,6 +74,7 @@ long long solve(int s, int t, bool is_min = false) {
     if (!feasible()) return -1;
     long long base = cap[ts ^ 1];
     cap[ts] = cap[ts ^ 1] = 0;
+    // 第二阶段要屏蔽辅助边的残量，防止经超级点绕路。
     for (int i = hd[SS]; i != -1; i = nx[i]) cap[i] = cap[i ^ 1] = 0;
     for (int i = hd[TT]; i != -1; i = nx[i]) cap[i] = cap[i ^ 1] = 0;
     return is_min ? base - flow(t, s) : base + flow(s, t);

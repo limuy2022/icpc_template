@@ -14,6 +14,7 @@ long long stoer_wagner(int n, vector<vector<long long>> g) {
             for (int i = 0; i < m; ++i)
                 if (!vis[i] && (sel == -1 || w[i] > w[sel])) sel = i;
             vis[sel] = true;
+            // 最后加入点的连接权即本轮割值，记录后与倒数第二点合并。
             if (step == m - 1) {
                 best = min(best, w[sel]);
                 for (int i = 0; i < m; ++i) {

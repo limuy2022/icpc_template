@@ -24,11 +24,13 @@ void dfs(int u) {
 int find(int u) {
     if (anc[u] == u) return u;
     int r = find(anc[u]);
+    // 路径压缩时一并维护半支配点 DFS 序最小的代表。
     if (dfn[semi[mn[anc[u]]]] < dfn[semi[mn[u]]]) mn[u] = mn[anc[u]];
     return anc[u] = r;
 }
 void build(int rt) {
     dfs(rt);
+    // 逆 DFS 序求半支配点，不可达的前驱不参与计算。
     for (int i = clk; i >= 2; --i) {
         int u = rev[i];
         for (int v : rg[u]) {
@@ -44,6 +46,7 @@ void build(int rt) {
         }
         buk[p].clear();
     }
+    // 按正序修正暂存的支配关系，此时祖先的直接支配点已确定。
     for (int i = 2; i <= clk; ++i) {
         int u = rev[i];
         if (idom[u] != semi[u]) idom[u] = idom[idom[u]];

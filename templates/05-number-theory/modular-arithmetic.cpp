@@ -20,6 +20,7 @@ ll pow_mod(ll a, u64 e, ll m) {
     return r;
 }
 ll exgcd(ll a, ll b, ll& x, ll& y) { // a,b >= 0
+    // 递归求出 b 与 a%b 的系数，代回 a%b=a-(a/b)*b。
     if (!b) return x = 1, y = 0, a;
     ll g = exgcd(b, a % b, y, x);
     y -= (a / b) * x;

@@ -3,6 +3,7 @@ using namespace std;
 // 非负压位高精度整数（压 9 位 BASE = 1e9，支持加、减、乘、单精度除模、比较）
 struct BigInt {
     static constexpr int BASE = 1000000000;
+    // 低位块在前，每块存 9 位十进制数，空数组表示 0。
     vector<int> d;
     BigInt(long long v = 0) {
         for (; v > 0; v /= BASE) d.push_back((int)(v % BASE));

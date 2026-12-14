@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 
 def add_months(day, months):
+    # 月份先减一转成连续编号，跨年靠 divmod，月底截到当月最后一天。
     year, month = divmod(day.year * 12 + day.month - 1 + months, 12)
     month += 1
     return date(year, month, min(day.day, monthrange(year, month)[1]))

@@ -40,6 +40,7 @@ int dfs(int u, int flow) {
     if (u == t) {
         return flow;
     }
+    // 同一轮从上次停下的边继续，重建层次图后再重置当前弧。
     for (int i = cur[u]; i && flow; i = line[i].next) {
         cur[u] = i;
         int v = line[i].v;

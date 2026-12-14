@@ -74,6 +74,7 @@ int flip_range(int rt, int l, int r) { // 1-based 翻转区间 [l, r]
 }
 ll query(int rt, int l, int r) { // 1-based 查询 [l, r] 区间和
     int a, b, c;
+    // 查询也调用可持久化分裂，会分配新节点，估容量时要计入。
     return split(rt, r, a, c), split(a, l - 1, a, b), sum[b];
 }
 } // namespace PRP

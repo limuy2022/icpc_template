@@ -24,6 +24,7 @@ vector<int> parallel_binsearch(int n, int q_cnt, int lo_v, int hi_v, vector<PBOp
         }
         int mid = lv + ((rv - lv) >> 1);
         vector<PBOp> L, R;
+        // 按原时间顺序分流，右半的 k 要扣掉左半值域中已有的个数。
         for (auto& op : cur) {
             if (op.type == 0) {
                 if (op.b <= mid)
@@ -38,6 +39,7 @@ vector<int> parallel_binsearch(int n, int q_cnt, int lo_v, int hi_v, vector<PBOp
                     op.c -= cnt, R.push_back(op);
             }
         }
+        // 递归前撤销本层修改，两个子问题都从空树状数组开始。
         for (auto& op : L)
             if (op.type == 0) add(op.a, -op.c);
         cur.clear();

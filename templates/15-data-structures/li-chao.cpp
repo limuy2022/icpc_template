@@ -19,6 +19,7 @@ void insert(int o, int l, int r, int ql, int qr, Line nw) {
             tr[o] = nw, has[o] = true;
             return;
         }
+        // 中点占优的线留在本层，另一条线至多还能在一侧胜出。
         if (nw.eval(mid) > tr[o].eval(mid)) swap(nw, tr[o]);
         if (l == r) return;
         if (nw.eval(l) > tr[o].eval(l)) insert(o << 1, l, mid, ql, qr, nw);

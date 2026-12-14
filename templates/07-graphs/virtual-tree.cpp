@@ -11,6 +11,7 @@ pair<vector<int>, vector<pair<int, int>>> build_virtual_tree(vector<int> keys) {
     auto by_dfn = [](int a, int b) { return HLD::pos[a] < HLD::pos[b]; };
     sort(keys.begin(), keys.end(), by_dfn);
     int k = (int)keys.size();
+    // 按 DFS 序相邻的关键点两两补 LCA，就能补齐所有分叉点。
     for (int i = 0; i + 1 < k; ++i) keys.push_back(HLD::lca(keys[i], keys[i + 1]));
     sort(keys.begin(), keys.end(), by_dfn);
     keys.erase(unique(keys.begin(), keys.end()), keys.end());

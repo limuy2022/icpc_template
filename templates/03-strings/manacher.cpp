@@ -4,7 +4,7 @@ constexpr int MAN_CAP = 200005;
 int rad[2][MAN_CAP]; // 0: even, 1: odd
 void palindrome_radius(string_view s, bool odd) {
     int n = (int)s.size(), even = !odd;
-    int* d = rad[odd];
+    int* d = rad[odd]; // 偶回文中心在 i-1 和 i 之间
     for (int i = 0, l = 0, r = -1; i < n; ++i) {
         int k = i > r ? (int)odd : min(d[l + (r - i) + even], r - i + 1);
         while (i - k - even >= 0 && i + k < n && s[i - k - even] == s[i + k]) ++k;

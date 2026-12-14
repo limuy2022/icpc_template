@@ -14,6 +14,7 @@ int id(long long x) {
 long long S(long long x, int j) {
     if (pr[j] >= x) return 0;
     int k = id(x);
+    // 先计大于第 j 个素数的素数贡献，再按最小质因子枚举合数。
     long long ans = ((g2[k] - g1[k]) - (sp2[j] - sp1[j])) % M25_MOD;
     if (ans < 0) ans += M25_MOD;
     for (int i = j + 1; i <= pc && 1LL * pr[i] * pr[i] <= x; ++i) {
@@ -40,6 +41,7 @@ long long min25_solve(long long n) {
             if (i % pr[j] == 0) break;
         }
     }
+    // 小整商用值定位，大整商用 N/v 定位，递归查询无需哈希。
     for (long long l = 1, r; l <= n; l = r + 1) {
         r = n / (n / l);
         long long v = n / l, vm = v % M25_MOD;
@@ -55,6 +57,7 @@ long long min25_solve(long long n) {
     }
     for (int i = 1; i <= pc; ++i) {
         long long p = pr[i], p2 = p * p;
+        // 按整商从大到小筛，减去最小质因子恰为当前素数的贡献。
         for (int j = 1; j <= m && w[j] >= p2; ++j) {
             int k = id(w[j] / p);
             g1[j] = (g1[j] - p * (g1[k] - sp1[i - 1] + M25_MOD) % M25_MOD + M25_MOD) %

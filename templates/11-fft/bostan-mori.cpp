@@ -5,6 +5,7 @@ using namespace std;
 #endif // PDF: endhide
 // Bostan-Mori：O(d log d log n) 求 [x^n] P(x) / Q(x)
 int bostan_mori(vector<int> p, vector<int> q, long long n) {
+    // 同乘 Q(-x) 后分母只剩偶次项，分子按 n 的奇偶取一半。
     for (; n > 0; n >>= 1) {
         vector<int> qn = q;
         for (int i = 1; i < (int)qn.size(); i += 2)

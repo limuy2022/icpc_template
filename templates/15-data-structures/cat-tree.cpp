@@ -25,6 +25,7 @@ void build(const long long* a, int n) {
 }
 long long query(int l, int r) { // 闭区间 [l, r]，0-based
     if (l == r) return t[0][l];
+    // 最高不同位确定首次分开的层，左后缀接右前缀，次序不能反。
     int k = 31 - __builtin_clz(l ^ r);
     return op(t[k][l], t[k][r]);
 }

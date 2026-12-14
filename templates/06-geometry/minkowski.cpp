@@ -18,6 +18,7 @@ vector<Point> minkowski_sum(vector<Point> a, vector<Point> b) {
     for (int i = 0; i < m; ++i) eb[i] = b[(i + 1) % m] - b[i];
     vector<Point> res = {a[0] + b[0]};
     int i = 0, j = 0;
+    // 两个凸包的边已按极角排列，像归并排序一样合并，同向则相加。
     while (i < n || j < m) {
         Point d;
         if (i == n)

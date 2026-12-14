@@ -11,6 +11,7 @@ ll det_any_mod(vector<vector<ll>> a, ll mod) {
         for (int j = 0; j < n; ++j) a[i][j] = (a[i][j] % mod + mod) % mod;
     for (int i = 0; i < n; ++i) {
         for (int j = i + 1; j < n; ++j) {
+            // 模数可为合数，逐行辗转相除代替除以主元。
             while (a[j][i]) {
                 ll t = a[i][i] / a[j][i];
                 if (t)
@@ -29,6 +30,7 @@ vector<ll> char_poly(vector<vector<ll>> a, ll p) {
     int n = (int)a.size();
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j) a[i][j] = (a[i][j] % p + p) % p;
+    // 行变换配套做逆列变换，保持相似，特征多项式不变。
     for (int j = 0; j < n - 2; ++j) {
         int piv = -1;
         for (int i = j + 1; i < n; ++i)

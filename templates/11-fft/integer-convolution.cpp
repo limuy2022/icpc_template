@@ -7,6 +7,7 @@ vector<long long> convolution_fft(const vector<long long>& a,
                                   const vector<long long>& b) {
     if (a.empty() || b.empty()) return {};
     int need = (int)a.size() + (int)b.size() - 1, n = 1;
+    // 补到不小于结果长度的二次幂，避免循环卷积首尾相加。
     while (n < need) n <<= 1;
     vector<C> fa(n), fb(n);
     for (int i = 0; i < (int)a.size(); ++i) fa[i] = {(double)a[i], 0};

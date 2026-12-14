@@ -12,6 +12,7 @@ int mod_gauss(vector<vector<ll>> a, int n, ll p, vector<ll>& ans) {
     for (int col = 0; col < n && row < m; ++col) {
         int piv = row;
         while (piv < m && !a[piv][col]) ++piv;
+        // 无主元的列对应自由变量，跳过此列但不消耗当前行。
         if (piv == m) continue;
         swap(a[row], a[piv]);
         ll inv = pow_mod(a[row][col], p - 2, p);
@@ -25,6 +26,7 @@ int mod_gauss(vector<vector<ll>> a, int n, ll p, vector<ll>& ans) {
         }
         where[col] = row++;
     }
+    // 消元后剩余行左侧全零，常数非零即矛盾。
     for (int i = row; i < m; ++i)
         if (a[i][n]) return -1;
     ans.assign(n, 0);

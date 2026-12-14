@@ -28,6 +28,7 @@ void app(int u, int len, long long dam, long long dao, long long dham, long long
 void down(int u, int l, int r) {
     int mid = (l + r) >> 1, ls = u << 1, rs = ls | 1;
     long long mv = max(mx[ls], mx[rs]);
+    // 只有含父区间最大值的孩子才接收最大值专用标记。
     for (int c : {ls, rs}) {
         int len = c == ls ? mid - l + 1 : r - mid;
         if (mx[c] == mv)
@@ -48,6 +49,7 @@ void build(int u, int l, int r, const long long* a) {
 }
 void upd(int u, int l, int r, int ql, int qr, long long v, bool is_min) {
     if (is_min && mx[u] <= v) return;
+    // 取 min 时，若 v 等于次大值，两组会合并，必须下探。
     if (ql <= l && r <= qr && (!is_min || smx[u] < v)) {
         long long d = is_min ? v - mx[u] : v, o = is_min ? 0 : v;
         return app(u, r - l + 1, d, o, d, o);

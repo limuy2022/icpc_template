@@ -24,6 +24,7 @@ vector<int> topo_sort(int n, const vector<vector<int>>& g) {
     queue<int> q;
     for (int i = 1; i <= n; ++i)
         if (!deg[i]) q.push(i);
+    // 每删一个零入度点就释放它的出边，出队不足 n 次说明有环。
     while (!q.empty()) {
         int u = q.front();
         q.pop(), ord.push_back(u);

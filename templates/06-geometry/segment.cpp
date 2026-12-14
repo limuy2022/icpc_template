@@ -9,6 +9,7 @@ bool on_segment(Point p, Point a, Point b) {
 bool segments_intersect(Point a, Point b, Point c, Point d) {
     int x = sgn(cross(b - a, c - a)), y = sgn(cross(b - a, d - a));
     int z = sgn(cross(d - c, a - c)), w = sgn(cross(d - c, b - c));
+    // 两边都严格跨立才是内部相交，端点接触和共线重叠另判。
     if (x * y < 0 && z * w < 0) return true;
     return on_segment(a, c, d) || on_segment(b, c, d) || on_segment(c, a, b) ||
            on_segment(d, a, b);

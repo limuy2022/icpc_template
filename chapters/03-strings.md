@@ -21,6 +21,20 @@
 - palindrome_radius(s,odd) 把半径写入 rad[odd]。奇回文以 i 为中心，长度为 `2*rad[1][i]-1`。偶回文中心在 i-1 与 i 之间，长度为 `2*rad[0][i]`。
 - 两种各跑一次，时间$\mathcal{O}(n)$。两组半径之和就是回文子串出现总数，累加用 long long。
 
+# 字符串算法 · 回文自动机 PAM
+
+- **适用问题**：统计本质不同回文子串数、每个回文子串出现次数、以每个位置结尾的最长回文长度、最小回文划分。
+- **复杂度**：时间 $\mathcal{O}(n)$，空间 $\mathcal{O}(26n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：`PAM::init()` → 逐字符 `PAM::extend(ch)` → 结束后调一次 `PAM::propagate()`；本质不同回文数为 `PAM::sz - 2`，节点 `u >= 2` 的长度与出现次数为 `PAM::len[u]`、`PAM::cnt[u]`。
+
+[C++ 源码](../templates/03-strings/pam.cpp)
+
+## 高频应用与转化
+
+- **双回文拼串（最长两段回文之和）**：正反各跑一次 PAM，记下以每个位置结尾的最长回文 `PAM::len[PAM::last]`，枚举断点合并。
+- **两串公共回文子串对数**：对两串分别建 PAM，从各自偶根 `0` 和奇根 `1` 同步 DFS 相同字符转移边，累加 `cnt1[u] * cnt2[v]`。
+- **$\mathcal{O}(n \log n)$ 最小回文划分 DP**：同一条 fail 链按公差 `diff[u] = len[u] - len[fail[u]]` 最多分 $\mathcal{O}(\log n)$ 组等差数列，维护 `slink[u]` 跳链头批量转移。
+
 # 字符串算法 · AC 自动机
 
 小写英文字母，调用 AC::init() 后插入全部非空模式串，再调用 AC::build()。调用 AC::calc(text) 后在 AC::occ 中读各节点的出现次数。
@@ -54,6 +68,13 @@
 - 新状态 `SAM::occ = 1`，克隆为 `0`；`SAM::propagate()` 用桶排 $\mathcal{O}(S)$ 按 `SAM::len` 降序汇总，构造完后只调用一次。
 - 构造与汇总均为 $\mathcal{O}(n)$，空间 $\mathcal{O}(26S)$。预留 `SAM_CAP` 至少为 `2n + 5`。
 
+# 字符串算法 · 广义后缀自动机（GSAM）
+
+- **适用问题**：多模式串集合的公共子串、本质不同子串总数、多串子串出现次数统计。
+- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`GSAM::insert_trie`），再 `GSAM::build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
+
+[C++ 源码](../templates/03-strings/general-sam.cpp)
+
 # 字符串算法 · 后缀数组 SA、LCP
 
 - **适用问题**：后缀排序、任意两后缀 LCP、本质不同子串计数、最长重复子串、多串最长公共子串。
@@ -74,6 +95,13 @@
 - x == y 时 LCP = n-x。不同子串总数 = n(n+1)/2 - sum(height)，使用 64 位整数。
 - 最长重复子串允许重叠，长度是 max(height)。本模板未追加哨兵字符，空串没有有效数组项。
 
+# 字符串算法 · 后缀树（Ukkonen）
+
+- **适用问题**：在线 $\mathcal{O}(n)$ 构建压缩后缀 Trie，支持本质不同子串计数、字典序第 $k$ 小子串、最长重复子串等。
+- **复杂度**：时间 $\mathcal{O}(n \log |\Sigma|)$，空间 $\mathcal{O}(n)$。
+
+[C++ 源码](../templates/03-strings/suffix-tree.cpp)
+
 # 字符串算法 · 双模防 Hack 字符串哈希
 
 - **适用问题**：$\mathcal{O}(1)$ 判断任意两子串相等、配合二分求 LCP / 回文判定 / 循环节判断。
@@ -88,43 +116,7 @@
 - **$\mathcal{O}(\log n)$ 求区间最小循环节**：子串 $s[l..r]$（长 $L$）以 $d \mid L$ 为周期 $\iff$ `H.get(l, r - d) == H.get(l + d, r)`；先线性筛出最小质因子，对 $L$ 逐个试除质因子缩周期即可。
 - **$\mathcal{O}(1)$ 判两区间是否互为重排（集合/多重集哈希）**：给每个值 $x$ 赋随机 64 位权 `splitmix64(x ^ seed)`，区间和（或异或和）相等即大概率为同一多重集，无需排序。
 
-# 字符串算法 · 最小表示法与 01-Trie
-
-- **适用问题**：`min_representation` 求循环同构最小字典序起点；`01-Trie` 求集合最大异或对。
-- **复杂度**：最小表示法 $\mathcal{O}(n)$；01-Trie 插入与查询均 $\mathcal{O}(31)$。
-- **用法**：`min_representation(s)` 返回 0-based 起点；01-Trie 先 `T01::init()` → `T01::insert(x)` → `T01::max_xor(x)`。
-
-[C++ 源码](../templates/03-strings/min-rep-trie.cpp)
-
-# 字符串算法 · 回文自动机 PAM
-
-- **适用问题**：统计本质不同回文子串数、每个回文子串出现次数、以每个位置结尾的最长回文长度、最小回文划分。
-- **复杂度**：时间 $\mathcal{O}(n)$，空间 $\mathcal{O}(26n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`PAM::init()` → 逐字符 `PAM::extend(ch)` → 结束后调一次 `PAM::propagate()`；本质不同回文数为 `PAM::sz - 2`，节点 `u >= 2` 的长度与出现次数为 `PAM::len[u]`、`PAM::cnt[u]`。
-
-[C++ 源码](../templates/03-strings/pam.cpp)
-
-## 高频应用与转化
-
-- **双回文拼串（最长两段回文之和）**：正反各跑一次 PAM，记下以每个位置结尾的最长回文 `PAM::len[PAM::last]`，枚举断点合并。
-- **两串公共回文子串对数**：对两串分别建 PAM，从各自偶根 `0` 和奇根 `1` 同步 DFS 相同字符转移边，累加 `cnt1[u] * cnt2[v]`。
-- **$\mathcal{O}(n \log n)$ 最小回文划分 DP**：同一条 fail 链按公差 `diff[u] = len[u] - len[fail[u]]` 最多分 $\mathcal{O}(\log n)$ 组等差数列，维护 `slink[u]` 跳链头批量转移。
-
-# 字符串算法 · 广义后缀自动机（GSAM）
-
-- **适用问题**：多模式串集合的公共子串、本质不同子串总数、多串子串出现次数统计。
-- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`GSAM::insert_trie`），再 `GSAM::build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
-
-[C++ 源码](../templates/03-strings/general-sam.cpp)
-
-# 字符串算法 · 后缀树（Ukkonen）
-
-- **适用问题**：在线 $\mathcal{O}(n)$ 构建压缩后缀 Trie，支持本质不同子串计数、字典序第 $k$ 小子串、最长重复子串等。
-- **复杂度**：时间 $\mathcal{O}(n \log |\Sigma|)$，空间 $\mathcal{O}(n)$。
-
-[C++ 源码](../templates/03-strings/suffix-tree.cpp)
-
-# 字符串算法 · 序列自动机与 Lyndon 分解
+# 字符串算法 · 序列自动机、Lyndon 分解与最小表示法
 
 ## 01 · 序列自动机（子序列匹配与计数）
 
@@ -133,6 +125,12 @@
 ## 02 · Lyndon 分解（Duval 算法，$\mathcal{O}(n)$）
 
 [C++ 源码](../templates/03-strings/lyndon-duval.cpp)
+
+## 03 · 最小表示法
+
+`min_representation(s)` 在 $\mathcal{O}(n)$ 时间内返回字典序最小循环移位的起点（0-based）。
+
+[C++ 源码](../templates/03-strings/min-representation.cpp)
 
 # 字符串算法 · Main-Lorentz 平方串查找
 

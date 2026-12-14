@@ -14,6 +14,7 @@ vector<pair<int, int>> lyndon_duval(const string& s) {
                 ++k;
             ++j;
         }
+        // j-k 是当前因子的长度，一次输出连续重复的各段。
         while (i <= k) res.push_back({i, i + j - k - 1}), i += j - k;
     }
     return res;

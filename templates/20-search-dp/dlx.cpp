@@ -33,6 +33,7 @@ void remove(int c) {
             U[D[j]] = U[j], D[U[j]] = D[j], --sz[col[j]];
 }
 void restore(int c) {
+    // 恢复顺序与删除相反，先接回最后摘掉的节点，原指针才有效。
     for (int i = U[c]; i != c; i = U[i])
         for (int j = L[i]; j != i; j = L[j]) U[D[j]] = D[U[j]] = j, ++sz[col[j]];
     L[R[c]] = R[L[c]] = c;
@@ -40,6 +41,7 @@ void restore(int c) {
 bool dance() {
     if (!R[0]) return true;
     int c = R[0];
+    // 优先覆盖候选行最少的列；若该列为空，这条分支必定无解。
     for (int i = R[0]; i; i = R[i])
         if (sz[i] < sz[c]) c = i;
     remove(c);

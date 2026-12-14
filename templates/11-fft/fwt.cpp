@@ -4,6 +4,7 @@ using namespace std;
 constexpr int FWT_MOD = 998244353;
 void fwt_or(vector<int>& a, int inv) { // inv = 1 正变换，-1 逆变换
     int n = (int)a.size();
+    // OR 向含该位的集合累加，AND 方向相反；逆变换改加为减。
     for (int len = 1; len < n; len <<= 1)
         for (int i = 0; i < n; i += len << 1)
             for (int j = 0; j < len; ++j)
@@ -20,6 +21,7 @@ void fwt_and(vector<int>& a, int inv) {
 void fwt_xor(vector<int>& a, int inv) {
     int n = (int)a.size();
     const long long inv2 = (FWT_MOD + 1) / 2;
+    // XOR 蝶形做两次得到原值的两倍，逆变换每层都要除以 2。
     for (int len = 1; len < n; len <<= 1)
         for (int i = 0; i < n; i += len << 1)
             for (int j = 0; j < len; ++j) {

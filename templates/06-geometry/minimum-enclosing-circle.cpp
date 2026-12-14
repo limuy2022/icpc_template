@@ -16,6 +16,7 @@ bool outside(Circle c, Point p) {
 Circle through_three(Point a, Point b, Point c) {
     Point u = b - a, v = c - a;
     ld den = 2 * cross(u, v);
+    // 三点共线时没有有限外接圆，改试以两点为直径的圆。
     if (sgn(den) == 0) {
         Circle best{{0, 0}, numeric_limits<ld>::infinity()};
         for (Circle q :
@@ -31,6 +32,7 @@ Circle smallest_circle(vector<Point> p) {
     static mt19937 rng(random_device{}());
     shuffle(p.begin(), p.end(), rng);
     Circle c{{0, 0}, -1};
+    // 新点在旧圆外时必在新圆周上，内层只需重算此前的点。
     for (int i = 0; i < (int)p.size(); ++i)
         if (outside(c, p[i])) {
             c = {p[i], 0};

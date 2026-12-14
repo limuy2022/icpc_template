@@ -53,6 +53,7 @@ void near(int u, long long x, long long y, long long& best) {
     best = min(best, dx * dx + dy * dy);
     long long dl = ls[u] ? box_d2(ls[u], x, y) : LLONG_MAX;
     long long dr = rs[u] ? box_d2(rs[u], x, y) : LLONG_MAX;
+    // 先搜包围盒距离下界较小的一侧，用更新后的最优值剪掉另一侧。
     if (dl < dr) {
         if (dl < best) near(ls[u], x, y, best);
         if (dr < best) near(rs[u], x, y, best);

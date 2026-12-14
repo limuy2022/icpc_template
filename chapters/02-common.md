@@ -52,6 +52,6 @@ hypotl, fmal             hypotf128, fmaf128
 
 # ICPC 模板 · 快读、三分法、单调栈与单调队列
 
-- **适用问题**：`FastIO` 百万级整数快读；`ternary_max` 实数三分求单峰极值；`sliding_window_min` 单调队列滑动窗口最值；`largest_histogram` 单调栈直方图最大矩形。
+- **适用问题**：整数快读任选 `FastIO` 或 `FastIn`，勿与 cin/scanf 混用；`ternary_max` 实数三分求单峰极值；`sliding_window_min` 单调队列滑动窗口最值；`largest_histogram` 单调栈直方图最大矩形。
 
 [C++ 源码](../templates/02-common/fast-io-ternary.cpp)

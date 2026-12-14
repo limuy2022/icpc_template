@@ -48,6 +48,7 @@ int merge(int x, int y) {
 int build(const int* a, int n) { // O(n) 笛卡尔树建树（1-based a[1..n]）
     static int stk[FHQ_N];
     int top = 0;
+    // 单调栈维护笛卡尔树右链，弹出时子树已定，可以计算大小。
     for (int i = 1; i <= n; ++i) {
         int u = node(a[i]), last = 0;
         while (top && pri[stk[top - 1]] > pri[u]) last = stk[--top], pushup(last);

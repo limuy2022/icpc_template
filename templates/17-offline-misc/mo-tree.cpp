@@ -34,6 +34,7 @@ vector<int> mo_tree_distinct(int n, const vector<vector<int>>& adj,
         auto [u, v] = qs[i];
         if (st[u] > st[v]) swap(u, v);
         int w = lca(u, v);
+        // 欧拉序中出现两次的点抵消；两端不为祖孙时需额外计入 LCA。
         if (w == u)
             tqs.push_back({st[u], st[v], 0, i});
         else

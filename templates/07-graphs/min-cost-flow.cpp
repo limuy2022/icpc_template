@@ -56,6 +56,7 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
             auto [d, u] = pq.top();
             pq.pop();
             if (d != dis[u]) continue;
+            // 势差沿路径相消，重标权后可用 Dijkstra，路径优劣不变。
             for (int i = head[u]; i; i = line[i].next) {
                 auto& e = line[i];
                 ll nd = d + e.cost + h[u] - h[e.v];
@@ -64,6 +65,7 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
             }
         }
         if (!pre[t]) break;
+        // 只更新可达点的势，避免把无穷大累加进去。
         for (int i = 1; i <= N; ++i)
             if (dis[i] < INF) h[i] += dis[i];
         if (allow_stop && h[t] >= 0) break;

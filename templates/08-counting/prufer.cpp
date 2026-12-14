@@ -27,6 +27,7 @@ void prufer_encode(const Graph& g, int code[]) {
     for (int i = 1; i <= n - 2; ++i) {
         int v = code[i] = parent[leaf];
         --deg[leaf];
+        // 新叶若比扫描指针小就立即取用，否则继续右扫，指针不回退。
         if (--deg[v] == 1 && v < ptr) {
             leaf = v;
         } else {
@@ -41,6 +42,7 @@ void prufer_decode(int n, const int code[], Graph& g) {
     if (n <= 1) return;
     static int deg[GN];
     fill_n(deg + 1, n, 1);
+    // 每个点的度数等于它在编码中出现的次数加一。
     for (int i = 1; i <= n - 2; ++i) ++deg[code[i]];
     int ptr = 1;
     while (deg[ptr] != 1) ++ptr;

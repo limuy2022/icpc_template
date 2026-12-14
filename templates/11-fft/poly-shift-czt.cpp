@@ -12,6 +12,7 @@ vector<int> poly_taylor_shift(const vector<int>& f, int c) {
     for (int i = n; i >= 1; --i) invf[i - 1] = (int)(1LL * invf[i] * i % NTT_MOD);
     vector<int> a(n), b(n);
     long long pw = 1;
+    // 用阶乘拆开二项式系数，倒置一侧就能用卷积算出平移后的系数。
     for (int i = 0; i < n; ++i) {
         a[n - 1 - i] = (int)(1LL * f[i] * fac[i] % NTT_MOD);
         b[i] = (int)(pw * invf[i] % NTT_MOD);
@@ -58,6 +59,7 @@ vector<int> chirp_z(const vector<int>& f, int c, int m) {
     int n = (int)f.size(), L = n + m;
     int invc = ntt_pow(c, NTT_MOD - 2);
     vector<int> a(n), b(L);
+    // 令 T(i)=i*(i-1)/2，利用 i*k=T(i+k)-T(i)-T(k) 化为卷积。
     for (int i = 0; i < n; ++i)
         a[n - 1 - i] =
             (int)(1LL * f[i] * ntt_pow(invc, 1LL * i * (i - 1) / 2 % (NTT_MOD - 1)) %

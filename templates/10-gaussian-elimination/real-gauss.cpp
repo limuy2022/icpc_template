@@ -7,6 +7,7 @@ int real_gauss(vector<vector<long double>> a, int n, vector<long double>& ans,
     vector<int> where(n, -1);
     for (int col = 0; col < n && row < m; ++col) {
         int piv = row;
+        // 选绝对值最大的主元，减轻除以极小数造成的误差放大。
         for (int i = row + 1; i < m; ++i)
             if (fabsl(a[i][col]) > fabsl(a[piv][col])) piv = i;
         if (fabsl(a[piv][col]) <= eps) continue;

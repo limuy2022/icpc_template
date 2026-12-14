@@ -21,6 +21,7 @@ vector<int> mo_modifiable(vector<int> a, vector<ModMoQuery> qs,
         while (R < r) add(a[++R]);
         while (L < l) del(a[L++]);
         while (R > r) del(a[R--]);
+        // 修改记录与当前值交换，倒退时再交换一次即可还原。
         while (T < t) {
             auto& [p, v] = mods[T++];
             if (L <= p && p <= R) del(a[p]), add(v);
@@ -59,6 +60,7 @@ vector<int> mo_rollback_mode(const vector<int>& a, vector<array<int, 3>> qs,
             continue;
         }
         int blk_r = (bl + 1) * B - 1;
+        // 右端只增不减，左边零散段临时加入，答完只撤销临时贡献。
         while (R < r) cur = max(cur, ++cnt[a[++R]]);
         int snap = cur;
         for (int i = blk_r; i >= l; --i) cur = max(cur, ++cnt[a[i]]);

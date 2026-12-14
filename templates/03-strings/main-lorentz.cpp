@@ -19,6 +19,7 @@ void ml_solve(const string& s, int shift, vector<pair<int, int>>& out) {
     string u = s.substr(0, nu), v = s.substr(nu);
     string ru(u.rbegin(), u.rend()), rv(v.rbegin(), v.rend());
     ml_solve(u, shift, out), ml_solve(v, shift + nu, out);
+    // 反串的 Z 值给出向左匹配长度，分隔符 # 不能出现在输入中。
     auto z1 = ml_zfunc(ru), z2 = ml_zfunc(v + "#" + u);
     auto z3 = ml_zfunc(ru + "#" + rv), z4 = ml_zfunc(v);
     auto get = [](const vector<int>& z, int i) {
@@ -35,6 +36,7 @@ void ml_solve(const string& s, int shift, vector<pair<int, int>>& out) {
             k1 = get(z3, nu + 1 + nv - 1 - (cntr - nu));
             k2 = get(z4, (cntr - nu) + 1);
         }
+        // 两侧能延伸的总长至少为周期 l，才可能拼出相邻两段。
         if (k1 + k2 >= l) {
             int lo = max(1, l - k2), hi = min(l, k1);
             for (int l1 = lo; l1 <= hi; ++l1) {

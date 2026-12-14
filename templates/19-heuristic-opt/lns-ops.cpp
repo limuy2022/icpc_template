@@ -38,6 +38,7 @@ State lns_optimize(State cur, int k, double limit_ms, Destroy destroy,
                     .count();
             if (ms >= limit_ms) break;
         }
+        // 在副本上破坏和重建，候选被拒绝时原解无需回滚。
         State cand = cur;
         destroy(cand, k, rng);
         recreate(cand);

@@ -20,6 +20,7 @@ ll bsgs_coprime(ll a, ll b, ll m) {
     unordered_map<ll, ll, BsgsHash> baby;
     baby.reserve(t * 2);
     ll cur = b;
+    // 令指数为 i*t-j，先存 b*a^j，再枚举 a^(i*t) 查表。
     for (ll j = 0; j < t; ++j) {
         baby[cur] = j; // 保留最大 j，使 i*t - j 最小
         cur = mul_mod(cur, a, m);
@@ -41,6 +42,7 @@ ll discrete_log(ll a, ll b, ll m) {
         if (c == b) return k;
         ll g = gcd(a, m);
         if (g == 1) break;
+        // 左侧含因子 g，右侧不能整除就无解，否则约去并累计指数。
         if (b % g) return -1;
         m /= g;
         b /= g;

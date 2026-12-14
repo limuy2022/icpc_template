@@ -17,6 +17,7 @@ void dfs1(const Graph& g, int u, int p) {
 }
 void dfs2(const Graph& g, int u, int chain) {
     top[u] = chain, pos[u] = ++tim, rev[tim] = u;
+    // 优先走重儿子，保证重链连续，同时整棵子树占连续区间。
     if (son[u] != -1) dfs2(g, son[u], chain);
     for (int i = g.head[u]; i; i = g.line[i].next) {
         int v = g.line[i].v;
@@ -37,6 +38,7 @@ int lca(int u, int v) {
     return dep[u] < dep[v] ? u : v;
 }
 template <class Visit> void path(int u, int v, Visit visit, bool edge_values = false) {
+    // 每次跳链头更深的一侧；边权放在子节点上，最后跳过 LCA。
     while (top[u] != top[v]) {
         if (dep[top[u]] < dep[top[v]]) swap(u, v);
         visit(pos[top[u]], pos[u] + 1);

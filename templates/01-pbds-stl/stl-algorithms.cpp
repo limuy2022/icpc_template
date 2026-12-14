@@ -11,6 +11,7 @@ int main() { // PDF: body
     auto [mn, mx] = minmax_element(a.begin(), a.end());
     int min_v = *mn, max_v = *mx;
     int odds = count_if(a.begin(), a.end(), [](int x) { return x & 1; });
+    // 只保证目标位置就位，两侧内部仍可能无序。
     nth_element(a.begin(), a.begin() + 2, a.end()); // O(n) 第 k 小就位
     partial_sort(a.begin(), a.begin() + 2, a.end()); // O(n log k) 前 k 小有序
     // 排列、旋转、删除、前缀和与差分

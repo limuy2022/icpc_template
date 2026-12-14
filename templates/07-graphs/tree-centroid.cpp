@@ -22,6 +22,7 @@ int tree_centroids(const Graph& g) {
             order[used++] = v;
         }
     }
+    // 逆序求子树大小，删点后还要计入父方向剩下的那一块。
     for (int i = used - 1; i >= 0; --i) {
         int u = order[i], largest = 0;
         for (int id = g.head[u]; id; id = g.line[id].next) {

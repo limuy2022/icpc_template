@@ -8,6 +8,7 @@
 using M25::min25_solve;
 #include "templates/05-number-theory/pn-sieve.cpp"
 #include "templates/05-number-theory/kth-residue.cpp"
+#include "templates/05-number-theory/garner.cpp"
 #include "templates/05-number-theory/universal-euclid.cpp"
 #include "templates/08-counting/stirling-bell-part.cpp"
 #include "templates/10-gaussian-elimination/det-charpoly.cpp"

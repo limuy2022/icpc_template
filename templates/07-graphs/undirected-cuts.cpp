@@ -18,12 +18,14 @@ void dfs(const Graph& g, int u, int parent_edge) {
     int children = 0;
     for (int arc = g.head[u]; arc; arc = g.line[arc].next) {
         int v = g.line[arc].v, id = (arc + 1) / 2;
+        // 只跳过来时的边号，平行边仍能作为返祖边降低 low。
         if (id == parent_edge) continue;
         if (!tin[v]) {
             ++children;
             edge_stack[top++] = id;
             dfs(g, v, id);
             low[u] = min(low[u], low[v]);
+            // 等号时能回到 u，树边不是桥，但仍要分出一个点双分量。
             if (low[v] > tin[u]) bridge[id] = true;
             if (low[v] >= tin[u]) {
                 if (parent_edge != -1) cut[u] = true;
@@ -46,6 +48,7 @@ void dfs(const Graph& g, int u, int parent_edge) {
             edge_stack[top++] = id;
         }
     }
+    // DFS 根没有父方向，至少有两棵 DFS 子树才是割点。
     if (parent_edge == -1) cut[u] = children > 1;
 }
 void build_cuts(const Graph& g) {

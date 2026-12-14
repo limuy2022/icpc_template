@@ -4,6 +4,7 @@ using namespace std;
 int main() { // PDF: body
     // multiset: erase(it) 删单个，erase(val) 删全部；set/map 用成员 lower_bound
     multiset<int> ms = {1, 2, 2, 3};
+    // erase(it) 只删一个，erase(2) 会删光所有 2。
     if (auto it = ms.find(2); it != ms.end()) ms.erase(it);
     auto lb = ms.lower_bound(2);
     int pre = lb != ms.begin() ? *prev(lb) : -1;

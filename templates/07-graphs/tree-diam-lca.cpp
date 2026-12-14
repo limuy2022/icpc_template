@@ -29,6 +29,7 @@ int better(int a, int b) {
     return dep[a] < dep[b] ? a : b;
 }
 void dfs(int u, int p, const vector<vector<int>>& g) {
+    // 每次从子节点返回都再记父节点，两点首次出现间的最浅点即 LCA。
     pos[u] = ++tot, st[0][tot] = u;
     for (int v : g[u])
         if (v != p) {

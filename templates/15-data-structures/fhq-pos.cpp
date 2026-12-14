@@ -53,6 +53,7 @@ void flip_range(int l, int r) { // 1-based 翻转区间 [l, r]
 int pos(int u) { // 反查节点 u 当前 1-based 排名
     static int stk[FP_N];
     int top = 0;
+    // 先从根向下推完翻转标记，再沿父链判断自己在左边还是右边。
     for (int p = u; p; p = fa[p]) stk[top++] = p;
     while (top) down(stk[--top]);
     int res = sz[ls[u]] + 1;

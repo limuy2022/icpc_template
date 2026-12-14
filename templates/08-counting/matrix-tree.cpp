@@ -12,6 +12,7 @@ ll determinant_mod(vector<vector<ll>> a, ll p) {
     ll ans = 1 % p;
     for (int col = 0; col < n; ++col) {
         for (int i = col + 1; i < n; ++i) {
+            // 用辗转相除消元，无需模逆；每次交换两行都要翻转符号。
             while (a[i][col]) {
                 ll t = a[col][col] / a[i][col];
                 if (t) {
@@ -32,6 +33,7 @@ ll spanning_tree_count(const ForwardStar<ll>& g, ll p) {
     if (n == 0) return 0;
     int k = n - 1;
     vector<vector<ll>> a(k, vector<ll>(k));
+    // 删除第 n 行列，但连向 n 的边仍计入保留顶点的度数。
     for (int u = 1; u <= k; ++u) {
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;

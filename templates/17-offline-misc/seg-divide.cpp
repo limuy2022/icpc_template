@@ -21,6 +21,7 @@ void add(int u, int l, int r, int ql, int qr, pair<int, int> e) {
 }
 void dfs(int u, int l, int r) {
     int snap = RDSU::top;
+    // 根到叶的路径恰好收集该时刻有效的边，退出时恢复进入前的快照。
     for (auto [x, y] : edges[u]) RDSU::unite(x, y);
     if (l == r) {
         ans[l] = RDSU::comps;

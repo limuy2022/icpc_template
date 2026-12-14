@@ -20,6 +20,7 @@ ll dmst(int n, int root, vector<DEdge> edges) {
         for (int i = 1; i <= n; ++i)
             if (in[i] == INF) return -1;
         int cnt = 0;
+        // 除根外各点先选最小入边，沿前驱找环；环内各点缩成一个点。
         for (int i = 1; i <= n; ++i) {
             ans += in[i];
             int v = i;
@@ -33,6 +34,7 @@ ll dmst(int n, int root, vector<DEdge> edges) {
         if (!cnt) break;
         for (int i = 1; i <= n; ++i)
             if (id[i] == -1) id[i] = ++cnt;
+        // 跨入缩点的边替代原终点的入边，所以只计两条边的权差。
         for (auto& e : edges) {
             int u = id[e.u], v = id[e.v];
             if (u != v) e.w -= in[e.v];

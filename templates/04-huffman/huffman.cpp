@@ -6,6 +6,7 @@ pair<long long, int> huffman(const vector<long long>& w, int k = 2) {
     priority_queue<P, vector<P>, greater<P>> pq;
     for (long long x : w) pq.push({x, 0});
     if (pq.size() <= 1) return {0, 0};
+    // 每合并一次少 k-1 个节点，先补零权叶使最后恰剩一个根。
     int rem = (pq.size() - 1) % (k - 1);
     if (rem)
         for (int i = 0; i < k - 1 - rem; ++i) pq.push({0, 0});

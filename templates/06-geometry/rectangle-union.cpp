@@ -36,6 +36,7 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
             if (ql <= mid) self(self, o * 2, l, mid, ql, qr, delta);
             if (qr > mid) self(self, o * 2 + 1, mid + 1, r, ql, qr, delta);
         }
+        // 有整段覆盖就取实际坐标差，撤销至 0 才重新看子区间。
         if (cover[o])
             len[o] = (i128)ys[r + 1] - ys[l];
         else
@@ -44,6 +45,7 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
     i128 area = 0;
     ll previous = events.front().x;
     size_t i = 0;
+    // 先用旧覆盖长度乘横向位移，再一起处理同一横坐标的事件。
     while (i < events.size()) {
         ll x = events[i].x;
         area += ((i128)x - previous) * len[1];

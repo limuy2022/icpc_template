@@ -9,6 +9,7 @@ int edge_bcc(const Graph& g) {
     fill_n(ebcc_id + 1, g.n, -1);
     static int stack[GN];
     int total = 0;
+    // 去掉桥后，每次从未访问点出发能到达的点构成一个边双分量。
     for (int root = 1; root <= g.n; ++root)
         if (ebcc_id[root] == -1) {
             int size = 1;

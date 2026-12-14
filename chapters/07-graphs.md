@@ -19,6 +19,19 @@
 - 复用常用章的链式前向星。SCC 加有向边（Tarjan 逆拓扑序）。割点与桥的模板成对加边，用 (arc+1)/2 判断父边。
 - 本部分共享 ll、i128、u64 类型别名（见数论章）。
 
+# 图论 · 点分治（树上距离计数）
+
+- **适用问题**：统计带权树上距离不超过 $K$ 的无序点对，时间 $\mathcal{O}(n\log^2 n)$。
+- **用法**：先调 `CD::init(n)`，在 `CD::g` 双向加边，再调 `CD::centroid_decomp_pairs(n, K)`。
+
+[C++ 源码](../templates/07-graphs/centroid-decomp.cpp)
+
+# 图论 · 树的直径与 $O(1)$ RMQ LCA
+
+- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`ELCA`）。
+
+[C++ 源码](../templates/07-graphs/tree-diam-lca.cpp)
+
 # 图论 · 树链剖分 HLD
 
 - **适用问题**：树上两点路径修改/查询、子树修改/查询、在线 $\mathcal{O}(\log n)$ 求 LCA。
@@ -53,6 +66,24 @@
 - 若 u 是 r 的严格祖先，找到 u 到 r 路径上紧邻 u 的孩子 c，新子树是整棵树去掉 c 的原子树，即至多两个区间。
 - 寻找 c 可沿链顶向上跳，或用倍增把 r 提升到 dep[u]+1。处理边权时另核对边界边是否计入。
 - 长链剖分按子树最大深度选重儿子，常用于按深度 DP 与 k 级祖先；此处模板按子树大小剖分。
+
+# 图论 · 欧拉路径与虚树
+
+## 01 · Hierholzer 当前弧求欧拉路径/回路
+
+- **适用问题**：有向图/无向图一笔画（经过每条边恰一次），支持重边与自环。
+- **复杂度**：当前弧优化 $\mathcal{O}(V + E)$（不会被菊花图/重边卡成 $\mathcal{O}(E^2)$）。
+- **用法**：1-based 边列表 `edges` 调 `euler_path(n, edges, directed)`，返回长 $m+1$ 的点序列，无解返回空。
+
+[C++ 源码](../templates/07-graphs/euler-path.cpp)
+
+## 02 · 虚树构建
+
+- **适用问题**：多组询问每次给 $k$ 个关键点（$\sum k \le 2\cdot 10^5$），把原树压缩成仅含 $\le 2k$ 个点的虚树再跑树形 DP。
+- **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `HLD::pos[]` 与 `HLD::lca`）。
+- **用法**：先对原树跑 `HLD::build_hld(g, 1)`，调 `auto [nodes, edges] = build_virtual_tree(keys);`，`nodes[0]` 为虚树根。
+
+[C++ 源码](../templates/07-graphs/virtual-tree.cpp)
 
 # 图论 · 树上启发式合并
 
@@ -124,6 +155,39 @@
 - Tarjan 弹栈编号常为逆拓扑序，Kosaraju 也可因遍历方向不同而反转编号。使用 2-SAT 赋值前必须核对本实现的顺序。
 - Gabow 用两个栈维护候选根，也能线性求 SCC。选择一种已经验证的实现，缩点后的应用相同。
 
+# 图论 · 2-SAT
+
+- **适用问题**：给定若干二元布尔约束（如“$x_i = a$ 或 $x_j = b$”、“若 $A$ 则 $B$”），判断是否有解并构造一组赋值。
+- **复杂度**：时间与空间 $\mathcal{O}(n + m)$（点数 $2n$）。
+- **用法**：先 `SCC::init(2 * n)` → 用 `add_or`/`imply`/`force` 加约束 → 调 `solve_2sat(n)`；返回 `true` 时答案在 `sat_value[1..n]`。
+
+## 文字、蕴含图与赋值
+
+变量 x_i 的两个文字编号为 2i-1（假）与 2i（真），i 从 1 开始。要求 2*n < GN，先调用 SCC::init(2*n)。
+
+[C++ 源码](../templates/07-graphs/two-sat.cpp)
+
+- 子句 $A\vee B$ 加边 $\neg A\to B$、$\neg B\to A$。本实现 SCC 编号为逆拓扑序，故选择编号更小的文字为真。
+- 同一变量与其否定在同一 SCC 中，当且仅当无解。算法为 $\mathcal{O}(n+m)$，m 为子句数。
+- `imply` 同时加入逆否蕴含。只手写一条边而漏掉逆否边，可能让 SCC 判定失去逻辑对应。
+
+## 常见约束翻译
+
+- 至少一个为真，用 `add_or(i,true,j,true)`；不能同时为真，用 `add_or(i,false,j,false)`。
+- 恰好一个为真，加入上述两个子句。相等 $x_i=x_j$，加入两个方向的蕴含。
+- 强制 x_i=true 用 force(i,true)。形如“不能同时选择状态 a,b”用 add_or(i,!a,j,!b)。
+- “至少三个里一个为真”不是一般 2-CNF 子句。不能仅凭引入一个变量就无条件转成等价 2-SAT。
+- solve_2sat(n) 返回是否有解。有解时读 sat_value，题目要求字典序最小解时还需要额外处理。
+
+## 例子
+
+[C++ 源码](../templates/07-graphs/two-sat-example.cpp)
+
+## 高频约束与前缀优化建图
+
+- **常用二元约束**：`x == y` 等价 `imply(x,0,y,0); imply(x,1,y,1)`；`x != y` 等价 `add_or(x,0,y,0); add_or(x,1,y,1)`；至少一个为真 `add_or(x,1,y,1)`；至多一个为真 `add_or(x,0,y,0)`。
+- **前缀优化建图（一组 $k$ 个点至多选 1 个）**：直接两两连边是 $\mathcal{O}(k^2)$；建前缀虚点 $p_i$ 表示“前 $i$ 个至少选了 1 个”，连 $x_i \to p_i$、$p_{i-1} \to p_i$、$p_{i-1} \to \neg x_i$（并配逆否边），点数边数均降至 $\mathcal{O}(k)$！
+
 # 图论 · 割点、桥与点双连通分量
 
 ## 无向图 DFS，支持重边
@@ -163,38 +227,68 @@
 - 块节点的权值或统计含义要单独定义，直接沿树路径求和可能重复计入割点。
 - 常见的“只保留割点与块节点”版本省掉非割点圆点，需要记录每个非割点所属块，不能混用两个版本的编号。
 
-# 图论 · 2-SAT
+# 图论 · 支配树（Lengauer-Tarjan）
 
-- **适用问题**：给定若干二元布尔约束（如“$x_i = a$ 或 $x_j = b$”、“若 $A$ 则 $B$”），判断是否有解并构造一组赋值。
-- **复杂度**：时间与空间 $\mathcal{O}(n + m)$（点数 $2n$）。
-- **用法**：先 `SCC::init(2 * n)` → 用 `add_or`/`imply`/`force` 加约束 → 调 `solve_2sat(n)`；返回 `true` 时答案在 `sat_value[1..n]`。
+- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `DOM::idom[u]`（必经点问题）。
+- **复杂度**：时间 $\mathcal{O}((V + E) \log V)$，空间 $\mathcal{O}(V + E)$。
 
-## 文字、蕴含图与赋值
+[C++ 源码](../templates/07-graphs/dominator-tree.cpp)
 
-变量 x_i 的两个文字编号为 2i-1（假）与 2i（真），i 从 1 开始。要求 2*n < GN，先调用 SCC::init(2*n)。
+# 图论 · 最短路（Dijkstra / SPFA / Johnson）
 
-[C++ 源码](../templates/07-graphs/two-sat.cpp)
+- **适用问题**：非负权单源最短路（Dijkstra）、负权边与差分约束判负环（SPFA）、含负权边全源最短路（Johnson）。
+- **复杂度**：Dijkstra $\mathcal{O}(m \log n)$；SPFA 最坏 $\mathcal{O}(nm)$；Johnson $\mathcal{O}(nm \log n)$。
 
-- 子句 $A\vee B$ 加边 $\neg A\to B$、$\neg B\to A$。本实现 SCC 编号为逆拓扑序，故选择编号更小的文字为真。
-- 同一变量与其否定在同一 SCC 中，当且仅当无解。算法为 $\mathcal{O}(n+m)$，m 为子句数。
-- `imply` 同时加入逆否蕴含。只手写一条边而漏掉逆否边，可能让 SCC 判定失去逻辑对应。
+[C++ 源码](../templates/07-graphs/shortest-path.cpp)
 
-## 常见约束翻译
+# 图论 · $k$ 短路与同余最短路
 
-- 至少一个为真，用 `add_or(i,true,j,true)`；不能同时为真，用 `add_or(i,false,j,false)`。
-- 恰好一个为真，加入上述两个子句。相等 $x_i=x_j$，加入两个方向的蕴含。
-- 强制 x_i=true 用 force(i,true)。形如“不能同时选择状态 a,b”用 add_or(i,!a,j,!b)。
-- “至少三个里一个为真”不是一般 2-CNF 子句。不能仅凭引入一个变量就无条件转成等价 2-SAT。
-- solve_2sat(n) 返回是否有解。有解时读 sat_value，题目要求字典序最小解时还需要额外处理。
+- **适用问题**：`kth_shortest_path` 用反图 Dijkstra 估价 + A\* 求第 $k$ 短路；`mod_shortest_path_count` 求非负整数线性组合在 $[0, L]$ 内可表出个数。
 
-## 例子
+[C++ 源码](../templates/07-graphs/kth-path.cpp)
 
-[C++ 源码](../templates/07-graphs/two-sat-example.cpp)
+## 同余最短路与差分约束转化
 
-## 高频约束与前缀优化建图
+- **同余最短路（无限背包凑数计数）**：问 $[L, R]$ 内有多少个 $S$ 能写成 $\sum a_i x_i\ (x_i \ge 0)$；选最小 $a_0$ 作模数建 $0..a_0-1$，连 $r \to (r + a_i) \bmod a_0$ 权 $a_i$，求得 `dis[r]` 后 $[0, X]$ 内可凑出个数为 $\sum_{r} \max(0, \lfloor (X - \text{dis}[r]) / a_0 \rfloor + 1)$。
+- **差分约束**：不等式 $x_v - x_u \le w$ 连 $u \to v$ 权 $w$，建超级源连所有点权 $0$，跑最短路得最大解（SPFA 有负环则无解）；求最小解把约束化成 $x_v - x_u \ge w$ 跑最长路。
 
-- **常用二元约束**：`x == y` 等价 `imply(x,0,y,0); imply(x,1,y,1)`；`x != y` 等价 `add_or(x,0,y,0); add_or(x,1,y,1)`；至少一个为真 `add_or(x,1,y,1)`；至多一个为真 `add_or(x,0,y,0)`。
-- **前缀优化建图（一组 $k$ 个点至多选 1 个）**：直接两两连边是 $\mathcal{O}(k^2)$；建前缀虚点 $p_i$ 表示“前 $i$ 个至少选了 1 个”，连 $x_i \to p_i$、$p_{i-1} \to p_i$、$p_{i-1} \to \neg x_i$（并配逆否边），点数边数均降至 $\mathcal{O}(k)$！
+# 图论 · MST 与拓扑排序
+
+- **适用问题**：Kruskal 最小生成树（不连通返回 `-1`）、Kahn 拓扑排序（有环返回空）。
+
+[C++ 源码](../templates/07-graphs/mst-topo.cpp)
+
+## 高频转化套路
+
+- **Borůvka 求解完全图 MST（边权为异或 / 绝对值 / 点权和）**：当边数 $O(n^2)$ 无法显式建图时，每轮为每个连通块用 01-Trie / 线段树找连向外部的最小边并合并，最多 $\lceil \log_2 n \rceil$ 轮即完成。
+- **严格次小生成树**：先求 MST，枚举每条非树边 $(u, v, w)$，用树上倍增查路径最大边权 $mx_1$ 与严格次大边权 $mx_2$，用 $w - (w > mx_1 ? mx_1 : mx_2)$ 更新答案。
+- **反图拓扑 + 大根堆（菜肴制作 / 让小编号尽量靠前）**：正图小根堆只能求“字典序最小”；若要求“1 尽量靠前、其次 2 尽量靠前”，必须建**反图跑大根堆拓扑**再将序列翻转！
+
+# 图论 · 最小树形图与 Kruskal 重构树
+
+## 01 · 最小树形图（朱刘算法）
+
+- **适用问题**：有向带权图以指定 `root` 为根的最小外向生成树。
+- **复杂度**：$\mathcal{O}(VE)$，$V \le 1000, E \le 10^4$ 稳过。
+- **用法**：1-based 有向边 `{u, v, w}` 调 `dmst(n, root, edges)`，无解返回 `-1`。
+
+[C++ 源码](../templates/07-graphs/dmst.cpp)
+
+## 02 · Kruskal 重构树
+
+- **适用问题**：查询两点所有路径中“最大边权的最小值”、或只走边权 $\le W$ 的边能到达的连通块子树查询。
+- **复杂度**：建树 $\mathcal{O}(E \log E)$，随后倍增跳祖先单次查询 $\mathcal{O}(\log n)$。
+- **用法**：调 `KRT::build_kruskal_tree(n, edges)`，边点编号 `n+1..KRT::tot`，点权 `KRT::val[u]` 为合并边权。
+
+[C++ 源码](../templates/07-graphs/kruskal-tree.cpp)
+
+# 图论 · 最小斯坦纳树
+
+- **适用问题**：在非负权无向图中求连接全部 $k$ 个指定点的最小权连通子图，可使用其他点。
+- **复杂度**：$\mathcal{O}(n \cdot 3^k + m \log m \cdot 2^k)$，适合 $k \le 10$。
+- **用法**：顶点从 1 编号，`steiner_tree(n, g, keys)` 传入带权邻接表与关键点列表。
+
+[C++ 源码](../templates/07-graphs/steiner-tree.cpp)
 
 # 图论 · 二分图最大匹配
 
@@ -212,7 +306,7 @@
 - 下一页给出逐个左点找增广路的匈牙利算法（Kuhn）。
 - 也可建单位容量流网，源点到左部、左到右、右部到汇点，最大流值就是最大匹配大小。
 
-# 图论 · 二分图最大匹配（匈牙利算法）
+# 图论 · 二分图最大匹配（匈牙利算法）与稳定匹配
 
 - **适用问题**：中小规模二分图最大匹配（代码极短，考场最好手敲）。
 - **复杂度**：最坏 $\mathcal{O}(Lm)$，$L \le 500$ 稳过，更大用前一页 Hopcroft-Karp。
@@ -228,6 +322,12 @@
 - 用全局递增时间戳 `KUHN::tim` 标记本轮访问过的右点，每轮最多访问每个右点一次，且免去每轮及多测清空 `KUHN::vis`。
 - 时间 $\mathcal{O}(L+R+Lm)$，额外空间 $\mathcal{O}(L+R)$，m 为边数。大图可用前一页的 Hopcroft-Karp。两侧可以交换时，可把点数较少的一侧作为左部。
 - 若要恢复左部匹配，从所有已匹配的右点反填即可。带费用的完整指派见带权匹配页。
+
+## 稳定匹配（Gale-Shapley）
+
+`stable_match` 按两侧偏好表求稳定匹配，时间 $\mathcal{O}(n^2)$。
+
+[C++ 源码](../templates/07-graphs/stable-match.cpp)
 
 # 图论 · 二分图判定与匹配结论
 
@@ -264,6 +364,14 @@
 
 - 时间 $\mathcal{O}(n^2m)$，方阵为 $\mathcal{O}(n^3)$，额外空间 $\mathcal{O}(n+m)$。可以有负费用。
 - 最大总权值将 `KM::w` 取反后最小化；缺边用足够大的有限惩罚（`KM::init` 默认 `LLONG_MAX / 4`）或改用费用流。
+
+# 图论 · 一般图最大匹配（带花树 Blossom）
+
+- **适用问题**：非二分图（含奇环）的无向图最大匹配（如两两配对问题）。
+- **复杂度**：时间 $\mathcal{O}(V^3)$，空间 $\mathcal{O}(V + E)$，$V \le 500$ 稳过。
+- **用法**：`Graph g(n)` 用 `add_undirected` 加边 → 调 `BL::blossom(g)` 返回最大匹配数，每个点的配对存于 `BL::match[1..n]`（`0` 表示未匹配）。
+
+[C++ 源码](../templates/07-graphs/blossom.cpp)
 
 # 图论 · 网络流 Dinic 最大流
 
@@ -375,109 +483,15 @@ original flow on edge = l + reverse residual of its saved edge
 - **网格 $K$ 次取数（每格权只拿一次）**：每格拆 $u_{in} \to u_{out}$ 连两条边：$(1, -w)$ 与 $(\infty, 0)$；向右下连 $(\infty, 0)$，限流 $K$ 跑最小费用流。
 - **志愿者招募（不等式差分转流守恒）**：第 $i$ 天需求 $\ge a_i$、每类人覆盖 $[l_j, r_j]$ 代价 $c_j$；加松弛变量化等式后做相邻差分，正项连 $S \to i$、负项连 $i \to T$，第 $j$ 类人连 $l_j \to r_j+1\ (\infty, c_j)$，松弛变量连 $i+1 \to i\ (\infty, 0)$。
 
-# 图论 · 欧拉路径与虚树
-
-## 01 · Hierholzer 当前弧求欧拉路径/回路
-
-- **适用问题**：有向图/无向图一笔画（经过每条边恰一次），支持重边与自环。
-- **复杂度**：当前弧优化 $\mathcal{O}(V + E)$（不会被菊花图/重边卡成 $\mathcal{O}(E^2)$）。
-- **用法**：1-based 边列表 `edges` 调 `euler_path(n, edges, directed)`，返回长 $m+1$ 的点序列，无解返回空。
-
-[C++ 源码](../templates/07-graphs/euler-path.cpp)
-
-## 02 · 虚树构建
-
-- **适用问题**：多组询问每次给 $k$ 个关键点（$\sum k \le 2\cdot 10^5$），把原树压缩成仅含 $\le 2k$ 个点的虚树再跑树形 DP。
-- **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `HLD::pos[]` 与 `HLD::lca`）。
-- **用法**：先对原树跑 `HLD::build_hld(g, 1)`，调 `auto [nodes, edges] = build_virtual_tree(keys);`，`nodes[0]` 为虚树根。
-
-[C++ 源码](../templates/07-graphs/virtual-tree.cpp)
-
-# 图论 · 一般图最大匹配（带花树 Blossom）
-
-- **适用问题**：非二分图（含奇环）的无向图最大匹配（如两两配对问题）。
-- **复杂度**：时间 $\mathcal{O}(V^3)$，空间 $\mathcal{O}(V + E)$，$V \le 500$ 稳过。
-- **用法**：`Graph g(n)` 用 `add_undirected` 加边 → 调 `BL::blossom(g)` 返回最大匹配数，每个点的配对存于 `BL::match[1..n]`（`0` 表示未匹配）。
-
-[C++ 源码](../templates/07-graphs/blossom.cpp)
-
-# 图论 · 最小树形图与 Kruskal 重构树
-
-## 01 · 最小树形图（朱刘算法）
-
-- **适用问题**：有向带权图以指定 `root` 为根的最小外向生成树。
-- **复杂度**：$\mathcal{O}(VE)$，$V \le 1000, E \le 10^4$ 稳过。
-- **用法**：1-based 有向边 `{u, v, w}` 调 `dmst(n, root, edges)`，无解返回 `-1`。
-
-[C++ 源码](../templates/07-graphs/dmst.cpp)
-
-## 02 · Kruskal 重构树
-
-- **适用问题**：查询两点所有路径中“最大边权的最小值”、或只走边权 $\le W$ 的边能到达的连通块子树查询。
-- **复杂度**：建树 $\mathcal{O}(E \log E)$，随后倍增跳祖先单次查询 $\mathcal{O}(\log n)$。
-- **用法**：调 `KRT::build_kruskal_tree(n, edges)`，边点编号 `n+1..KRT::tot`，点权 `KRT::val[u]` 为合并边权。
-
-[C++ 源码](../templates/07-graphs/kruskal-tree.cpp)
-
-# 图论 · 最短路（Dijkstra / SPFA / Johnson）
-
-- **适用问题**：非负权单源最短路（Dijkstra）、负权边与差分约束判负环（SPFA）、含负权边全源最短路（Johnson）。
-- **复杂度**：Dijkstra $\mathcal{O}(m \log n)$；SPFA 最坏 $\mathcal{O}(nm)$；Johnson $\mathcal{O}(nm \log n)$。
-
-[C++ 源码](../templates/07-graphs/shortest-path.cpp)
-
-# 图论 · MST 与拓扑排序
-
-- **适用问题**：Kruskal 最小生成树（不连通返回 `-1`）、Kahn 拓扑排序（有环返回空）。
-
-[C++ 源码](../templates/07-graphs/mst-topo.cpp)
-
-## 高频转化套路
-
-- **Borůvka 求解完全图 MST（边权为异或 / 绝对值 / 点权和）**：当边数 $O(n^2)$ 无法显式建图时，每轮为每个连通块用 01-Trie / 线段树找连向外部的最小边并合并，最多 $\lceil \log_2 n \rceil$ 轮即完成。
-- **严格次小生成树**：先求 MST，枚举每条非树边 $(u, v, w)$，用树上倍增查路径最大边权 $mx_1$ 与严格次大边权 $mx_2$，用 $w - (w > mx_1 ? mx_1 : mx_2)$ 更新答案。
-- **反图拓扑 + 大根堆（菜肴制作 / 让小编号尽量靠前）**：正图小根堆只能求“字典序最小”；若要求“1 尽量靠前、其次 2 尽量靠前”，必须建**反图跑大根堆拓扑**再将序列翻转！
-
-# 图论 · 树的直径与 $O(1)$ RMQ LCA
-
-- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`ELCA`）。
-
-[C++ 源码](../templates/07-graphs/tree-diam-lca.cpp)
-
-# 图论 · $k$ 短路与同余最短路
-
-- **适用问题**：`kth_shortest_path` 用反图 Dijkstra 估价 + A\* 求第 $k$ 短路；`mod_shortest_path_count` 求非负整数线性组合在 $[0, L]$ 内可表出个数。
-
-[C++ 源码](../templates/07-graphs/kth-path.cpp)
-
-## 同余最短路与差分约束转化
-
-- **同余最短路（无限背包凑数计数）**：问 $[L, R]$ 内有多少个 $S$ 能写成 $\sum a_i x_i\ (x_i \ge 0)$；选最小 $a_0$ 作模数建 $0..a_0-1$，连 $r \to (r + a_i) \bmod a_0$ 权 $a_i$，求得 `dis[r]` 后 $[0, X]$ 内可凑出个数为 $\sum_{r} \max(0, \lfloor (X - \text{dis}[r]) / a_0 \rfloor + 1)$。
-- **差分约束**：不等式 $x_v - x_u \le w$ 连 $u \to v$ 权 $w$，建超级源连所有点权 $0$，跑最短路得最大解（SPFA 有负环则无解）；求最小解把约束化成 $x_v - x_u \ge w$ 跑最长路。
-
-# 图论 · 点分治与最小斯坦纳树
-
-## 01 · 点分治（树上距离 $\le K$ 点对计数）
-
-[C++ 源码](../templates/07-graphs/centroid-decomp.cpp)
-
-# 图论 · 最小斯坦纳树与稳定匹配
-
-- **适用问题**：`steiner_tree` 求含 $k$ 个关键点的最小连通子图（$\mathcal{O}(n \cdot 3^k + m \log m \cdot 2^k)$）；`stable_match` 用 Gale-Shapley 求稳定匹配（$\mathcal{O}(n^2)$）。
-
-[C++ 源码](../templates/07-graphs/steiner-tree.cpp)
-
-[C++ 源码](../templates/07-graphs/stable-match.cpp)
-
 # 图论 · 上下界网络流（可执行封装）
 
 - **适用问题**：无源汇可行流（`BF::feasible`）、有源汇上下界最大流/最小流（`BF::solve(s, t, is_min)`），自包含 Dinic 零宏污染。
 
 [C++ 源码](../templates/07-graphs/bounded-flow.cpp)
 
-# 图论 · Stoer-Wagner 全局最小割与最小割树
+# 图论 · Stoer-Wagner 全局最小割
 
-## 01 · Stoer-Wagner 无向图全局最小割（$\mathcal{O}(V^3)$）
+- **用法**：无向非负权图用 `stoer_wagner(n, g)` 求全局最小割，时间 $\mathcal{O}(V^3)$。多次询问指定点对的最小割时，见最小割树。
 
 [C++ 源码](../templates/07-graphs/stoer-wagner.cpp)
 
@@ -487,22 +501,15 @@ original flow on edge = l + reverse residual of its saved edge
 
 [C++ 源码](../templates/07-graphs/gomory-hu.cpp)
 
-# 图论 · 支配树（Lengauer-Tarjan）
-
-- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `DOM::idom[u]`（必经点问题）。
-- **复杂度**：时间 $\mathcal{O}((V + E) \log V)$，空间 $\mathcal{O}(V + E)$。
-
-[C++ 源码](../templates/07-graphs/dominator-tree.cpp)
-
 # 图论 · 三元环、四元环计数与最小环
 
 - **适用问题**：无向简单图三元环/四元环计数（$\mathcal{O}(m\sqrt{m})$）与无向正权图 Floyd 最小环（$\mathcal{O}(V^3)$）。
 
 [C++ 源码](../templates/07-graphs/cycle-counting.cpp)
 
-# 图论 · 弦图 MCS、最大团与 LGV 引理
+# 图论 · 弦图判定与最大团
 
-## 01 · 弦图判定（MCS）与 Bron-Kerbosch 最大团
+## 弦图判定（MCS）与 Bron-Kerbosch 最大团
 
 [C++ 源码](../templates/07-graphs/chordal-clique.cpp)
 

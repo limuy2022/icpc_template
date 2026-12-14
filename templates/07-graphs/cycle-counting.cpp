@@ -23,6 +23,7 @@ long long count_c4(int n, const vector<pair<int, int>>& edges) {
     auto lt = [&](int u, int v) { return deg[u] != deg[v] ? deg[u] < deg[v] : u < v; };
     for (auto [u, v] : edges) (lt(u, v) ? dag[u] : dag[v]).push_back(lt(u, v) ? v : u);
     long long ans = 0;
+    // 固定一个端点，用计数桶配对终点相同的两条二步路径。
     for (int u = 1; u <= n; ++u) {
         for (int v : dag[u])
             for (int w : g[v])
@@ -39,6 +40,7 @@ long long min_cycle_floyd(int n, const vector<vector<long long>>& w) {
     auto d = w;
     long long ans = INF;
     for (int k = 1; k <= n; ++k) {
+        // 先枚举以 k 为最大编号点的环，再允许最短路经过 k。
         for (int i = 1; i < k; ++i)
             for (int j = i + 1; j < k; ++j)
                 if (d[i][j] < INF && w[i][k] < INF && w[k][j] < INF)

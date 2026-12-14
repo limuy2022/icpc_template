@@ -22,6 +22,7 @@ auto split(int pos) {
     return s.insert({pos, r, v}).first;
 }
 void assign(int l, int r, long long v) {
+    // 先切右端再切左端，否则同段内第二次切分会让左迭代器失效。
     auto itr = split(r + 1), itl = split(l);
     s.erase(itl, itr), s.insert({l, r, v});
 }

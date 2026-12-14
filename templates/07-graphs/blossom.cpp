@@ -12,6 +12,7 @@ int find(int x) {
 }
 int lca(int u, int v) {
     ++tim;
+    // 两端沿匹配边和前驱边交替上跳，首次重访处就是花托。
     while (true) {
         if (u) {
             u = find(u);
@@ -23,6 +24,7 @@ int lca(int u, int v) {
     }
 }
 void shrink(int u, int v, int l, queue<int>& q) {
+    // 缩花时重设交替路前驱，原内点也可能向花外扩展。
     while (find(u) != l) {
         pre[u] = v, v = match[u];
         if (col[v] == 2) col[v] = 1, q.push(v);
@@ -46,6 +48,7 @@ bool bfs(const Graph& g, int s) {
             if (!col[v]) {
                 col[v] = 2, pre[v] = u;
                 if (!match[v]) {
+                    // 沿前驱回溯，依次交换增广路上的匹配边与非匹配边。
                     for (int cur = v, nxt; cur; cur = nxt) {
                         nxt = match[pre[cur]];
                         match[cur] = pre[cur], match[pre[cur]] = cur;

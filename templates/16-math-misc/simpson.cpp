@@ -8,6 +8,7 @@ template <class F>
 double asr(const F& f, double l, double r, double eps, double whole, int depth) {
     double mid = (l + r) * 0.5;
     double left = simpson_est(f, l, mid), right = simpson_est(f, mid, r);
+    // 光滑时步长减半，主误差约缩为 1/16，两次估计之差除以 15 作修正。
     if (depth <= 0 || fabs(left + right - whole) <= 15.0 * eps)
         return left + right + (left + right - whole) / 15.0;
     return asr(f, l, mid, eps * 0.5, left, depth - 1) +

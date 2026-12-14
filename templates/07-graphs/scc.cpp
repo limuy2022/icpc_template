@@ -20,12 +20,14 @@ void dfs(int u) {
     in[u] = 1;
     for (int i = g.head[u]; i; i = g.line[i].next) {
         int v = g.line[i].v;
+        // 树边回溯用 low[v]；已访问点只看仍在栈中的，用 dfn[v]。
         if (!dfn[v]) {
             dfs(v);
             low[u] = min(low[u], low[v]);
         } else if (in[v])
             low[u] = min(low[u], dfn[v]);
     }
+    // u 是当前分量的根，从栈顶弹到 u 为止，同批点共用编号。
     if (low[u] == dfn[u]) {
         ++cnt;
         while (true) {

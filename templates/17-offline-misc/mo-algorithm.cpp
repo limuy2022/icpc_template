@@ -17,6 +17,7 @@ vector<int> mo_distinct(const vector<int>& a, vector<MoQuery> qs, int max_val) {
     auto add = [&](int i) { cur += (++cnt[a[i]] == 1); };
     auto del = [&](int i) { cur -= (--cnt[a[i]] == 0); };
     for (auto [l, r, id] : qs) {
+        // 先扩后缩，即使新旧区间不相交也不会删除尚未加入的元素。
         while (L > l) add(--L);
         while (R < r) add(++R);
         while (L < l) del(L++);

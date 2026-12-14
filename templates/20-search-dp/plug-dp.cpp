@@ -13,7 +13,7 @@ long long plug_dp_domino(int n, int m) {
                 long long v = dp[mask];
                 if (!v) continue;
                 if (mask >> j & 1) {
-                    ndp[mask ^ (1 << j)] += v; // 当前格已被上方竖放骨牌覆盖
+                    ndp[mask ^ (1 << j)] += v; // 当前格已被上方或左侧的骨牌覆盖
                 } else {
                     ndp[mask | (1 << j)] += v; // 竖放骨牌向下伸出
                     if (j + 1 < m && !(mask >> (j + 1) & 1))
@@ -22,6 +22,7 @@ long long plug_dp_domino(int n, int m) {
             }
             dp.swap(ndp);
         }
+    // 最后一行下方不能再伸出骨牌，因此只取轮廓为空的状态。
     return dp[0];
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

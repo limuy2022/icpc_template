@@ -8,6 +8,7 @@ pair<ll, ll> linear_congruence(ll a, ll b, ll m) {
     a = norm(a, m);
     b = norm(b, m);
     ll g = gcd(a, m);
+    // g 整除 b 才有解，约去 g 后 a/g 在模 m/g 下可逆。
     if (b % g) return {-1, -1};
     ll period = m / g;
     return {mul_mod(b / g, inverse(a / g, period), period), period};

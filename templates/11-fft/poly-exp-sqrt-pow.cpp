@@ -49,6 +49,7 @@ vector<int> poly_pow(const vector<int>& a, long long k, int m) {
         return res;
     }
     int z = 0;
+    // 先剥离前导零项，取 k 次幂后最低次数也乘 k。
     while (z < (int)a.size() && a[z] == 0) ++z;
     if (z == (int)a.size() || (z > 0 && k >= (m + z - 1) / z)) return res;
     int sh = (int)(z * k), rem = m - sh, c = a[z];

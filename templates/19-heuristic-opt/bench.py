@@ -39,6 +39,7 @@ if __name__ == "__main__":
           f"min={worst[1]:.2f}({worst[0]}) max_ms={slow[2]:.1f}({slow[0]})")
     if bad:
         print("FAIL:", ", ".join(f"{k}:{st}" for k, _, _, st in bad[:5]))
+    # 只比较两次都成功跑出的同名样例，避免把缺失结果当作零分。
     if BASE.is_file() and cur:
         old = json.loads(BASE.read_text())
         diffs = [(cur[k] - old[k], k) for k in cur if k in old]

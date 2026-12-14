@@ -31,6 +31,7 @@ int alpha_beta(int u, int alpha, int beta, bool maximizing,
         for (int v : ch[u]) {
             best = max(best, alpha_beta(v, alpha, beta, false, ch, val));
             alpha = max(alpha, best);
+            // 当前下界已达到对手能接受的上界，剩余孩子不会改变祖先决策。
             if (alpha >= beta) break; // Beta 剪枝
         }
         return best;

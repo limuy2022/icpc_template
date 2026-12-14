@@ -5,6 +5,7 @@ struct FastIO {
     static constexpr int BUF = 1 << 20;
     char buf[BUF], *p1 = buf, *p2 = buf;
     char gc() {
+        // [p1,p2) 是未读区间，耗尽才整块读入。
         if (p1 == p2) p2 = (p1 = buf) + fread(buf, 1, BUF, stdin);
         return p1 == p2 ? EOF : *p1++;
     }
@@ -16,6 +17,23 @@ struct FastIO {
         if (c == '-') sgn = -1, c = gc();
         for (x = 0; isdigit((unsigned char)c); c = gc()) x = x * 10 + (c - '0');
         return x *= sgn, true;
+    }
+};
+// 快读备选 FastIn（不与 cin/scanf 混用）
+struct FastIn {
+    static constexpr int BUF = 1 << 20;
+    char buf[BUF], *p = buf, *q = buf;
+    char gc() {
+        if (p == q && (p = buf, q = buf + fread(buf, 1, BUF, stdin)) == p) return EOF;
+        return *p++;
+    }
+    template <class T> bool read(T& x) {
+        char c = gc();
+        while (c != EOF && c != '-' && (c < '0' || c > '9')) c = gc();
+        if (c == EOF) return false;
+        T s = (c == '-') ? (c = gc(), -1) : 1;
+        for (x = 0; c >= '0' && c <= '9'; c = gc()) x = x * 10 + (c - '0');
+        return x *= s, true;
     }
 };
 // 2) 实数三分法（求单峰函数 f 在 [l, r] 上的最大值点）
@@ -34,6 +52,7 @@ vector<int> sliding_window_min(const vector<int>& a, int k) {
     deque<int> dq;
     vector<int> res;
     for (int i = 0; i < (int)a.size(); ++i) {
+        // 新值更小且过期更晚，被弹出的下标不再可能成为最小值。
         while (!dq.empty() && a[dq.back()] >= a[i]) dq.pop_back();
         dq.push_back(i);
         if (dq.front() <= i - k) dq.pop_front();
@@ -50,6 +69,7 @@ long long largest_histogram(vector<int> h) {
         while (!st.empty() && h[st.back()] > h[i]) {
             long long ht = h[st.back()];
             st.pop_back();
+            // 弹栈后可用区间为 (l,i)，两端均不计入宽度。
             int l = st.empty() ? -1 : st.back();
             ans = max(ans, ht * (i - l - 1));
         }

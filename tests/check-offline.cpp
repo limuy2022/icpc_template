@@ -5,8 +5,9 @@
 #include "templates/17-offline-misc/seg-divide.cpp"
 #include "templates/17-offline-misc/mo-mod-rollback.cpp"
 #include "templates/17-offline-misc/mo-tree.cpp"
-#include "templates/17-offline-misc/odt.cpp"
-#include "templates/17-offline-misc/frac-sa.cpp"
+#include "templates/15-data-structures/odt.cpp"
+#include "templates/16-math-misc/fractional-programming.cpp"
+#include "templates/19-heuristic-opt/fermat-sa.cpp"
 #include "templates/17-offline-misc/misc-basic.cpp"
 #include "templates/17-offline-misc/misc-expr-gw.cpp"
 

@@ -24,6 +24,7 @@ def tree_case():
     n = randint(1, 12)
     p = list(range(1, n + 1))
     shuffle(p)
+    # 每个新点只连一个更早的点，保证连通且无环；再打乱边序。
     edges = [(p[randint(0, i - 1)], p[i]) for i in range(1, n)]
     shuffle(edges)
     return f"{n}\n" + "".join(f"{u} {v}\n" for u, v in edges)

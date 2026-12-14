@@ -23,7 +23,7 @@ ld dist_point_plane(P3 p, P3 a, P3 b, P3 c) {
     P3 n = cross3(b - a, c - a);
     return fabsl(dot3(p - a, n)) / len3(n);
 }
-// 增量三维凸包：默认做微小确定性扰动防共面退化，返回三角面顶点下标 {a, b, c}
+// 增量三维凸包：默认做微小随机扰动防共面退化，返回三角面顶点下标 {a, b, c}
 vector<array<int, 3>> convex_hull_3d(vector<P3> p) {
     int n = (int)p.size();
     if (n < 4) return {};
@@ -37,11 +37,13 @@ vector<array<int, 3>> convex_hull_3d(vector<P3> p) {
     vector<vector<int>> vis(n, vector<int>(n));
     for (int i = 3; i < n; ++i) {
         vector<array<int, 3>> nxt;
+        // 法向朝外，点在面外侧时删面，记录每条有向边所属面的可见性。
         for (auto& f : faces) {
             bool see = sgn(vol6(f, p[i])) > 0;
             if (!see) nxt.push_back(f);
             for (int k = 0; k < 3; ++k) vis[f[k]][f[(k + 1) % 3]] = see;
         }
+        // 一侧可见、一侧不可见的边组成轮廓，逐边与新点连成面。
         for (auto& f : faces)
             for (int k = 0; k < 3; ++k) {
                 int u = f[k], v = f[(k + 1) % 3];

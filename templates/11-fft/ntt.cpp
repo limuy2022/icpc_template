@@ -14,6 +14,7 @@ void ntt(vector<int>& a, int inv) { // inv = 1 正变换，-1 逆变换
         for (; j & bit; bit >>= 1) j ^= bit;
         if (i < (j ^= bit)) swap(a[i], a[j]);
     }
+    // 每层需要 len 次单位根，变换长度必须整除 NTT_MOD-1。
     for (int len = 2; len <= n; len <<= 1) {
         int half = len >> 1;
         long long wn = ntt_pow(NTT_G, (NTT_MOD - 1) / len);
@@ -27,6 +28,7 @@ void ntt(vector<int>& a, int inv) { // inv = 1 正变换，-1 逆变换
             }
         }
     }
+    // 逆变换换用逆根后还要除以 n，才能还原系数。
     if (inv == -1) {
         long long in = ntt_pow(n, NTT_MOD - 2);
         for (int& x : a) x = (int)(x * in % NTT_MOD);

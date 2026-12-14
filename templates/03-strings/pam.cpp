@@ -15,6 +15,7 @@ void init() {
     s[0] = '#'; // 哨兵
 }
 int getfail(int u) {
+    // 沿 fail 找能被新字符包住的最长后缀，奇根一定匹配。
     while (s[n - len[u] - 1] != s[n]) u = fail[u];
     return u;
 }
@@ -33,6 +34,7 @@ void extend(char c0) {
     ++cnt[last];
 }
 void propagate() { // 构造完调用一次，汇总每个回文串总出现次数
+    // fail 指向更早建立的短回文，倒序累加不会漏掉间接贡献。
     for (int i = sz - 1; i >= 2; --i) cnt[fail[i]] += cnt[i];
 }
 } // namespace PAM

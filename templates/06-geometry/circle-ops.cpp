@@ -25,6 +25,7 @@ vector<Point> circle_circle_inter(Circle a, Circle b) {
     ld x = (dist * dist + a.r * a.r - b.r * b.r) / (2 * dist);
     ld h = sqrtl(max(0.0L, a.r * a.r - x * x));
     Point mid = a.o + d * (x / dist);
+    // 两圆公共弦垂直于圆心连线，弦半长为 0 时只返回一个切点。
     if (sgn(h) == 0) return {mid};
     Point off = perp(d) * (h / dist);
     return {mid + off, mid - off};

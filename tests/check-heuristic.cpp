@@ -2,7 +2,7 @@
 #include "templates/19-heuristic-opt/timer-sa.cpp"
 #include "templates/19-heuristic-opt/beam-search.cpp"
 #include "templates/19-heuristic-opt/lns-ops.cpp"
-#include "templates/19-heuristic-opt/fast-io-grid.cpp"
+#include "templates/19-heuristic-opt/sets-grid.cpp"
 
 int main() {
     mt19937 rng(1901);

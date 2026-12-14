@@ -16,9 +16,11 @@ ll unlabeled_simple_graphs(int n, ll p) { // p prime, p > n
                 int a = cycles[i];
                 ++count[a];
                 z = mul_mod(z, a, p);
+                // 同一置换环内按环距分边轨道，两个环之间有 gcd(a,b) 个轨道。
                 orbit += a / 2;
                 for (int j = 0; j < i; ++j) orbit += gcd(a, cycles[j]);
             }
+            // 相同长度的环可以互换，分母还要乘各重数的阶乘。
             for (int c : count) z = mul_mod(z, fac[c], p);
             ll term = mul_mod(pow_mod(2, orbit, p), pow_mod(z, p - 2, p), p);
             answer = norm((i128)answer + term, p);

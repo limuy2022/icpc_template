@@ -37,6 +37,7 @@ int simplex(vector<vector<double>> A, vector<double> b, vector<double> c, double
             }
             if (D[x_row][s] > -EPS) return true;
             int r = -1;
+            // 在正系数行中取最小比值，保证换基后其他基本变量仍非负。
             for (int i = 0; i < m; ++i) {
                 if (D[i][s] < EPS) continue;
                 if (r == -1 || D[i][n + 1] / D[i][s] < D[r][n + 1] / D[r][s] - EPS ||
@@ -51,6 +52,7 @@ int simplex(vector<vector<double>> A, vector<double> b, vector<double> c, double
     int r = 0;
     for (int i = 1; i < m; ++i)
         if (D[i][n + 1] < D[r][n + 1]) r = i;
+    // 初始右端有负数时，先用人工变量找可行基，再优化原目标。
     if (D[r][n + 1] < -EPS) {
         pivot(r, n);
         if (!solve(1) || D[m + 1][n + 1] < -EPS) return 0;

@@ -16,11 +16,13 @@ template <class W = int> struct ForwardStar {
     }
     int add(int u, int v, W w = W{}) {
         ++cnt;
+        // 头插法：新弧指向原首弧，0 表示链尾。
         line[cnt] = {v, head[u], w};
         head[u] = cnt;
         return cnt;
     }
     int add_undirected(int u, int v, W w = W{}) {
+        // 每条无向边占两个弧位，容量 GA 还要留出下标 0。
         int id = add(u, v, w);
         add(v, u, w);
         return id;

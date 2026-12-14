@@ -19,6 +19,7 @@ int merge(int x, int y) {
     if (!x || !y) return x | y;
     if (val[x] > val[y] || (val[x] == val[y] && x > y)) swap(x, y);
     rs[x] = merge(rs[x], y);
+    // 短路径长度较小的儿子放右边，合并只沿右链递归。
     if (dist[ls[x]] < dist[rs[x]]) swap(ls[x], rs[x]);
     dist[x] = dist[rs[x]] + 1;
     fa[ls[x]] = fa[rs[x]] = fa[x] = x;

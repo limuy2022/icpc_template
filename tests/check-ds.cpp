@@ -5,7 +5,7 @@
 #include "templates/15-data-structures/li-chao.cpp"
 using LC::Line;
 #include "templates/15-data-structures/fhq-treap.cpp"
-#include "templates/15-data-structures/mo-algorithm.cpp"
+#include "templates/17-offline-misc/mo-algorithm.cpp"
 #include "templates/15-data-structures/segtree-merge-split.cpp"
 
 int main() {

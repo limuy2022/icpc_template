@@ -10,6 +10,7 @@ bool dfs(const Graph& g, int u) {
         int v = g.line[id].v;
         if (vis[v] == tim) continue;
         vis[v] = tim;
+        // 右点已匹配时，递归尝试给原来的左点另找去处。
         if (!match[v] || dfs(g, match[v])) {
             match[v] = u;
             return true;

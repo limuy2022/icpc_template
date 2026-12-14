@@ -6,6 +6,7 @@ long long eval_expr(const string& s) {
     auto skip = [&]() {
         while (pos < len && s[pos] == ' ') ++pos;
     };
+    // expr 处理加减，term 先算乘除，括号内重新进入 expr。
     function<long long()> expr, term, factor;
     factor = [&]() -> long long {
         skip();

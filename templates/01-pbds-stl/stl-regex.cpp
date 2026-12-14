@@ -6,6 +6,7 @@ int main() { // PDF: body
     regex date_re(R"((\d{4})-(\d{2})-(\d{2}))");
     smatch m;
     string d = "2026-12-04";
+    // match 要求整串符合，找子串用下面的 search。
     if (regex_match(d, m, date_re)) {
         string y = m[1], mon = m[2], day = m[3]; // m[0] 为整串
         if (y != "2026" || mon != "12" || day != "04") return 1;

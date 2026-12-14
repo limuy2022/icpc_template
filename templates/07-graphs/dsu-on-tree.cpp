@@ -22,6 +22,7 @@ void subtree_distinct_colors(const Graph& g, const int col[], int C) {
             add_vertex(HLD::rev[i], delta);
     };
     auto dfs = [&](auto&& self, int u, bool keep) -> void {
+        // 轻儿子的统计用完就清，保留重儿子的结果，再补回所有轻子树。
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
             if (HLD::fa[v] == u && v != HLD::son[u]) self(self, v, false);

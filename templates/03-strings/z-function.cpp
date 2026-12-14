@@ -8,7 +8,7 @@ void z_function(string_view s) {
     z[0] = n;
     for (int i = 1, l = 0, r = -1; i < n; ++i) {
         if (i <= r) {
-            z[i] = min(r - i + 1, z[i - l]);
+            z[i] = min(r - i + 1, z[i - l]); // 复用范围不超过 r
         }
         while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];
         if (i + z[i] - 1 > r) {

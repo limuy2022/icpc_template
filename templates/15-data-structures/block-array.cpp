@@ -28,6 +28,7 @@ void add(int l, int r, long long v) {
     }
     for (int i = l; i <= R[bl]; ++i) val[i] += v;
     rebuild(bl);
+    // 整块加只改 tag，块内有序表仍存未加标记的值。
     for (int b = bl + 1; b < br; ++b) tag[b] += v;
     for (int i = L[br]; i <= r; ++i) val[i] += v;
     rebuild(br);
@@ -39,6 +40,7 @@ int count_less(int l, int r, long long v) {
         return ans;
     }
     for (int i = l; i <= R[bl]; ++i) ans += (val[i] + tag[bl] < v);
+    // 查实际值小于 v，等价于在原始有序表中查小于 v-tag 的位置。
     for (int b = bl + 1; b < br; ++b)
         ans += (int)(lower_bound(s[b].begin(), s[b].end(), v - tag[b]) - s[b].begin());
     for (int i = L[br]; i <= r; ++i) ans += (val[i] + tag[br] < v);

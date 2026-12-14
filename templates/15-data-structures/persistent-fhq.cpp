@@ -26,6 +26,7 @@ void up(int u) {
 }
 void split(int u, int v, int& x, int& y) { // x: <= v, y: > v
     if (!u) return void(x = y = 0);
+    // 只复制即将改动的路径，未改动的子树仍与旧版本共享。
     int c = clone(u);
     if (val[c] <= v)
         x = c, split(rs[c], v, rs[c], y);

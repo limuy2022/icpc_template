@@ -12,6 +12,7 @@ vector<Point> convex_hull(vector<Point> p) {
             p.end());
     if (p.size() <= 1) return p;
     vector<Point> lower, upper;
+    // 只保留左转，叉积为 0 也弹出，因此边上只留端点。
     for (Point a : p) {
         while (lower.size() >= 2 && sgn(cross(lower.back() - lower[lower.size() - 2],
                                               a - lower.back())) <= 0)

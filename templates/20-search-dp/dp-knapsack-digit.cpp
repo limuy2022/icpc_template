@@ -5,6 +5,7 @@ long long bounded_knapsack(int V, const vector<array<int, 3>>& items) {
     vector<long long> dp(V + 1, 0), ndp(V + 1);
     for (auto [w, v, c] : items) {
         ndp = dp;
+        // 按容量对重量的余数分组，扣掉 k*v 后转化为滑动窗口最大值。
         for (int r = 0; r < w; ++r) {
             deque<int> dq; // 存 k = (j - r) / w
             for (int k = 0; r + k * w <= V; ++k) {
@@ -30,6 +31,7 @@ long long digit_dp_count(long long N) {
     function<long long(int, bool, bool)> dfs = [&](int pos, bool is6,
                                                    bool tight) -> long long {
         if (pos == len) return 1;
+        // 只有前缀已经小于上界时，剩余数位的方案数才能跨前缀复用。
         if (!tight && memo[pos][is6] != -1) return memo[pos][is6];
         int up = tight ? (s[pos] - '0') : 9;
         long long res = 0;

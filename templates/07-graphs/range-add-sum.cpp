@@ -12,6 +12,7 @@ void init(int n_) {
     fill_n(sum, 4 * n + 4, 0);
     fill_n(lazy, 4 * n + 4, 0);
 }
+// 区间为 [l,r)，整段加 v 时区间和增加 (r-l)*v。
 void apply(int o, int l, int r, ll v) {
     sum[o] += v * (r - l);
     lazy[o] += v;

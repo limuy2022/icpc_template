@@ -7,6 +7,7 @@ tc = 0
 
 while True:
     tc += 1
+    # 两个程序读取同一份输入，发现差异时保留 fail.in 以便复现。
     with open("fail.in", "w") as f:
         f.write(make_case())
     if (

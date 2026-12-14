@@ -9,6 +9,7 @@ template <class Cost> vector<long long> dnc_dp(int n, int K, Cost cost) {
         if (l > r) return;
         int mid = (l + r) >> 1, best_j = optl;
         long long best_v = INF;
+        // 中点最优决策把候选范围分给左右两半，前提是最优下标单调。
         for (int j = optl; j <= min(mid - 1, optr); ++j) {
             if (prev_dp[j] >= INF) continue;
             long long v = prev_dp[j] + cost(j + 1, mid);
@@ -53,6 +54,7 @@ long long wqs_max_k_subarrays(const vector<long long>& a, int K) {
         return {dp0.first, -dp0.second};
     };
     long long l = 0, r = 1e12;
+    // 惩罚越大选择数越少，二分首次不超过 K 的惩罚值。
     while (l < r) {
         long long mid = (l + r) >> 1;
         if (check(mid).second <= K)

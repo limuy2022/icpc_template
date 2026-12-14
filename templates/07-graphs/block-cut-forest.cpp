@@ -7,6 +7,7 @@ using namespace std;
 void block_cut_forest(const Graph& g, Graph& forest) {
     int count = (int)CUT::blocks.size();
     forest.init(g.n + count);
+    // 每个点双分量新建一个方点，割点可同时连接多个方点。
     for (int i = 0; i < count; ++i)
         for (int u : CUT::blocks[i]) forest.add_undirected(u, g.n + i + 1);
 }

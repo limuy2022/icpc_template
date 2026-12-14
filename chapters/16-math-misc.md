@@ -16,15 +16,14 @@
 
 [C++ 源码](../templates/16-math-misc/matrix-pow.cpp)
 
-# 数学杂项 · Berlekamp-Massey 与自适应辛普森
+# 数学杂项 · 0/1 分数规划与自适应辛普森积分
 
-## 01 · Berlekamp-Massey（求最短线性递推）
+## 01 · 0/1 分数规划
 
-- **适用问题**：打表算出数列前 $2k$ 项后自动推出最短 $k$ 阶线性递推式，配矩阵快速幂直接秒杀复杂计数 DP。
-- **复杂度**：$\mathcal{O}(n^2)$（$n$ 为输入项数，模质数 $p$）。
-- **用法**：传入前若干项 `s`，返回系数 `c` 满足 $s_i = \sum_{j=0}^{|c|-1} c_j s_{i-1-j} \pmod p$。
+- **适用问题**：从 $n$ 项中恰选 $k$ 项，最大化 $\sum a_i/\sum b_i$，要求 $b_i>0$。
+- **用法**：调用 `frac_programming_k(a, b, k)`，按答案范围调整二分上下界。每轮用 `nth_element` 选出最大的 $k$ 个 $a_i-mid\cdot b_i$。
 
-[C++ 源码](../templates/16-math-misc/berlekamp-massey.cpp)
+[C++ 源码](../templates/16-math-misc/fractional-programming.cpp)
 
 ## 02 · 自适应辛普森积分
 

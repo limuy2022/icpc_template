@@ -23,7 +23,7 @@ int build_kruskal_tree(int n, vector<KEdge> edges) { // 返回总点数 tot
     fill_n(fa + 1, 2 * n, 0), fill_n(ls + 1, 2 * n, 0), fill_n(rs + 1, 2 * n, 0);
     for (auto [u, v, w] : edges) {
         u = find(u), v = find(v);
-        if (u == v) continue;
+        if (u == v) continue; // 跨块时新建父节点记录阈值
         int cur = ++tot;
         val[cur] = w, ls[cur] = u, rs[cur] = v;
         fa[u] = fa[v] = dsu[u] = dsu[v] = cur;

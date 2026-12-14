@@ -25,6 +25,7 @@ void extend(char c0) {
         if (len[p] + 1 == len[q])
             fa[cur] = q;
         else {
+            // 长度不连续，拆出较短的一组，克隆不对应新结束位置。
             int cl = ++sz;
             memcpy(ch[cl], ch[q], sizeof(ch[q]));
             fa[cl] = fa[q];
@@ -44,6 +45,7 @@ void propagate() { // call once after all extend
     for (int i = 1; i <= sz; ++i) ++buc[len[i]];
     for (int i = 1; i <= mx; ++i) buc[i] += buc[i - 1];
     for (int i = 1; i <= sz; ++i) ord[buc[len[i]]--] = i;
+    // 按长度递减汇总，每个结束位置也属于所有后缀。
     for (int i = sz; i >= 2; --i) occ[fa[ord[i]]] += occ[ord[i]];
 }
 } // namespace SAM

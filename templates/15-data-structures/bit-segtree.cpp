@@ -23,6 +23,7 @@ void add(int idx, int val, int d) {
 }
 int kth(int ql, int qr, int k) { // 闭区间 [ql, qr] 第 k 小
     int add_u[25], sub_u[25], na = 0, ns = 0;
+    // 收集右前缀与左前缀的根，逐层相减得到区间内落在左半的数量。
     for (int i = qr; i > 0; i -= i & -i) add_u[na++] = rt[i];
     for (int i = ql - 1; i > 0; i -= i & -i) sub_u[ns++] = rt[i];
     int l = 1, r = maxv;

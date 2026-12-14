@@ -10,6 +10,7 @@ int xor_gauss(vector<bitset<XOR_N + 1>>& a, int n, bitset<XOR_N>& ans) {
         while (piv < m && !a[piv][col]) ++piv;
         if (piv == m) continue;
         swap(a[row], a[piv]);
+        // 模 2 下加减都等于异或，一次消掉整行，连同增广列一起更新。
         for (int i = 0; i < m; ++i)
             if (i != row && a[i][col]) a[i] ^= a[row];
         where[col] = row++;

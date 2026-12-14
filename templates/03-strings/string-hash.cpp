@@ -7,6 +7,7 @@ struct DoubleHash {
     vector<uint64_t> h1, h2, p1, p2;
     DoubleHash(string_view s = "") { build(s); }
     void build(string_view s) {
+        // 不同字符串须共用底数，否则子串哈希无法直接比较。
         if (!B1) {
             mt19937_64 rng(random_device{}());
             B1 = 131 + rng() % 100000000;
@@ -24,6 +25,7 @@ struct DoubleHash {
         }
     }
     pair<uint64_t, uint64_t> get(int l, int r) const { // [l, r)
+        // 左前缀乘相应次幂对齐后相减，比较时还需确认长度相等。
         uint64_t a = (h1[r] + M1 - h1[l] * p1[r - l] % M1) % M1;
         uint64_t b = (h2[r] + M2 - h2[l] * p2[r - l] % M2) % M2;
         return {a, b};

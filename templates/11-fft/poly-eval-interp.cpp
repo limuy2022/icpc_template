@@ -25,6 +25,7 @@ vector<int> poly_multipoint_eval(const vector<int>& f, const vector<int>& xs) {
     function<void(int, int, int, vector<int>)> solve = [&](int u, int l, int r,
                                                            vector<int> cur) {
         cur = poly_div_mod(cur, tr[u]).second;
+        // 对子树的乘积多项式取余，到叶子时模 (x-xi) 就是 f(xi)。
         if (l == r) {
             res[l] = cur.empty() ? 0 : cur[0];
             return;
@@ -52,6 +53,7 @@ vector<int> poly_fast_interp(const vector<int>& xs, const vector<int>& ys) {
     auto dv = poly_multipoint_eval(poly_deriv(tr[1]), xs);
     function<vector<int>(int, int, int)> calc = [&](int u, int l,
                                                     int r) -> vector<int> {
+        // 插值点必须模意义下互异，否则乘积多项式在该点的导数为零。
         if (l == r) return {(int)(1LL * ys[l] * ntt_pow(dv[l], NTT_MOD - 2) % NTT_MOD)};
         int mid = (l + r) >> 1;
         auto L = convolution_ntt(calc(u << 1, l, mid), tr[u << 1 | 1]);

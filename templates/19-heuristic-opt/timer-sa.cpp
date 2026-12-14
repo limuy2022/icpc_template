@@ -48,6 +48,7 @@ pair<double, vector<int>> tsp(const vector<vector<double>>& dist, double limit_m
         if (l > r) swap(l, r);
         if (l == 0 && r == n - 1) continue;
         int pl = (l - 1 + n) % n, nr = (r + 1) % n;
+        // 只算两条边的变化要求距离对称，否则段内反向的边也会改变代价。
         double delta = (dist[cur[pl]][cur[r]] + dist[cur[l]][cur[nr]]) -
                        (dist[cur[pl]][cur[l]] + dist[cur[r]][cur[nr]]);
         if (delta <= 0 || rand01() < exp(-delta / T)) {

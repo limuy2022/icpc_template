@@ -6,6 +6,7 @@ using namespace std;
 struct Rat {
     ll p, q;
     Rat(i128 a = 0, i128 b = 1) {
+        // 分母统一为正，比较两个分数时交叉相乘不用翻转不等号。
         if (b < 0) {
             a = -a;
             b = -b;

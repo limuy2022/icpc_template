@@ -40,6 +40,7 @@ int set(int pre, int l, int r, int pos, int nf, int nd) {
     return u;
 }
 int find(int rt, int x) {
+    // 沿父链只读查询，按秩合并限制深度，避免压缩路径改写旧版本。
     while (true) {
         int u = qnode(rt, x);
         if (fa[u] == x) return u;

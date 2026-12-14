@@ -28,12 +28,14 @@ int extend(int last, int c) {
     if (len[p] + 1 == len[q]) return fa[np] = q, np;
     int cl = ++tot;
     len[cl] = len[p] + 1, fa[cl] = fa[q];
+    // len 为 0 的目标还只是 Trie 节点，克隆时不能复制这条边。
     for (int i = 0; i < 26; ++i) ch[cl][i] = len[ch[q][i]] ? ch[q][i] : 0;
     fa[q] = fa[np] = cl;
     for (; p && ch[p][c] == q; p = fa[p]) ch[p][c] = cl;
     return np;
 }
 void build() {
+    // 按层扩展原 Trie 的边，共用前缀只处理一次。
     queue<pair<int, int>> q;
     for (int c = 0; c < 26; ++c)
         if (ch[1][c]) q.push({1, c});
@@ -47,6 +49,7 @@ void build() {
 }
 long long distinct_substrings() {
     long long ans = 0;
+    // 每个状态贡献的长度区间是 (len[fa[i]],len[i]]。
     for (int i = 2; i <= tot; ++i) ans += len[i] - len[fa[i]];
     return ans;
 }

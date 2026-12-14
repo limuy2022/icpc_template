@@ -21,6 +21,7 @@ void linear_sieve(int n) {
             if (p > n / i) break;
             int v = i * p;
             lp[v] = p;
+            // p 已整除 i，此时 v 含平方因子；再枚举更大的素数会重复筛。
             if (i % p == 0) {
                 phi[v] = phi[i] * p;
                 mu[v] = 0;

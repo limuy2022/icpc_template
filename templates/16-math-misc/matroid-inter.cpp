@@ -46,6 +46,7 @@ vector<int> matroid_inter_rainbow(int n, int C, const vector<array<int, 3>>& edg
             }
         }
         if (target == -1) break;
+        // 沿最短增广路翻转选中状态，加入的边比删掉的恰好多一条。
         for (int cur = target; cur != -1; cur = pre[cur]) in_S[cur] = !in_S[cur];
     }
     vector<int> res;

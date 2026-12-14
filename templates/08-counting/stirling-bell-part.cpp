@@ -7,6 +7,7 @@ using namespace std;
 vector<vector<ll>> stirling1(int n, ll p) {
     vector<vector<ll>> s(n + 1, vector<ll>(n + 1));
     s[0][0] = 1;
+    // 新元素单独成环，或插到已有 i-1 个元素之一的后面。
     for (int i = 1; i <= n; ++i)
         for (int j = 1; j <= i; ++j)
             s[i][j] = (s[i - 1][j - 1] + (i - 1) * s[i - 1][j]) % p;
@@ -15,6 +16,7 @@ vector<vector<ll>> stirling1(int n, ll p) {
 vector<vector<ll>> stirling2(int n, ll p) {
     vector<vector<ll>> s(n + 1, vector<ll>(n + 1));
     s[0][0] = 1;
+    // 新元素单独成块，或放入已有 j 个非空块之一。
     for (int i = 1; i <= n; ++i)
         for (int j = 1; j <= i; ++j) s[i][j] = (s[i - 1][j - 1] + j * s[i - 1][j]) % p;
     return s;
@@ -47,6 +49,7 @@ vector<ll> partition_numbers(int n, ll p) {
     vector<ll> dp(n + 1);
     dp[0] = 1;
     for (int i = 1; i <= n; ++i) {
+        // 广义五边形数成对出现，按 k 的奇偶交替加减。
         for (int k = 1;; ++k) {
             int g1 = k * (3 * k - 1) / 2, g2 = k * (3 * k + 1) / 2;
             if (g1 > i) break;

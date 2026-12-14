@@ -11,6 +11,7 @@ void build(const int a[], int n) { // 1-based: a[1..n]
 }
 int query(int l, int r) { // 闭区间 [l, r] 最小值（改 max/gcd 通用）
     int k = 31 - __builtin_clz(r - l + 1);
+    // 两段可重叠，因为重复取最小值不影响答案；不能直接改成求和。
     return min(st[k][l], st[k][r - (1 << k) + 1]);
 }
 } // namespace RMQ

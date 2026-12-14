@@ -14,6 +14,7 @@ vector<int> cdq_ntt(const vector<int>& g, int n) {
     function<void(int, int)> solve = [&](int l, int r) {
         if (l + 1 == r) return;
         int mid = (l + r) >> 1;
+        // 左半求完后，卷积只向右半贡献，避免左半内部被重复计算。
         solve(l, mid);
         vector<int> a(f.begin() + l, f.begin() + mid);
         vector<int> b(g.begin(), g.begin() + min((int)g.size(), r - l));

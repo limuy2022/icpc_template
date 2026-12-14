@@ -49,6 +49,7 @@ pair<long long, vector<int>> beam_search(BeamNode init, int steps, int width,
         int keep = min(width, (int)cand.size());
         ord.resize(cand.size()), iota(ord.begin(), ord.end(), 0);
         auto cmp = [&](int a, int b) { return cand[a].score > cand[b].score; };
+        // 只需保留当前层最优的一批候选，分区后不必把整层完全排序。
         if (keep < (int)ord.size())
             nth_element(ord.begin(), ord.begin() + keep, ord.end(), cmp);
         cur.clear();

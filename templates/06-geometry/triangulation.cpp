@@ -17,6 +17,7 @@ vector<array<int, 3>> ear_clip_triangulate(const vector<Point>& p) {
         int m = (int)idx.size(), cut = -1;
         for (int i = 0; i < m; ++i) {
             int a = idx[(i + m - 1) % m], b = idx[i], c = idx[(i + 1) % m];
+            // 逆时针多边形只剪凸角，还要排除三角形内含其他顶点的情形。
             if (sgn(cross(p[b] - p[a], p[c] - p[b])) <= 0) continue;
             bool ok = true;
             for (int j = 0; j < m; ++j) {

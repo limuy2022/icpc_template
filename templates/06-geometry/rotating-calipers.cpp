@@ -12,6 +12,7 @@ ld convex_diameter2(const vector<Point>& p) {
     for (int i = 0; i < n; ++i) {
         int ni = (i + 1) % n;
         Point edge = p[ni] - p[i];
+        // 对边固定时叉积正比于高，凸包逆时针扫描使对踵点只向前走。
         while (cross(edge, p[(j + 1) % n] - p[i]) > cross(edge, p[j] - p[i]) + EPS)
             j = (j + 1) % n;
         for (int v : {j, (j + 1) % n}) {

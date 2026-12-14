@@ -18,6 +18,7 @@ ll sqrt_mod(ll a, ll p) {
     ll c = pow_mod(z, q, p), t = pow_mod(a, q, p);
     ll x = pow_mod(a, (q + 1) / 2, p);
     int m = s;
+    // 保持 x*x = a*t (mod p)，每轮降低 t 的阶，直到 t=1。
     while (t != 1) {
         int i = 0;
         ll v = t;

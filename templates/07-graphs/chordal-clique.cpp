@@ -23,6 +23,7 @@ bool mcs_chordal(int n, const vector<vector<int>>& g, vector<int>& peo) {
     vector<unordered_set<int>> adj(n + 1);
     for (int u = 1; u <= n; ++u)
         for (int v : g[u]) adj[u].insert(v);
+    // 消去序中，找出排在 u 后的首个邻点，其余后继邻点须与它相邻。
     for (int i = 1; i <= n; ++i) {
         int u = peo[i], first_v = 0;
         for (int v : g[u])
@@ -43,6 +44,7 @@ int max_clique_bk(int n, const vector<unsigned long long>& adj) {
                 ans = max(ans, sz);
                 return;
             }
+            // 即使选完候选集也无法改进答案，就不用继续分支。
             if (sz + __builtin_popcountll(P) <= ans) return;
             unsigned long long ux = P | X;
             int u = __builtin_ctzll(ux);

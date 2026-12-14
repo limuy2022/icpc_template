@@ -15,6 +15,7 @@ Mat mat_mul(const Mat& a, const Mat& b, long long mod) {
 Mat mat_pow(Mat a, long long e, long long mod) {
     int n = (int)a.size();
     Mat r(n, vector<long long>(n));
+    // 单位矩阵对应零次幂，按指数的二进制位累乘选中的幂。
     for (int i = 0; i < n; ++i) r[i][i] = 1 % mod;
     for (; e; e >>= 1, a = mat_mul(a, a, mod))
         if (e & 1) r = mat_mul(r, a, mod);

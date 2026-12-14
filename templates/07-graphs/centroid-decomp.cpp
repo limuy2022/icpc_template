@@ -22,6 +22,7 @@ void find_rt(int u, int p) {
     if (!rt || mx[u] < mx[rt]) rt = u;
 }
 void collect(int u, int p, int d, vector<int>& ds) {
+    // 距离超限即剪枝，要求所有边权非负。
     if (d > lim) return;
     ds.push_back(d);
     for (auto [v, w] : g[u])
@@ -39,6 +40,7 @@ long long calc(int u, int d0) {
     return res;
 }
 void solve(int u) {
+    // 先按经过重心统计，再扣掉同一子树内的点对，留给递归处理。
     vis[u] = true, ans += calc(u, 0);
     for (auto [v, w] : g[u])
         if (!vis[v]) {

@@ -11,6 +11,7 @@ void init(int n) {
 }
 int find(int x) {
     if (fa[x] == x) return x;
+    // 先递归更新父亲到根的势差，再把这段势差加到 x 上。
     int r = find(fa[x]);
     d[x] += d[fa[x]];
     return fa[x] = r;
@@ -18,6 +19,7 @@ int find(int x) {
 bool unite(int x, int y, long long w) { // pot[x] - pot[y] == w
     int rx = find(x), ry = find(y);
     if (rx == ry) return d[x] - d[y] == w;
+    // 由 w=d[x]+pot[rx]-pot[ry]-d[y] 解出两根间的势差。
     fa[rx] = ry, d[rx] = w + d[y] - d[x];
     return true;
 }

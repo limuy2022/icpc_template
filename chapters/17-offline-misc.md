@@ -33,9 +33,7 @@
 
 [C++ 源码](../templates/17-offline-misc/cdq-divide.cpp)
 
-# 离线算法 · 整体二分与线段树分治
-
-## 01 · 整体二分（带修区间第 $k$ 小）
+# 离线算法 · 整体二分（带修区间第 $k$ 小）
 
 - **复杂度**：时间 $\mathcal{O}((n + q) \log n \log V)$，空间 $\mathcal{O}(n + q)$。
 
@@ -55,6 +53,22 @@
 - **动态图连通性 / 离线加边删边判二分图**：记录每条边的存活时间段 `[l, r]`，挂到时间线段树的 $\mathcal{O}(\log q)$ 个节点上；DFS 时间树时用**可撤销扩展域并查集**（按秩合并、不路径压缩，2 倍点判奇环）进栈加边、回溯弹栈撤销，彻底避开手写 LCT。
 - **带删除的异或线性基**：把每个数存活的时间区间挂到时间线段树上，DFS 时按值拷贝（或栈回滚）维护普通 `XorBasis`，在叶子节点回答最大异或值。
 
+# 离线算法 · 普通莫队
+
+- **适用问题**：离线回答大量区间统计询问（区间不同数个数、区间众数/出现次数平方和等单步扩展 $\mathcal{O}(1)$ 的信息）。
+- **复杂度**：取块长 $B \approx n / \sqrt{q}$，时间 $\mathcal{O}(n \sqrt{q})$，$n, q \le 10^5$ 稳过；奇偶化排序常数减半。
+- **用法**：1-based 数组 `a[1..n]` 与询问列表 `qs` 直接调 `mo_distinct(a, qs, max_val)`；若删除难维护（如区间最大众数），改用**回滚莫队**（每块右端点向右扩展、左端点每次从块尾临时向左扩展再撤销）。
+
+[C++ 源码](../templates/17-offline-misc/mo-algorithm.cpp)
+
+## 高频转化套路
+
+- **莫队 + `bitset`（离线查区间内两数差/和/积是否为 $x$）**：维护值域 `bitset<V> bs` 与翻转 `rbs`（`rbs[V - v] = 1`）：
+  - 存在 $a - b = x \iff$ `(bs & (bs << x)).any()`；
+  - 存在 $a + b = x \iff$ `(bs & (rbs >> (V - x))).any()`；
+  - 存在 $a \cdot b = x \iff$ 枚举 $x$ 的约数 $d$ 检查 `bs[d] && bs[x / d]`，总计 $\mathcal{O}(n\sqrt q + qV/w)$。
+- **不可删信息（区间众数 / 最大值）**：用**回滚莫队**（左端点按块分组，右端点单调增；每问只从块尾向左临时扩展并用栈记录撤销，避免实现 `del`）。
+
 # 离线算法 · 带修莫队与回滚莫队
 
 - **适用问题**：`mo_modifiable` 支持单点修改（块长 $n^{2/3}$，$\mathcal{O}(n^{5/3})$）；`mo_rollback_mode` 解决只易加不易删问题（如区间最大众数）。
@@ -67,18 +81,6 @@
 - **复杂度**：时间 $\mathcal{O}(n \sqrt{q})$，空间 $\mathcal{O}(n \log n)$。
 
 [C++ 源码](../templates/17-offline-misc/mo-tree.cpp)
-
-# 杂项 · 珂朵莉树（ODT）
-
-- **适用问题**：含区间推平操作的随机数据题，均摊段数 $\mathcal{O}(\log n)$。
-
-[C++ 源码](../templates/17-offline-misc/odt.cpp)
-
-# 杂项 · 0/1 分数规划与模拟退火
-
-- **适用问题**：`frac_programming_k` 最大化 $\sum a_i / \sum b_i$；`simulated_annealing_fermat` 求解连续/组合最优化近似极值。
-
-[C++ 源码](../templates/17-offline-misc/frac-sa.cpp)
 
 # 杂项 · 悬线法、约瑟夫、多数投票与 Kahan 求和
 

@@ -10,6 +10,7 @@ long long steiner_tree(int n, const vector<vector<pair<int, long long>>>& g,
     using P = pair<long long, int>;
     priority_queue<P, vector<P>, greater<P>> pq;
     for (int s = 1; s < (1 << k); ++s) {
+        // 先在同一顶点拼接两棵子树，再用多源最短路移动汇合点。
         for (int u = 1; u <= n; ++u) {
             for (int sub = (s - 1) & s; sub > 0; sub = (sub - 1) & s)
                 dp[s][u] = min(dp[s][u], dp[sub][u] + dp[s ^ sub][u]);

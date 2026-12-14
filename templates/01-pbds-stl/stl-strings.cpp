@@ -19,6 +19,7 @@ int main() { // PDF: body
     stringstream ss(line);
     vector<string> parts;
     while (getline(ss, part, ',')) parts.push_back(part);
+    // 行尾分隔符后的空字段要手动补上。
     if (!line.empty() && line.back() == ',') parts.push_back("");
     string_view sv(line); // 零拷贝切片，原串修改/销毁后失效
     if (r != 6 || f != 2 || nf != 1 || v != 45 || sv.substr(0, 1) != "a") return 1;

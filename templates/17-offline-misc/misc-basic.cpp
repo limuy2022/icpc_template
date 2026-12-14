@@ -39,6 +39,7 @@ long long josephus(long long n, long long k) {
 pair<bool, int> majority_element(const vector<int>& a) {
     int cand = 0, cnt = 0;
     for (int x : a) {
+        // 不同元素成对抵消，若确有过半元素，最后候选一定是它。
         if (cnt == 0)
             cand = x, cnt = 1;
         else
@@ -52,6 +53,7 @@ double kahan_sum(const vector<double>& a) {
     double sum = 0.0, c = 0.0;
     for (double x : a) {
         double t = sum + x;
+        // 按绝对值大小选择相减顺序，把加法舍掉的低位存入补偿项。
         if (fabs(sum) >= fabs(x))
             c += (sum - t) + x;
         else

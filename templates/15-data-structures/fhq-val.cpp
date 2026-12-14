@@ -32,6 +32,7 @@ int merge(int x, int y) { // 要求 max(x) <= min(y)
 }
 int merge_overlap(int x, int y) { // 值域可重叠合并，均摊 O(m log(n/m))
     if (!x || !y) return x | y;
+    // 两树值域重叠时，按优先级选根，再用根值切开另一棵树。
     if (pri[x] > pri[y]) swap(x, y);
     int yl, yr;
     split(y, val[x], yl, yr);

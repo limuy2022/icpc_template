@@ -210,6 +210,8 @@
 - 若只要 x mod P，可将同样的加乘同步在 P 下执行，避免显式构造巨大 M。P 与其他模数不必互素，因为不对 P 求逆。
 - Garner 不能直接接受任意非互素方程组。先用扩展 CRT 或将相容约束整理成互素形式。
 
+[C++ 源码](../templates/05-number-theory/garner.cpp)
+
 # 数论 · 升幂引理与阶乘取模
 
 ## p-adic 赋值与 LTE
@@ -303,6 +305,12 @@ $v_p(n)$是 p 在非零整数 n 中的指数。$v_p(ab)=v_p(a)+v_p(b)$，$v_p(a+
 - 对本原 n 阶根，$\sum_{j=0}^{n-1}\omega^{ij}=n$（n|i）或 0（否则），可作单位根过滤。
 - 模$2^e$（$e\geq 3$）的单位群为 $C_2\times C_{2^{e-2}}$，不能假设有单个原根，要分别处理符号与 5 的幂。
 - a 不可逆时先拆素数幂并分析$v_p(a)$，再解单位部分与零根，最后 CRT。改良 Tonelli-Shanks 可处理特定高次开方。
+
+# 数论 · 高次剩余源码
+
+- **适用问题**：`kth_residue(k, a, p)` 解 $x^k \equiv a \pmod p$（原根 + BSGS）。
+
+[C++ 源码](../templates/05-number-theory/kth-residue.cpp)
 
 # 数论 · 分块、卷积与莫比乌斯反演
 
@@ -424,6 +432,13 @@ start with DFS(1, 1, 0)
 - Bell 级数提供选择 g 的方法，使$B_f,p/B_g,p$的一次项为 0，即可把修正项支撑限制到 PN。
 - 若 f 与 g 的素数点值不同，h(p) 不为 0，PN 枚举遗漏普通质数及其乘积，公式不能按此方式加速。
 
+# 数论 · Powerful Number 筛源码
+
+- **适用问题**：构造易求前缀和的积性函数 $g$ 满足 $f(p)=g(p)$，DFS 枚举所有 Powerful Number 求 $\sum_{d\in\mathrm{PN}} h(d) G(\lfloor n/d\rfloor)$。
+- **复杂度**：$\mathcal{O}(\sqrt{n})$ 个 PN 状态。
+
+[C++ 源码](../templates/05-number-theory/pn-sieve.cpp)
+
 # 数论 · Min_25 筛
 
 ## 第一步，筛出素数点值前缀和
@@ -431,7 +446,7 @@ start with DFS(1, 1, 0)
 - 适用 f 为积性，f(p) 可拆成少量完全积性函数之和（常见为 p 的低次多项式），$f(p^e)$可快速求。
 - 存所有$v=\left\lfloor n/i\right\rfloor$，$\mathcal{O}(\sqrt{n})$个。对每个完全积性分量 h（如$h(x)=x^k$），初始化 $G(v)=\sum_{i=2}^{v}h(i)$。
 - 按素数 p 递增，对$v\geq p^{2}$降序更新 $G(v)\leftarrow G(v)-h(p)\left(G(\lfloor v/p\rfloor)-\sum_{q<p,\,q\ \mathrm{prime}}h(q)\right)$。
-- 所有素数筛完后按系数组合，得到 $P(v)=\sum_{p\leq v}f(p)$。上一页 `prime_count` 是 h=1 的特例。
+- 所有素数筛完后按系数组合，得到 $P(v)=\sum_{p\leq v}f(p)$。素数计数一节的 `prime_count` 是 h=1 的特例。
 
 ## 第二步，枚举最小质因子与指数
 
@@ -465,6 +480,13 @@ S(x, j):
 - 若用迭代后缀 DP 改写第二步，可控制在相同量级；勿直接缓存全部“质数编号×商值”的矩阵。
 - 计算$f=\varphi $时 f(p)=p-1，$f(p^e)=p^{e-1}(p-1)$。计算$f=\mu $时 f(p)=-1，$e\geq 2$时为 0。
 - 模数与整数函数分开处理。幂和初值中的除法必须在整数域先约分，或确认模逆元存在。
+
+# 数论 · Min_25 筛源码
+
+- **适用问题**：求积性函数前缀和 $\sum_{i=1}^n f(i)$（要求 $f(p)$ 为低次多项式、$f(p^e)$ 易算），双数组 `id1`/`id2` $\mathcal{O}(1)$ 索引。
+- **复杂度**：时间 $\mathcal{O}(n^{3/4}/\log n)$，空间 $\mathcal{O}(\sqrt{n})$。
+
+[C++ 源码](../templates/05-number-theory/min25-sieve.cpp)
 
 # 数论 · 洲阁筛
 
@@ -529,6 +551,12 @@ C = H(0, n)
 - 状态是可结合的路径信息，可选矩阵积、计数及带权矩。需要定义 concat(A,B) 与 repeat(A,k)，并保留非交换乘法的顺序。
 - 对每个欧几里得商，按路径顺序拼接整块，再递归处理余段。不能仅凭交换 a,c 就交换已累积的矩阵因子。
 - `floor_sum` 是这种方法的标量特例。更复杂的 DP 先在小范围展开 R/U 序列对拍，再套块合并。
+
+# 数论 · 万能欧几里得源码
+
+- **适用问题**：将直线 $y = \frac{px+r}{q}$ 上的上升/右移事件抽象为幺半群乘法，单次 $\mathcal{O}(\log \max(p, q))$ 同时算出 $\sum y, \sum xy, \sum y^2$。
+
+[C++ 源码](../templates/05-number-theory/universal-euclid.cpp)
 
 # 数论 · 连分数与有理逼近
 
@@ -609,29 +637,3 @@ D 为非平方整数，$2\leq D\leq 10^9$。使用 GNU 内置 i128，超出其�
 - -1 方程可解当且仅当 L 为奇数，其基本解在第 L-1 项。±4 方程与完整二次整数环的单位也相关，不能复用相同终止位置。
 - 广义$x^{2}-Dy^{2}=N$可能无解，也可能有多个不等价的基本解。一个种子乘 +1 方程的单位只能生成它自己的解轨道。
 - PQa 从 $\frac{P+\sqrt{D}}{Q}$ 展开，$a=\left\lfloor\frac{P+\sqrt{D}}{Q}\right\rfloor$，P'=aQ-P、$Q'=\frac{D-(P')^2}{Q}$；枚举适当的初始同余根处理广义方程。
-
-# 数论 · Min_25 筛源码
-
-- **适用问题**：求积性函数前缀和 $\sum_{i=1}^n f(i)$（要求 $f(p)$ 为低次多项式、$f(p^e)$ 易算），双数组 `id1`/`id2` $\mathcal{O}(1)$ 索引。
-- **复杂度**：时间 $\mathcal{O}(n^{3/4}/\log n)$，空间 $\mathcal{O}(\sqrt{n})$。
-
-[C++ 源码](../templates/05-number-theory/min25-sieve.cpp)
-
-# 数论 · Powerful Number 筛源码
-
-- **适用问题**：构造易求前缀和的积性函数 $g$ 满足 $f(p)=g(p)$，DFS 枚举所有 Powerful Number 求 $\sum_{d\in\mathrm{PN}} h(d) G(\lfloor n/d\rfloor)$。
-- **复杂度**：$\mathcal{O}(\sqrt{n})$ 个 PN 状态。
-
-[C++ 源码](../templates/05-number-theory/pn-sieve.cpp)
-
-# 数论 · 高次剩余与 Garner 混合进制源码
-
-- **适用问题**：`kth_residue(k, a, p)` 解 $x^k \equiv a \pmod p$（原根 + BSGS）；`garner_mod(r, m, M)` 由两两互素模数恢复最小非负解模任意 $M$。
-
-[C++ 源码](../templates/05-number-theory/kth-residue.cpp)
-
-# 数论 · 万能欧几里得源码
-
-- **适用问题**：将直线 $y = \frac{px+r}{q}$ 上的上升/右移事件抽象为幺半群乘法，单次 $\mathcal{O}(\log \max(p, q))$ 同时算出 $\sum y, \sum xy, \sum y^2$。
-
-[C++ 源码](../templates/05-number-theory/universal-euclid.cpp)

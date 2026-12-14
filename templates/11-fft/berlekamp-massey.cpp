@@ -18,6 +18,7 @@ vector<ll> berlekamp_massey(const vector<ll>& s, ll p) {
             cur.assign(i + 1, 0);
             continue;
         }
+        // 把上次保存的递推平移并按误差比缩放，抵消当前项的偏差。
         ll coef = delta * pow_mod(best_delta, p - 2, p) % p;
         vector<ll> nw(i - best_pos - 1, 0);
         nw.push_back(coef);

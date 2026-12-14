@@ -32,6 +32,7 @@ vector<int> euler_path(int n, const vector<pair<int, int>>& edges, bool directed
     if (directed ? !(s_cnt == t_cnt && s_cnt <= 1) : !(odd == 0 || odd == 2)) return {};
     vector<int> cur(n + 1), stk = {start}, path;
     vector<char> used(m);
+    // 走到无边可用才把顶点记入答案，回溯顺序与路径方向相反。
     while (!stk.empty()) {
         int u = stk.back();
         while (cur[u] < (int)adj[u].size() && used[adj[u][cur[u]].second]) ++cur[u];
@@ -44,7 +45,7 @@ vector<int> euler_path(int n, const vector<pair<int, int>>& edges, bool directed
             stk.pop_back();
         }
     }
-    if ((int)path.size() != m + 1) return {};
+    if ((int)path.size() != m + 1) return {}; // 排除不连通
     reverse(path.begin(), path.end());
     return path;
 }

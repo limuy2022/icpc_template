@@ -23,6 +23,7 @@ int max_xor(int u, int v, int x) { // 版本区间 (u, v] 最大异或
     int ans = 0;
     for (int b = PTR_B; b >= 0; --b) {
         int bit = (x >> b) & 1;
+        // 两版本计数差为正才表示该分支在询问区间中出现过。
         if (cnt[ch[v][bit ^ 1]] - cnt[ch[u][bit ^ 1]] > 0)
             ans |= 1 << b, u = ch[u][bit ^ 1], v = ch[v][bit ^ 1];
         else

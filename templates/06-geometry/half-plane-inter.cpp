@@ -20,6 +20,7 @@ vector<Point> half_plane_intersection(vector<HLine> lines) {
          [](const HLine& a, const HLine& b) { return a.ang < b.ang; });
     // 同向平行线只保留最靠左的一条
     vector<HLine> u;
+    // 同向平行时只留约束更紧的一条，否则相邻直线无法求交。
     for (const auto& l : lines) {
         if (!u.empty() && sgn(cross(u.back().v, l.v)) == 0 &&
             sgn(dot(u.back().v, l.v)) > 0) {
@@ -35,11 +36,13 @@ vector<Point> half_plane_intersection(vector<HLine> lines) {
     int n = (int)u.size(), h = 0, t = -1;
     vector<HLine> q(n);
     for (const auto& l : u) {
+        // 若队尾交点在新线右侧，末条约束失效；队首同理。
         while (h < t && on_right(l, hline_inter(q[t - 1], q[t]))) --t;
         while (h < t && on_right(l, hline_inter(q[h], q[h + 1]))) ++h;
         q[++t] = l;
         if (h < t && sgn(cross(q[t - 1].v, q[t].v)) <= 0) return {};
     }
+    // 扫完后还要用首尾约束相互裁剪，才能闭合多边形。
     while (h + 1 < t && on_right(q[h], hline_inter(q[t - 1], q[t]))) --t;
     while (h + 1 < t && on_right(q[t], hline_inter(q[h], q[h + 1]))) ++h;
     if (t - h + 1 < 3) return {};

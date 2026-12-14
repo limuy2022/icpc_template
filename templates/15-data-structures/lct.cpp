@@ -9,6 +9,7 @@ void init(int n) {
     for (int i = 1; i <= n; ++i)
         ch[i][0] = ch[i][1] = fa[i] = val[i] = xs[i] = 0, rev[i] = false;
 }
+// 辅助树根仍可能有路径父亲，要看父亲是否把它当作实儿子。
 bool isroot(int x) {
     return ch[fa[x]][0] != x && ch[fa[x]][1] != x;
 }
@@ -43,6 +44,7 @@ void splay(int x) {
     }
 }
 void access(int x) {
+    // 逐层把通往原 x 的路径接成右子树，原右子树转为虚子树。
     for (int y = 0; x; y = x, x = fa[x]) splay(x), ch[x][1] = y, up(x);
 }
 void makeroot(int x) {

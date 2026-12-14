@@ -14,6 +14,7 @@ bool unite(int a, int b) {
     a = find(a);
     b = find(b);
     if (a == b) return false;
+    // 小树挂到大树，每次增加深度时，所在集合大小至少翻倍。
     if (sz[a] < sz[b]) swap(a, b);
     fa[b] = a;
     sz[a] += sz[b];

@@ -8,6 +8,7 @@ struct Mat2 {
     long long a[2][2];
     Mat2 operator*(const Mat2& o) const {
         Mat2 r;
+        // 枚举相邻区间的连接状态，路径权相加，候选间取最大值。
         for (int i = 0; i < 2; ++i)
             for (int j = 0; j < 2; ++j)
                 r.a[i][j] = max(a[i][0] + o.a[0][j], a[i][1] + o.a[1][j]);

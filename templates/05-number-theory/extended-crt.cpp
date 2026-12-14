@@ -9,6 +9,7 @@ bool crt_merge(ll& r, ll& M, ll a, ll m) {
     a = norm(a, m);
     ll x, y, g = exgcd(M, m, x, y);
     i128 diff = (i128)a - r;
+    // 两个余数之差必须是模数最大公约数的倍数。
     if (diff % g) return false;
     ll q = m / g;
     ll step = norm((diff / g) * x, q);

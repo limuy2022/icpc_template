@@ -40,77 +40,6 @@
 
 - 凸多边形可用固定顶点扇形二分，将单点判定降为$\mathcal{O}(\log  n)$，须先处理扇形两边界和退化凸包。
 
-# 计算几何 · 圆与切线
-
-## 直线与圆、两圆交点
-
-- 直线投影 H=proj(O,AB)，d=|O-H|。d>r 无交，d=r 相切，d<r 时交点为 $H\pm\frac{B-A}{|B-A|}\sqrt{r^2-d^2}$。
-- 两圆中心$\mathcal{O}_{1}$、$\mathcal{O}_{2}$，$d=|\mathcal{O}_{2}-\mathcal{O}_{1}|$。同心时先判是否重合；非同心时，$d>r_{1}+r_{2}$外离，$d<|r_{1}-r_{2}|$内含。
-- $a=\frac{r_1^2-r_2^2+d^2}{2d}$，$H=O_1+(O_2-O_1)\frac{a}{d}$，$h^{2}=r_{1}^{2}-a^{2}$，交点 $H\pm\operatorname{perp}(O_2-O_1)\frac{\sqrt{h^2}}{d}$。
-- 相切只保留一个交点。因舍入得到很小的负$h^{2}$时取$\max (0,h^{2})$，明显负值须判无交。
-
-## 点到圆切线、两圆公切线
-
-- 点 P 在圆外，设 v=P-O、$d^{2}=|v|^{2}$。切点 $O+\frac{r^2}{d^2}v\pm\frac{r\sqrt{d^2-r^2}}{d^2}\operatorname{perp}(v)$。
-- 点在圆上只有一个切点，圆内无实切线。P=O 须先排除。
-- 两圆切线可枚举第二圆的有向半径$r_{2}$或$-r_{2}$。令$(\Delta r)=r_{1}-r_{2}$、$v=\mathcal{O}_{2}-\mathcal{O}_{1}$，要求$|v|^{2}\geq (\Delta r)^{2}$。
-- 法向量 $\boldsymbol{n}=\frac{v\,\Delta r\pm\operatorname{perp}(v)\sqrt{|v|^2-(\Delta r)^2}}{|v|^2}$，切点为$\mathcal{O}_{1}+n r_{1}$与$\mathcal{O}_{2}+n r_{2}$。有向半径取负给内公切线。
-
-## 圆交面积与角度
-
-- 两圆外离面积为 0，内含面积为较小圆面积，同心单独处理。
-- 一般情况下 $\alpha=\arccos\frac{d^2+r_1^2-r_2^2}{2dr_1}$，$\beta $同理，面积 $r_1^2\alpha+r_2^2\beta-dr_1\sin\alpha$。
-- 弧长$r\theta $，扇形面积 $\frac{r^2\theta}{2}$，$\theta $用弧度。圆弓形有向面积 $\frac{r^2}{2}(\theta-\sin\theta)$。
-
-## 圆与多边形面积交
-
-- 将圆心平移为原点，逐条有向边求“原点-边”三角形与圆的有向交面积再求和。
-- 用线段与圆的交点参数把边分段。子段中点在圆内时贡献 cross(A,B)/2；在圆外时贡献 $\frac{r^2}{2}\operatorname{atan2}(\operatorname{cross}(A,B),\operatorname{dot}(A,B))$。
-- 线段退化、切点、端点在圆上与跨越负 x 轴时都要保持有向角。最终面积取绝对值。
-- 二次方程求交参数只保留 [0,1] 内并去重，将 0、1 加入排序后逐段积分。
-
-## 常见退化检查
-
-- 半径必须非负。r=0 是点，可独立处理。重复点不能直接归一化方向向量。
-- 输入含完全重合圆时，交点不是有限集合，输出结构要区分“无交、有限交、重合”。
-- 圆切线、圆交等公式在浮点下容易出现 -0，输出可将绝对值小于输出精度的数置 0。
-
-# 计算几何 · 三维基础与三维凸包
-
-## 向量与直线、平面
-
-- 三维 $\operatorname{dot}(a,b)=\sum_i a_ib_i$。$a\times b=(a_yb_z-a_zb_y,\ a_zb_x-a_xb_z,\ a_xb_y-a_yb_x)$。
-- 混合积 [a,b,c]=dot(a,cross(b,c))。四面体有向六倍体积为 [B-A,C-A,D-A]，绝对值除以 6。
-- 平面写成 n·X=d，n 非零。三点 A,B,C 给 n=(B-A)×(C-A)，d=n·A；共线时不能定义唯一平面。
-- 点到平面距离 $\frac{|n\cdot P-d|}{|n|}$，投影 $P-\frac{n\cdot P-d}{|n|^2}n$。
-- 直线 P+tV 与平面交参数 $t=\frac{d-n\cdot P}{n\cdot V}$。分母为 0 时需区分平行无交与直线在面内。
-- 两平面交线方向 n1×n2。方向为零则平行或重合，否则选一个坐标固定，解另两个坐标的 2×2 方程。
-
-## 夹角、异面线距离
-
-- 两直线的锐夹角 $\cos\theta=\frac{|u\cdot v|}{|u||v|}$。有向向量夹角不取绝对值。
-- 线与面夹角 $\sin\theta=\frac{|v\cdot n|}{|v||n|}$，两平面的锐夹角看两法向量。
-- 异面直线 P+tu、Q+sv 的距离为 $\frac{|(Q-P)\cdot(u\times v)|}{|u\times v|}$；平行时改用 $\frac{|(Q-P)\times u|}{|u|}$。
-- 线段到线段还要约束两个参数在 [0,1]，无约束最近点落在外部时回到边界端点距离问题。
-- 三面角的面角 a,b,c 对应对二面角 A,B,C，有 $\frac{\sin a}{\sin A}=\frac{\sin b}{\sin B}=\frac{\sin c}{\sin C}$。另有 $\cos a=\cos b\cos c+\sin b\sin c\cos A$。
-
-## 增量三维凸包
-
-```text
-find four non-coplanar points and build an outward-oriented tetrahedron
-for each remaining point P:
-    mark each face ABC visible if dot(cross(B-A,C-A), P-A) > 0
-    delete all visible faces
-    find horizon edges shared by one visible and one invisible face
-    connect each horizon edge to P, orienting new triangles outward
-```
-
-- 初始点先去重，再找不共线的三点、不共面的第四点。仿射维度为 0/1/2 时分别退化成点、线段、平面凸包。
-- 维护有向边邻接，删除可见面内部的边，地平线边才能接新面。所有面的方向必须一致。
-- 保留初始四面体内部点可检查新面朝向，该点始终在最终凸包内。随机打乱能改善一般增量算法的表现。
-- 简单扫描所有面的增量法最坏$\mathcal{O}(n^{2})$，三维凸包面数为$\mathcal{O}(n)$。不应将随机打乱直接当作最坏$\mathcal{O}(n \log  n)$保证。
-- 封闭有向三角面凸包的体积为 $\frac{1}{6}\left|\sum\operatorname{dot}(A,\operatorname{cross}(B,C))\right|$，表面积为 $\frac{1}{2}\sum|\operatorname{cross}(B-A,C-A)|$。
-
 # 计算几何 · 距离与 Pick 定理
 
 ## 距离变换
@@ -159,17 +88,57 @@ for each remaining point P:
 - 凸多边形间最短距离也等于原点到 A+(-B) 的距离，若原点在差集内则为 0。
 - 用边归并时必须有完整极角序（半平面加叉积），单独看叉积不能全局比较相反方向。
 
-# 计算几何 · 扫描线与矩形面积并
+# 计算几何 · Minkowski 和与多边形三角剖分
 
-## 离散化 y、维护实际覆盖长度
+## 01 · Minkowski 和（$\mathcal{O}(n + m)$）
 
-矩形为整数坐标$(x_{1},y_{1},x_{2},y_{2})$，默认$x_{1}\leq x_{2}$、$y_{1}\leq y_{2}$。退化矩形跳过。线段树叶子代表 [Y[i],Y[i+1])，不是一个坐标点。
+[C++ 源码](../templates/06-geometry/minkowski.cpp)
 
-[C++ 源码](../templates/06-geometry/rectangle-union.cpp)
+## 02 · 简单多边形耳切法三角剖分（$\mathcal{O}(n^2)$）
 
-- $\mathcal{O}(n \log  n)$时间、$\mathcal{O}(n)$空间。面积贡献先用旧覆盖长度乘横向位移，再处理本 x 的全部事件。
-- 周长并还需维护覆盖段数与端点覆盖标记。竖向贡献要处理同 x 的增删重合，不能只用组前后总长度差。
-- 二维离线数点按 x 排序，将 y 压缩，用区间计数结构维护。矩形查询拆为四个前缀，边界统一$\leq $或 <。
+[C++ 源码](../templates/06-geometry/triangulation.cpp)
+
+# 计算几何 · 三角剖分与 Voronoi
+
+## 简单多边形与点集剖分
+
+- 无洞简单 n 边形可分成 n-2 个三角形，用 n-3 条互不相交的内部对角线。带 h 个洞时需区分桥接顶点的重复计数。
+- 耳切法删除一个凸耳，三角形内部不得含其他顶点。初始化全部耳后，每次仅更新两个相邻顶点，可$\mathcal{O}(n^{2})$；每轮重判全部顶点可退化为$\mathcal{O}(n^{3})$。
+- 对凹多边形必须先判断对角线位于内部，退化共线点与边界点要统一处理。
+
+## Delaunay 三角剖分
+
+- 三角形的外接圆内部不含其他输入点，称满足空圆条件。无四点共圆时三角剖分唯一；共圆时可有多解。
+- DT 最大化最小角，且最小生成树边与欧氏最近点对边包含在其中（适当处理退化）。
+- 局部四边形凸时，可翻转对角线恢复空圆条件。非凸四边形不能直接翻边。
+
+[C++ 源码](../templates/06-geometry/incircle.cpp)
+
+- 当 ABC 逆时针，incircle>0 表示 D 在外接圆内。ABC 顺时针时符号反转，三点共线时无唯一外接圆。
+
+## 两条构造路线
+
+```text
+Bowyer-Watson:
+    start with a super-triangle that strictly contains all points
+    insert a point and locate triangles whose circumcircles contain it
+    remove those triangles; extract the cavity boundary
+    connect the boundary to the new point
+    finally remove every triangle incident to a super-triangle vertex
+Divide and conquer:
+    split by x, triangulate both halves
+    locate the lower common tangent
+    merge upward while deleting edges that violate the empty-circle test
+```
+
+- 随机增量配合点定位、冲突维护可达到期望$\mathcal{O}(n \log  n)$。每次暴力遍历全部三角形找洞会退化到$\mathcal{O}(n^{2})$。
+- 重复点先去重，全共线单独输出线结构。共圆用一致的符号扰动或编号规则破平局，防止反复翻边。
+
+## Voronoi 图
+
+- 每个点的区域是离它不比其他站点更远的位置，边在两站点的垂直平分线上。普通欧氏点 Voronoi 单元为凸集。
+- 与 DT 对偶：Delaunay 三角形外心是 Voronoi 顶点，相邻三角形外心相连得 Voronoi 边，凸包外侧对应无界射线。
+- 有界窗口内可按各对站点的“更近一侧”半平面裁剪。全部单元共$\mathcal{O}(n^{2})$个约束，逐次裁剪的总时间还取决于中间顶点数。
 
 # 计算几何 · 旋转卡壳
 
@@ -237,6 +206,26 @@ intersect each pair of adjacent deque lines, including last with first
 - 核为空则不是星形多边形；非空核可能退化。多边形自身的包围盒是合法外框，可用于有界裁剪。
 - 严格半平面与闭半平面在切边、点接触时答案不同，按题目要求统一不等号。
 
+# 计算几何 · O(n log n) 半平面交
+
+- **适用问题**：多边形核、大量半平面公共可行域、凸多边形交集、线性约束二维可行域。
+- **复杂度**：极角排序 + 双端队列 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：每个半平面构造 `HLine(a, b)`（保留 `a -> b` 左侧），传入 `half_plane_intersection(lines)` 返回逆时针凸多边形顶点（无界时可先加一个超大包围盒）。
+
+[C++ 源码](../templates/06-geometry/half-plane-inter.cpp)
+
+# 计算几何 · 扫描线与矩形面积并
+
+## 离散化 y、维护实际覆盖长度
+
+矩形为整数坐标$(x_{1},y_{1},x_{2},y_{2})$，默认$x_{1}\leq x_{2}$、$y_{1}\leq y_{2}$。退化矩形跳过。线段树叶子代表 [Y[i],Y[i+1])，不是一个坐标点。
+
+[C++ 源码](../templates/06-geometry/rectangle-union.cpp)
+
+- $\mathcal{O}(n \log  n)$时间、$\mathcal{O}(n)$空间。面积贡献先用旧覆盖长度乘横向位移，再处理本 x 的全部事件。
+- 周长并还需维护覆盖段数与端点覆盖标记。竖向贡献要处理同 x 的增删重合，不能只用组前后总长度差。
+- 二维离线数点按 x 排序，将 y 压缩，用区间计数结构维护。矩形查询拆为四个前缀，边界统一$\leq $或 <。
+
 # 计算几何 · 平面最近点对
 
 - **适用问题**：给定平面 $n$ 个点，求任意两点间最小欧氏距离。
@@ -257,6 +246,49 @@ intersect each pair of adjacent deque lines, including last with first
 - 随机网格算法随机打乱，以当前距离为网格尺度；最佳距离改变时重建网格，期望线性但对哈希和退化输入更敏感。
 - 最小周长三角形也可用分治带状筛选，但阈值与常数邻域需重新证明，不能把点对代码直接换成三重循环。
 
+# 计算几何 · 圆与切线
+
+## 直线与圆、两圆交点
+
+- 直线投影 H=proj(O,AB)，d=|O-H|。d>r 无交，d=r 相切，d<r 时交点为 $H\pm\frac{B-A}{|B-A|}\sqrt{r^2-d^2}$。
+- 两圆中心$\mathcal{O}_{1}$、$\mathcal{O}_{2}$，$d=|\mathcal{O}_{2}-\mathcal{O}_{1}|$。同心时先判是否重合；非同心时，$d>r_{1}+r_{2}$外离，$d<|r_{1}-r_{2}|$内含。
+- $a=\frac{r_1^2-r_2^2+d^2}{2d}$，$H=O_1+(O_2-O_1)\frac{a}{d}$，$h^{2}=r_{1}^{2}-a^{2}$，交点 $H\pm\operatorname{perp}(O_2-O_1)\frac{\sqrt{h^2}}{d}$。
+- 相切只保留一个交点。因舍入得到很小的负$h^{2}$时取$\max (0,h^{2})$，明显负值须判无交。
+
+## 点到圆切线、两圆公切线
+
+- 点 P 在圆外，设 v=P-O、$d^{2}=|v|^{2}$。切点 $O+\frac{r^2}{d^2}v\pm\frac{r\sqrt{d^2-r^2}}{d^2}\operatorname{perp}(v)$。
+- 点在圆上只有一个切点，圆内无实切线。P=O 须先排除。
+- 两圆切线可枚举第二圆的有向半径$r_{2}$或$-r_{2}$。令$(\Delta r)=r_{1}-r_{2}$、$v=\mathcal{O}_{2}-\mathcal{O}_{1}$，要求$|v|^{2}\geq (\Delta r)^{2}$。
+- 法向量 $\boldsymbol{n}=\frac{v\,\Delta r\pm\operatorname{perp}(v)\sqrt{|v|^2-(\Delta r)^2}}{|v|^2}$，切点为$\mathcal{O}_{1}+n r_{1}$与$\mathcal{O}_{2}+n r_{2}$。有向半径取负给内公切线。
+
+## 圆交面积与角度
+
+- 两圆外离面积为 0，内含面积为较小圆面积，同心单独处理。
+- 一般情况下 $\alpha=\arccos\frac{d^2+r_1^2-r_2^2}{2dr_1}$，$\beta $同理，面积 $r_1^2\alpha+r_2^2\beta-dr_1\sin\alpha$。
+- 弧长$r\theta $，扇形面积 $\frac{r^2\theta}{2}$，$\theta $用弧度。圆弓形有向面积 $\frac{r^2}{2}(\theta-\sin\theta)$。
+
+## 圆与多边形面积交
+
+- 将圆心平移为原点，逐条有向边求“原点-边”三角形与圆的有向交面积再求和。
+- 用线段与圆的交点参数把边分段。子段中点在圆内时贡献 cross(A,B)/2；在圆外时贡献 $\frac{r^2}{2}\operatorname{atan2}(\operatorname{cross}(A,B),\operatorname{dot}(A,B))$。
+- 线段退化、切点、端点在圆上与跨越负 x 轴时都要保持有向角。最终面积取绝对值。
+- 二次方程求交参数只保留 [0,1] 内并去重，将 0、1 加入排序后逐段积分。
+
+## 常见退化检查
+
+- 半径必须非负。r=0 是点，可独立处理。重复点不能直接归一化方向向量。
+- 输入含完全重合圆时，交点不是有限集合，输出结构要区分“无交、有限交、重合”。
+- 圆切线、圆交等公式在浮点下容易出现 -0，输出可将绝对值小于输出精度的数置 0。
+
+# 计算几何 · 圆的交点与切线
+
+- **适用问题**：直线与圆交点、两圆交点、点到圆切点（解析几何模拟、视线遮挡、最小圆切线等）。
+- **复杂度**：单次调用 $\mathcal{O}(1)$，全部已用 `sgn` 处理相切与相离边界。
+- **用法**：复用 `Point` 与 `Circle`，直接调用 `circle_line_inter` / `circle_circle_inter` / `point_circle_tangents`，返回 0、1 或 2 个交点/切点。
+
+[C++ 源码](../templates/06-geometry/circle-ops.cpp)
+
 # 计算几何 · 随机增量与最小圆覆盖
 
 - **适用问题**：求覆盖平面给定 $n$ 个点的最小半径圆（圆心与半径）。
@@ -276,48 +308,6 @@ intersect each pair of adjacent deque lines, including last with first
 - 最优圆由最多 3 个边界点确定，随机前缀中的新点成为边界的概率小，内层重建的高成本被低触发概率摊薄。
 - 先判是否违反现有解，违反才固定该点为新的边界约束；两层、三层分别对应固定两个、三个边界点。
 - Delaunay、增量凸包也使用随机顺序与冲突结构。每个问题都需单独证明局部更新正确和期望工作量。
-
-# 计算几何 · 三角剖分与 Voronoi
-
-## 简单多边形与点集剖分
-
-- 无洞简单 n 边形可分成 n-2 个三角形，用 n-3 条互不相交的内部对角线。带 h 个洞时需区分桥接顶点的重复计数。
-- 耳切法删除一个凸耳，三角形内部不得含其他顶点。初始化全部耳后，每次仅更新两个相邻顶点，可$\mathcal{O}(n^{2})$；每轮重判全部顶点可退化为$\mathcal{O}(n^{3})$。
-- 对凹多边形必须先判断对角线位于内部，退化共线点与边界点要统一处理。
-
-## Delaunay 三角剖分
-
-- 三角形的外接圆内部不含其他输入点，称满足空圆条件。无四点共圆时三角剖分唯一；共圆时可有多解。
-- DT 最大化最小角，且最小生成树边与欧氏最近点对边包含在其中（适当处理退化）。
-- 局部四边形凸时，可翻转对角线恢复空圆条件。非凸四边形不能直接翻边。
-
-[C++ 源码](../templates/06-geometry/incircle.cpp)
-
-- 当 ABC 逆时针，incircle>0 表示 D 在外接圆内。ABC 顺时针时符号反转，三点共线时无唯一外接圆。
-
-## 两条构造路线
-
-```text
-Bowyer-Watson:
-    start with a super-triangle that strictly contains all points
-    insert a point and locate triangles whose circumcircles contain it
-    remove those triangles; extract the cavity boundary
-    connect the boundary to the new point
-    finally remove every triangle incident to a super-triangle vertex
-Divide and conquer:
-    split by x, triangulate both halves
-    locate the lower common tangent
-    merge upward while deleting edges that violate the empty-circle test
-```
-
-- 随机增量配合点定位、冲突维护可达到期望$\mathcal{O}(n \log  n)$。每次暴力遍历全部三角形找洞会退化到$\mathcal{O}(n^{2})$。
-- 重复点先去重，全共线单独输出线结构。共圆用一致的符号扰动或编号规则破平局，防止反复翻边。
-
-## Voronoi 图
-
-- 每个点的区域是离它不比其他站点更远的位置，边在两站点的垂直平分线上。普通欧氏点 Voronoi 单元为凸集。
-- 与 DT 对偶：Delaunay 三角形外心是 Voronoi 顶点，相邻三角形外心相连得 Voronoi 边，凸包外侧对应无界射线。
-- 有界窗口内可按各对站点的“更近一侧”半平面裁剪。全部单元共$\mathcal{O}(n^{2})$个约束，逐次裁剪的总时间还取决于中间顶点数。
 
 # 计算几何 · 反演变换
 
@@ -352,6 +342,48 @@ Divide and conquer:
 - 排序比较器是否严格，平方根/反三角函数是否做合法域修正，重复点是否引入零分母。
 - 整数差、叉积、点积、面积累加是否在所选类型内，long double 是否符合评测精度。
 
+# 计算几何 · 三维基础与三维凸包
+
+## 向量与直线、平面
+
+- 三维 $\operatorname{dot}(a,b)=\sum_i a_ib_i$。$a\times b=(a_yb_z-a_zb_y,\ a_zb_x-a_xb_z,\ a_xb_y-a_yb_x)$。
+- 混合积 [a,b,c]=dot(a,cross(b,c))。四面体有向六倍体积为 [B-A,C-A,D-A]，绝对值除以 6。
+- 平面写成 n·X=d，n 非零。三点 A,B,C 给 n=(B-A)×(C-A)，d=n·A；共线时不能定义唯一平面。
+- 点到平面距离 $\frac{|n\cdot P-d|}{|n|}$，投影 $P-\frac{n\cdot P-d}{|n|^2}n$。
+- 直线 P+tV 与平面交参数 $t=\frac{d-n\cdot P}{n\cdot V}$。分母为 0 时需区分平行无交与直线在面内。
+- 两平面交线方向 n1×n2。方向为零则平行或重合，否则选一个坐标固定，解另两个坐标的 2×2 方程。
+
+## 夹角、异面线距离
+
+- 两直线的锐夹角 $\cos\theta=\frac{|u\cdot v|}{|u||v|}$。有向向量夹角不取绝对值。
+- 线与面夹角 $\sin\theta=\frac{|v\cdot n|}{|v||n|}$，两平面的锐夹角看两法向量。
+- 异面直线 P+tu、Q+sv 的距离为 $\frac{|(Q-P)\cdot(u\times v)|}{|u\times v|}$；平行时改用 $\frac{|(Q-P)\times u|}{|u|}$。
+- 线段到线段还要约束两个参数在 [0,1]，无约束最近点落在外部时回到边界端点距离问题。
+- 三面角的面角 a,b,c 对应对二面角 A,B,C，有 $\frac{\sin a}{\sin A}=\frac{\sin b}{\sin B}=\frac{\sin c}{\sin C}$。另有 $\cos a=\cos b\cos c+\sin b\sin c\cos A$。
+
+## 增量三维凸包
+
+```text
+find four non-coplanar points and build an outward-oriented tetrahedron
+for each remaining point P:
+    mark each face ABC visible if dot(cross(B-A,C-A), P-A) > 0
+    delete all visible faces
+    find horizon edges shared by one visible and one invisible face
+    connect each horizon edge to P, orienting new triangles outward
+```
+
+- 初始点先去重，再找不共线的三点、不共面的第四点。仿射维度为 0/1/2 时分别退化成点、线段、平面凸包。
+- 维护有向边邻接，删除可见面内部的边，地平线边才能接新面。所有面的方向必须一致。
+- 保留初始四面体内部点可检查新面朝向，该点始终在最终凸包内。随机打乱能改善一般增量算法的表现。
+- 简单扫描所有面的增量法最坏$\mathcal{O}(n^{2})$，三维凸包面数为$\mathcal{O}(n)$。不应将随机打乱直接当作最坏$\mathcal{O}(n \log  n)$保证。
+- 封闭有向三角面凸包的体积为 $\frac{1}{6}\left|\sum\operatorname{dot}(A,\operatorname{cross}(B,C))\right|$，表面积为 $\frac{1}{2}\sum|\operatorname{cross}(B-A,C-A)|$。
+
+# 计算几何 · 三维基础与增量三维凸包源码
+
+- **适用问题**：三维点积/叉积/混合积、点到平面距离、增量三维凸包（$\mathcal{O}(n^2)$）及其表面积与体积计算。
+
+[C++ 源码](../templates/06-geometry/geometry-3d.cpp)
+
 # 计算几何 · 手写有理数
 
 分数始终约为最简形式，分母为正，零统一为 0/1。分子和分母存 ll，中间运算用 i128，约分用 GNU 的 std::__gcd，传入同类型非负整数（类型别名见数论章）。
@@ -362,35 +394,3 @@ Divide and conquer:
 - 直线 $y=x$ 与 $x+2y=1$ 的交点为 x=y=Rat(1,3)。一般直线交点可用克拉默法则，行列式为 0 时先判平行或重合。
 - 构造时传 ll 范围内的分子和非零分母，除数须非零。每一步约分后的分子和正分母都须能用 ll 表示。
 - 输入十进制坐标时，从字符构造分子和 10 的幂作为分母，避免先转浮点。输出读 p 和 q。
-
-# 计算几何 · O(n log n) 半平面交
-
-- **适用问题**：多边形核、大量半平面公共可行域、凸多边形交集、线性约束二维可行域。
-- **复杂度**：极角排序 + 双端队列 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：每个半平面构造 `HLine(a, b)`（保留 `a -> b` 左侧），传入 `half_plane_intersection(lines)` 返回逆时针凸多边形顶点（无界时可先加一个超大包围盒）。
-
-[C++ 源码](../templates/06-geometry/half-plane-inter.cpp)
-
-# 计算几何 · 圆的交点与切线
-
-- **适用问题**：直线与圆交点、两圆交点、点到圆切点（解析几何模拟、视线遮挡、最小圆切线等）。
-- **复杂度**：单次调用 $\mathcal{O}(1)$，全部已用 `sgn` 处理相切与相离边界。
-- **用法**：复用 `Point` 与 `Circle`，直接调用 `circle_line_inter` / `circle_circle_inter` / `point_circle_tangents`，返回 0、1 或 2 个交点/切点。
-
-[C++ 源码](../templates/06-geometry/circle-ops.cpp)
-
-# 计算几何 · Minkowski 和与多边形三角剖分
-
-## 01 · Minkowski 和（$\mathcal{O}(n + m)$）
-
-[C++ 源码](../templates/06-geometry/minkowski.cpp)
-
-## 02 · 简单多边形耳切法三角剖分（$\mathcal{O}(n^2)$）
-
-[C++ 源码](../templates/06-geometry/triangulation.cpp)
-
-# 计算几何 · 三维基础与增量三维凸包源码
-
-- **适用问题**：三维点积/叉积/混合积、点到平面距离、增量三维凸包（$\mathcal{O}(n^2)$）及其表面积与体积计算。
-
-[C++ 源码](../templates/06-geometry/geometry-3d.cpp)

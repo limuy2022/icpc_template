@@ -9,6 +9,7 @@ int build_cartesian_tree(const vector<int>& a, vector<int>& ls, vector<int>& rs)
     vector<int> st;
     for (int i = 1; i <= n; ++i) {
         int last = 0;
+        // 栈保存右链，最后弹出的子树变成新点的左子树。
         while (!st.empty() && a[st.back()] > a[i]) {
             last = st.back();
             st.pop_back();

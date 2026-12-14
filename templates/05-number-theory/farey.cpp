@@ -6,6 +6,7 @@ using namespace std;
 vector<pair<ll, ll>> farey(ll N) { // N >= 1; output can be O(N^2)
     vector<pair<ll, ll>> out{{0, 1}};
     ll a = 0, b = 1, c = 1, d = N;
+    // 相邻项交叉乘积之差为 1，在分母上界内尽量增大下一项分母。
     while (true) {
         out.push_back({c, d});
         if (c == 1 && d == 1) break;

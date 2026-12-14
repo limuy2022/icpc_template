@@ -11,12 +11,14 @@ void build_sa(string_view s) {
     for (int i = n - 1; i >= 0; --i) sa[--cnt[rk[i]]] = i;
     for (int w = 1, p = 0; w < n && p < n; w <<= 1, m = p) {
         p = 0;
+        // 按第二关键字排起点：后半为空的在前，其余由旧 sa 左移 w 得到。
         for (int i = n - w; i < n; ++i) id[p++] = i;
         for (int i = 0; i < n; ++i)
             if (sa[i] >= w) id[p++] = sa[i] - w;
         fill_n(cnt, m, 0);
         for (int i = 0; i < n; ++i) ++cnt[rk[id[i]]];
         for (int i = 1; i < m; ++i) cnt[i] += cnt[i - 1];
+        // 倒序填桶保证第一关键字相同时保留第二关键字顺序。
         for (int i = n - 1; i >= 0; --i) sa[--cnt[rk[id[i]]]] = id[i];
         copy_n(rk, n, oldrk);
         auto same = [&](int a, int b) {
@@ -30,6 +32,7 @@ void build_sa(string_view s) {
     }
     for (int i = 0; i < n; ++i) rk[sa[i]] = i;
     height[0] = 0;
+    // Kasai：两后缀同时去掉首字符，公共前缀最多少一位。
     for (int i = 0, k = 0; i < n; ++i) {
         if (!rk[i]) continue;
         int j = sa[rk[i] - 1];

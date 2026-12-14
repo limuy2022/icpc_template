@@ -29,6 +29,7 @@ void build() {
     used = 0;
     for (int c = 0; c < 26; ++c)
         if (ac[0].go[c]) order[used++] = ac[0].go[c];
+    // 按深度递增处理，计算子节点 fail 时，父亲的 fail 已补全转移。
     for (int i = 0; i < used; ++i) {
         int u = order[i], f = ac[u].fail;
         for (int c = 0; c < 26; ++c) {
@@ -49,6 +50,7 @@ void calc(string_view text) {
         u = ac[u].go[ch - 'a'];
         ++occ[u];
     }
+    // 逆 BFS 让长串先向后缀贡献，重叠匹配也会计入。
     for (int i = used - 1; i >= 0; --i) {
         int v = order[i];
         occ[ac[v].fail] += occ[v];

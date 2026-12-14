@@ -23,6 +23,7 @@ pair<vector<int>, vector<int>> poly_div_mod(vector<int> a, vector<int> b) {
     while (a.size() > 1 && a.back() == 0) a.pop_back();
     int n = (int)a.size(), m = (int)b.size();
     if (n < m) return {{0}, a};
+    // 翻转后余数落到高次项，截取前 n-m+1 项即可求出逆序商。
     vector<int> ar(a.rbegin(), a.rend()), br(b.rbegin(), b.rend());
     int k = n - m + 1;
     auto q = convolution_ntt({ar.begin(), ar.begin() + k}, poly_inv(br, k));

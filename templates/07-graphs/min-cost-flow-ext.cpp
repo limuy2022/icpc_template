@@ -45,6 +45,7 @@ pair<ll, i128> solve(int s, int t) {
     if (!ok) return {-1, 0};
     ll base_f = MCF::line[ts ^ 1].val;
     MCF::line[ts].val = MCF::line[ts ^ 1].val = 0;
+    // 后续增广只用原图的残量边，辅助边的正反方向都要禁用。
     for (int i = MCF::head[SS]; i; i = MCF::line[i].next)
         MCF::line[i].val = MCF::line[i ^ 1].val = 0;
     for (int i = MCF::head[TT]; i; i = MCF::line[i].next)

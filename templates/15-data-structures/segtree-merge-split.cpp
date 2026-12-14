@@ -24,6 +24,7 @@ void add(int& u, int l, int r, int pos, long long v) {
         add(rs[u], mid + 1, r, pos, v);
 }
 int merge(int x, int y, int l, int r) { // 将 y 合并进 x，返回新根
+    // 合并直接复用原节点，合并后不要再把两棵旧树当作独立版本。
     if (!x || !y) return x | y;
     if (l == r) return sum[x] += sum[y], x;
     int mid = (l + r) >> 1;

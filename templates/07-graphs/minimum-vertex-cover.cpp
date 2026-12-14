@@ -15,6 +15,7 @@ pair<vector<int>, vector<int>> minimum_vertex_cover(const Graph& g, int R) {
             a[u] = true;
             q.push(u);
         }
+    // 从未匹配左点出发，左到右走非匹配边，右到左走匹配边。
     while (!q.empty()) {
         int u = q.front();
         q.pop();
@@ -30,6 +31,7 @@ pair<vector<int>, vector<int>> minimum_vertex_cover(const Graph& g, int R) {
         }
     }
     vector<int> left, right;
+    // 取未到达的左点和已到达的右点，恰好覆盖所有边。
     for (int u = 1; u <= g.n; ++u)
         if (!a[u]) left.push_back(u);
     for (int v = 1; v <= R; ++v)

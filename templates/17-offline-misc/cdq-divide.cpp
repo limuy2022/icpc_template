@@ -11,6 +11,7 @@ vector<int> cdq_3d(const vector<array<int, 3>>& pts, int max_c) {
     sort(ord.begin(), ord.end(), [&](int i, int j) { return pts[i] < pts[j]; });
     vector<CDQItem> items;
     vector<int> map_id(n);
+    // 相同三元组合成一个带权点，避免分治把重复点拆到两侧。
     for (int idx : ord) {
         if (!items.empty() && items.back().a == pts[idx][0] &&
             items.back().b == pts[idx][1] && items.back().c == pts[idx][2]) {
@@ -37,6 +38,7 @@ vector<int> cdq_3d(const vector<array<int, 3>>& pts, int max_c) {
         vector<CDQItem> tmp;
         tmp.reserve(r - l);
         int i = l, j = mid;
+        // 第一维已排序，归并时按第二维加入左点，用树状数组查第三维前缀。
         while (i < mid && j < r) {
             if (items[i].b <= items[j].b) {
                 add(items[i].c, items[i].w);
@@ -50,6 +52,7 @@ vector<int> cdq_3d(const vector<array<int, 3>>& pts, int max_c) {
             items[j].ans += sum(items[j].c);
             tmp.push_back(items[j++]);
         }
+        // 只撤销本轮加入的贡献，避免影响其他递归区间。
         for (int k = l; k < i; ++k) add(items[k].c, -items[k].w);
         while (i < mid) tmp.push_back(items[i++]);
         copy(tmp.begin(), tmp.end(), items.begin() + l);

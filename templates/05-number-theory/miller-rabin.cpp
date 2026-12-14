@@ -14,10 +14,12 @@ bool is_prime(u64 n) {
     if (n < 2 || n % 2 == 0) return n == 2;
     int s = __builtin_ctzll(n - 1);
     u64 d = (n - 1) >> s;
+    // n-1 拆成奇数乘 2 的幂，从奇数次幂开始反复平方。
     for (u64 a : bases) {
         if (a % n == 0) continue;
         u64 x = qpow(a, d, n);
         if (x == 1 || x == n - 1) continue;
+        // 初值不是 ±1 时，接下来 s-1 次平方中必须出现 -1。
         for (int r = 1; r < s && x != n - 1; ++r) x = (u128)x * x % n;
         if (x != n - 1) return false;
     }

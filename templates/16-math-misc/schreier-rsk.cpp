@@ -19,6 +19,7 @@ long long schreier_sims_order(int n, const vector<vector<int>>& gens) {
     iota(id.begin(), id.end(), 0);
     for (int i = 0; i < n; ++i) trans[i][i] = id, orb[i] = {i};
     function<bool(int, vector<int>)> sift = [&](int i, vector<int> g) -> bool {
+        // 逐层消去当前点的像，使剩余置换固定此前的所有点。
         for (; i < n; ++i) {
             int x = g[i];
             if (trans[i][x].empty()) return false;

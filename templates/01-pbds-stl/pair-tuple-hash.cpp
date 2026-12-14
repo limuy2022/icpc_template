@@ -12,6 +12,7 @@ struct TupleHash {
     template <class Key> size_t operator()(const Key& key) const {
         static const uint64_t seed = random_device{}();
         uint64_t h = seed;
+        // 按字段顺序混合，避免直接异或使 (a,b) 与 (b,a) 必然碰撞。
         apply(
             [&](const auto&... x) {
                 ((h = mix(h + hash<decay_t<decltype(x)>>{}(x))), ...);

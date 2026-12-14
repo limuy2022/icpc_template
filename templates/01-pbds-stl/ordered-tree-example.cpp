@@ -11,6 +11,7 @@ int main() { // PDF: body
     s.split(25, hi); // s: {10}, hi: {30, 40}
     s.join(hi); // disjoint key ranges required
     // multiset via (val, unique_id)
+    // 用唯一编号区分相等元素，比较器仍须严格小于。
     OrderedSet<pair<int, int>> ms;
     int id = 0;
     for (int x : {10, 20, 20, 30}) ms.insert({x, id++});

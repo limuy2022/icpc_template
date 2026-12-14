@@ -8,6 +8,7 @@ struct C {
 };
 void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
     int n = (int)a.size();
+    // 蝶形运算前做位逆序置换，让最底层要合并的两项相邻。
     for (int i = 1, j = 0; i < n; ++i) {
         int bit = n >> 1;
         for (; j & bit; bit >>= 1) j ^= bit;
@@ -18,6 +19,7 @@ void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
         int half = len >> 1;
         double ang = inv * 2.0 * PI / len;
         vector<C> w(half);
+        // 同一层共用旋转因子，按角度直接计算以免连乘积累误差。
         for (int j = 0; j < half; ++j) w[j] = {cos(ang * j), sin(ang * j)};
         for (int i = 0; i < n; i += len)
             for (int j = 0; j < half; ++j) {

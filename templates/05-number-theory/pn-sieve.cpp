@@ -33,6 +33,7 @@ long long pn_sieve(long long n, long long mod, function<long long(long long, int
                 for (int k = 1; k <= e; ++k)
                     he = (he - g[k] * h[e - k] % mod + mod) % mod;
                 h.push_back(he);
+                // 一次幂系数已抵消，只递归枚举指数至少为 2 的质因子。
                 if (e >= 2 && he) dfs(i + 1, d * pe, hd * he % mod);
                 if (pe > n / d / p) break;
                 pe *= p;

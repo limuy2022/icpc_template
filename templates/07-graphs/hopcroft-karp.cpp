@@ -11,6 +11,7 @@ bool bfs(const Graph& g) {
     int L = g.n;
     queue<int> q;
     shortest = HK_INF;
+    // 从所有未匹配左点同时出发，只为本轮最短增广路分层。
     for (int u = 1; u <= L; ++u) {
         dist[u] = left_match[u] == -1 ? 0 : HK_INF;
         if (dist[u] == 0) q.push(u);
@@ -33,6 +34,7 @@ bool bfs(const Graph& g) {
     return shortest != HK_INF;
 }
 bool dfs(const Graph& g, int u) {
+    // 当前弧在本轮共用，沿层次递增的交替路寻找空闲右点。
     for (int& id = cur[u]; id; id = g.line[id].next) {
         int v = g.line[id].v, mate = right_match[v];
         bool good = mate == -1 ? dist[u] + 1 == shortest

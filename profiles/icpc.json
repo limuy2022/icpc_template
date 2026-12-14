@@ -3,6 +3,12 @@
   "output": "output/pdf/ICPC-Template.pdf",
   "chapters": "*",
   "exclude": {
-    "19-heuristic-opt.md": "*"
+    "19-heuristic-opt.md": [
+      "工程优化 · 卡时器与时间驱动模拟退火",
+      "工程优化 · 束搜索（Beam Search）",
+      "工程优化 · 大邻域搜索（LNS）与路径算子",
+      "工程优化 · 时间戳集合与二维网格分桶",
+      "工程优化 · 本地批量跑分与调参脚本"
+    ]
   }
 }

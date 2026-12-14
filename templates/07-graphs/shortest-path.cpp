@@ -10,6 +10,7 @@ vector<long long> dijkstra(int n, int s,
     while (!pq.empty()) {
         auto [du, u] = pq.top();
         pq.pop();
+        // 堆中可能保留同一点的旧距离，过期条目不能再次扩展。
         if (du != d[u]) continue;
         for (auto [v, w] : g[u])
             if (du + w < d[v]) d[v] = du + w, pq.push({d[v], v});
@@ -44,6 +45,7 @@ vector<vector<long long>> johnson(int n,
     vector<long long> h;
     if (!spfa(n, all, g, h)) return {};
     vector<vector<pair<int, long long>>> ng(n + 1);
+    // 势函数满足最短路三角不等式，重标后边权非负，最后还原距离。
     for (int u = 1; u <= n; ++u)
         for (auto [v, w] : g[u]) ng[u].push_back({v, w + h[u] - h[v]});
     vector<vector<long long>> dist(n + 1);

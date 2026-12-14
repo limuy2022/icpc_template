@@ -1,27 +1,11 @@
 #include <bits/stdc++.h>
 using namespace std;
-// 1. fread 极速读入整数（不与 cin/scanf 混用）
-struct FastIn {
-    static constexpr int BUF = 1 << 20;
-    char buf[BUF], *p = buf, *q = buf;
-    char gc() {
-        if (p == q && (p = buf, q = buf + fread(buf, 1, BUF, stdin)) == p) return EOF;
-        return *p++;
-    }
-    template <class T> bool read(T& x) {
-        char c = gc();
-        while (c != EOF && c != '-' && (c < '0' || c > '9')) c = gc();
-        if (c == EOF) return false;
-        T s = (c == '-') ? (c = gc(), -1) : 1;
-        for (x = 0; c >= '0' && c <= '9'; c = gc()) x = x * 10 + (c - '0');
-        return x *= s, true;
-    }
-};
-// 2. 时间戳集合 FastSet（只增不删，O(1) 清空）与随机采样集合 IndexedSet（O(1) 增删/抽样）
+// 1. 时间戳集合 FastSet（只增不删，O(1) 清空）与随机采样集合 IndexedSet（O(1) 增删/抽样）
 struct FastSet {
     vector<int> vis;
     int stamp = 0;
     FastSet(int n = 0) : vis(n + 1) {}
+    // vis 和 stamp 初始都为 0，首次插入前也要先 clear()。
     void clear() { ++stamp; }
     bool has(int x) const { return vis[x] == stamp; }
     bool insert(int x) { return vis[x] == stamp ? false : (vis[x] = stamp, true); }
@@ -46,7 +30,7 @@ struct IndexedSet {
         elems.clear();
     }
 };
-// 3. 二维均匀网格分桶：按格宽 cell 分桶，O(1) 插入与查半径 R 内近邻点
+// 2. 二维均匀网格分桶：按格宽 cell 分桶，O(1) 插入与查半径 R 内近邻点
 struct Grid2D {
     double cell;
     int W, H;
@@ -57,6 +41,7 @@ struct Grid2D {
     void add(int id, double x, double y) { buc[gy(y) * W + gx(x)].push_back(id); }
     template <class F> void near(double x, double y, double R, F&& f) const {
         int r = (int)ceil(R / cell), cx = gx(x), cy = gy(y);
+        // 扫描方格只做粗筛，回调中还要按实际距离过滤。
         for (int dy = max(0, cy - r); dy <= min(H - 1, cy + r); ++dy)
             for (int dx = max(0, cx - r); dx <= min(W - 1, cx + r); ++dx)
                 for (int id : buc[dy * W + dx]) f(id);

@@ -10,6 +10,7 @@ struct SplitMix {
         return x ^ (x >> 31);
     }
     size_t operator()(uint64_t x) const {
+        // 整个进程共用一个盐，否则同一键再次查询会落到别的桶。
         static const uint64_t FIXED = random_device{}();
         return splitmix64(x + FIXED);
     }

@@ -15,6 +15,7 @@ vector<int> stable_match(int n, const vector<vector<int>>& pref_m,
         int u = q.front();
         q.pop();
         int v = pref_m[u][nxt[u]++];
+        // 接收方始终保留当前最优选择，被拒的一方继续尝试下一志愿。
         if (!match_w[v]) {
             match_w[v] = u, match_m[u] = v;
         } else if (rk_w[v][u] < rk_w[v][match_w[v]]) {

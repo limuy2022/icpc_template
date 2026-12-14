@@ -13,6 +13,7 @@ pair<i128, i128> pell(ll D) {
     i128 LIM = (i128)(((u128)1 << 127) - 1);
     bool pos = false;
     while (true) {
+        // 先用除法检查下一项是否越界，再做乘加。
         if (p1 > (LIM - p0) / a || q1 > (LIM - q0) / a) return {-1, -1};
         i128 p = a * p1 + p0, q = a * q1 + q0;
         P = a * Q - P;

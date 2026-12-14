@@ -18,6 +18,7 @@ pair<i128, i128> dujiao_sum(ll n) {
     auto it = memo.find(n);
     if (it != memo.end()) return it->second;
     i128 a = (i128)n * ((i128)n + 1) / 2, b = 1;
+    // 单独移出除数 1 的未知前缀和，其余按相同整商合并。
     for (ll l = 2, r; l <= n; l = r + 1) {
         ll q = n / l;
         r = n / q;

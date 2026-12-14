@@ -24,6 +24,7 @@ void rot(int x) {
 void splay(int x, int goal = 0) {
     while (fa[x] != goal) {
         int y = fa[x], z = fa[y];
+        // 同向先旋父节点，异向先旋自己，再把 x 向上旋一次。
         if (z != goal) rot(dir(x) == dir(y) ? y : x);
         rot(x);
     }

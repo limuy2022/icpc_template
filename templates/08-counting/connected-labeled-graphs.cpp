@@ -14,6 +14,7 @@ vector<ll> connected_labeled_graphs(int N, ll mod) {
     for (int n = 0; n <= N; ++n) all[n] = pow_mod(2, (u64)n * (n ? n - 1 : 0) / 2, mod);
     for (int n = 1; n <= N; ++n) {
         conn[n] = all[n];
+        // 按 1 号点所在连通块的大小分类扣除，剩余顶点可任意连边。
         for (int k = 1; k < n; ++k) {
             ll term = mul_mod(choose[n - 1][k - 1], conn[k], mod);
             term = mul_mod(term, all[n - k], mod);

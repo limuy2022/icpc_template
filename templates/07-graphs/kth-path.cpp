@@ -15,6 +15,7 @@ long long kth_shortest_path(int n, int s, int t, int k,
     priority_queue<P, vector<P>, greater<P>> pq;
     vector<int> cnt(n + 1);
     pq.push({h[s], s});
+    // 以已走距离加反图最短距离排序，同一顶点允许多次出队。
     while (!pq.empty()) {
         auto [f, u] = pq.top();
         pq.pop();
@@ -42,6 +43,7 @@ long long mod_shortest_path_count(const vector<int>& a, long long L) {
         }
     }
     long long ans = 0;
+    // 每个余数只求最小可达值，之后可反复加模数。
     for (int r = 0; r < m; ++r)
         if (d[r] <= L) ans += (L - d[r]) / m + 1;
     return ans;

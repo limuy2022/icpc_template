@@ -20,6 +20,7 @@ long long lgv_paths(int n, const vector<vector<int>>& dag, const vector<int>& A,
             if (--deg[v] == 0) q.push(v);
     }
     vector<vector<long long>> mat(k, vector<long long>(k));
+    // 每个起点做一次拓扑 DP，得到起点到各终点的路径数矩阵。
     for (int i = 0; i < k; ++i) {
         vector<long long> dp(n + 1);
         dp[A[i]] = 1;
@@ -29,6 +30,7 @@ long long lgv_paths(int n, const vector<vector<int>>& dag, const vector<int>& A,
         for (int j = 0; j < k; ++j) mat[i][j] = dp[B[j]];
     }
     long long det = 1;
+    // 行列式按排列带符号计数；只有排除其他配对后才能直接当方案数。
     for (int i = 0; i < k; ++i) {
         int piv = i;
         while (piv < k && !mat[piv][i]) ++piv;
