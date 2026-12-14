@@ -44,7 +44,7 @@ optional<pair<ll, ll>> crt_merge(ll remainder, ll modulus, ll a, ll m);
 // ✅ 正确（ICPC 短平快）：原地修改 + bool / 哨兵值，简短直观
 bool crt_merge(ll& r, ll& M, ll a, ll m);              // 无解返回 false
 pair<ll, ll> linear_congruence(ll a, ll b, ll m);      // 无解返回 {-1, -1}
-int mod_gauss(vector<vector<ll>> a, int n, ll p, vector<ll>& ans); // 无解返回 -1，否则返回秩
+int mod_gauss(ll a[][MOD_GN + 1], int m, int n, ll p, ll ans[]); // 无解返回 -1，否则返回秩
 ```
 
 - **明确禁止的冗余写法**：
