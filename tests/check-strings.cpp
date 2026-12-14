@@ -61,28 +61,28 @@ int main() {
                 assert(rad[odd][i] == radius);
             }
         }
-        sam_init();
-        for (char ch : text) sam_extend(ch);
-        sam_propagate();
-        ac_init();
+        SAM::init();
+        for (char ch : text) SAM::extend(ch);
+        SAM::propagate();
+        AC::init();
         vector<pair<string, int>> patterns;
         for (int j = 0; j < 20; ++j) {
             string p(1 + rng() % 8, 'a');
             for (char& ch : p) ch += rng() % 4;
             if (n && j % 2 == 0) p = text.substr(rng() % n, p.size());
-            patterns.emplace_back(p, ac_insert(p));
+            patterns.emplace_back(p, AC::insert(p));
         }
-        ac_build();
-        ac_count(text);
+        AC::build();
+        AC::calc(text);
         for (auto [p, endpoint] : patterns) {
             vector<int> hits;
             for (int i = 0; i < n; ++i)
                 if (text.compare(i, p.size(), p) == 0) hits.push_back(i);
-            assert(kmp(text, p) == hits && ac_occ[endpoint] == (long long)hits.size());
+            assert(kmp(text, p) == hits && AC::occ[endpoint] == (long long)hits.size());
             int node = 1;
             for (char ch : p)
-                if (node) node = sam_ch[node][ch - 'a'];
-            assert((node ? sam_occ[node] : 0) == (long long)hits.size());
+                if (node) node = SAM::ch[node][ch - 'a'];
+            assert((node ? SAM::occ[node] : 0) == (long long)hits.size());
         }
     }
 }

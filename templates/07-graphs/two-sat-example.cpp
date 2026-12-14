@@ -5,7 +5,7 @@ using namespace std;
 #include "two-sat.cpp"
 
 int main() { // PDF: body
-    scc_init(4);
+    SCC::init(4);
     add_or(1, true, 2, true); // x1 or x2
     imply(1, true, 2, false); // x1 => not x2
     force(1, true);

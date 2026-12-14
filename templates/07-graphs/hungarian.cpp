@@ -3,11 +3,12 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../05-number-theory/modular-arithmetic.cpp"
 #endif // PDF: endhide
+namespace KM {
 constexpr int KM_CAP = 505;
-ll km_w[KM_CAP][KM_CAP]; // 1-based 最小权矩阵（求最大权取负）
+ll w[KM_CAP][KM_CAP]; // 1-based 最小权矩阵（求最大权取负）
 int assignment[KM_CAP];
-void km_init(int n, int m, ll def = LLONG_MAX / 4) {
-    for (int i = 1; i <= n; ++i) fill_n(km_w[i] + 1, m, def);
+void init(int n, int m, ll def = LLONG_MAX / 4) {
+    for (int i = 1; i <= n; ++i) fill_n(w[i] + 1, m, def);
 }
 ll hungarian(int n, int m) { // 要求 n <= m
     ll INF = LLONG_MAX / 4;
@@ -28,7 +29,7 @@ ll hungarian(int n, int m) { // 要求 n <= m
             ll delta = INF;
             for (int j = 1; j <= m; ++j)
                 if (!used[j]) {
-                    ll cur = km_w[i0][j] - u[i0] - v[j];
+                    ll cur = w[i0][j] - u[i0] - v[j];
                     if (cur < best[j]) best[j] = cur, way[j] = j0;
                     if (best[j] < delta) delta = best[j], j1 = j;
                 }
@@ -49,6 +50,7 @@ ll hungarian(int n, int m) { // 要求 n <= m
         if (p[j]) assignment[p[j]] = j;
     return -v[0];
 }
+} // namespace KM
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

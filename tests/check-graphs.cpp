@@ -1,18 +1,29 @@
 #include <cassert>
 #include "templates/05-number-theory/modular-arithmetic.cpp"
 #include "templates/02-common/forward-star.cpp"
-#include "templates/02-common/dsu.cpp"
+#include "templates/15-data-structures/dsu.cpp"
+using DSU::unite;
 #include "templates/07-graphs/scc.cpp"
 #include "templates/07-graphs/two-sat.cpp"
 #include "templates/07-graphs/undirected-cuts.cpp"
+using CUT::build_cuts;
+using CUT::blocks;
+using CUT::bridge;
+using CUT::cut;
 #include "templates/07-graphs/block-cut-forest.cpp"
 #include "templates/07-graphs/edge-bcc.cpp"
 #include "templates/07-graphs/bipartite-color.cpp"
 #include "templates/07-graphs/kuhn.cpp"
+using KUHN::kuhn;
 #include "templates/07-graphs/hopcroft-karp.cpp"
+using HK::hopcroft_karp;
 #include "templates/07-graphs/minimum-vertex-cover.cpp"
 #include "templates/07-graphs/hungarian.cpp"
+using KM::hungarian;
+using KM::assignment;
 #include "templates/07-graphs/hld.cpp"
+using HLD::rev;
+using HLD::sub;
 #include "templates/07-graphs/dsu-on-tree.cpp"
 #include "templates/07-graphs/tree-centroid.cpp"
 #include "templates/07-graphs/tree-hash.cpp"
@@ -23,14 +34,14 @@
 void check_directed(mt19937& rng) {
     int n = 1 + rng() % 7;
     bool reach[8][8]{};
-    scc_init(n);
+    SCC::init(n);
     Graph directed(n), dag(n);
     vector<vector<int>> adj(n + 1), higher(n + 1);
     for (int u = 1; u <= n; ++u) {
         reach[u][u] = true;
         for (int v = 1; v <= n; ++v)
             if (rng() % 4 == 0) {
-                scc_add(u, v);
+                SCC::add(u, v);
                 reach[u][v] = true;
                 directed.add(u, v);
                 adj[u].push_back(v);
@@ -43,10 +54,10 @@ void check_directed(mt19937& rng) {
     for (int k = 1; k <= n; ++k)
         for (int u = 1; u <= n; ++u)
             for (int v = 1; v <= n; ++v) reach[u][v] |= reach[u][k] && reach[k][v];
-    scc_build();
+    SCC::build();
     for (int u = 1; u <= n; ++u)
         for (int v = 1; v <= n; ++v)
-            assert((scc_id[u] == scc_id[v]) == (reach[u][v] && reach[v][u]));
+            assert((SCC::id[u] == SCC::id[v]) == (reach[u][v] && reach[v][u]));
 
     game_outcomes(directed);
     vector<int> result(n + 1);
@@ -71,7 +82,7 @@ void check_directed(mt19937& rng) {
         assert(sg[u] == result[u]);
     }
 
-    scc_init(2 * n);
+    SCC::init(2 * n);
     vector<tuple<int, bool, int, bool>> clauses;
     for (unsigned j = rng() % 18; j; --j) {
         int u = 1 + rng() % n, v = 1 + rng() % n;
@@ -99,11 +110,11 @@ void check_undirected(mt19937& rng) {
     int n = 1 + rng() % 7;
     Graph g(n);
     vector<pair<int, int>> edges{{0, 0}};
-    dsu_init(n);
+    DSU::init(n);
     for (int u = 1; u <= n; ++u)
         for (int v = 1; v < u; ++v)
             for (int j = rng() % 3 == 0 ? 1 + rng() % 2 : 0; j; --j) {
-                cut_add(g, u, v);
+                CUT::add(g, u, v);
                 edges.emplace_back(u, v);
                 unite(u, v);
             }
@@ -133,7 +144,7 @@ void check_undirected(mt19937& rng) {
     for (int u = 1; u <= n; ++u) {
         assert(bool(cut[u]) == (components(u, 0, false).first > base));
         for (int v = 1; v <= n; ++v)
-            assert((dsu_find(u) == dsu_find(v)) == (id[u] == id[v]));
+            assert((DSU::find(u) == DSU::find(v)) == (id[u] == id[v]));
     }
     for (size_t i = 1; i < edges.size(); ++i)
         assert(bool(bridge[i]) == (components(0, i, false).first > base));
@@ -163,14 +174,14 @@ void check_undirected(mt19937& rng) {
 void check_matching(mt19937& rng) {
     int left = 1 + rng() % 5, right = left + rng() % (7 - left);
     Graph g(left);
-    km_init(left, right);
+    KM::init(left, right);
     int costs[7][7]{};
     bool edge[7][7]{};
     for (int u = 1; u <= left; ++u)
         for (int v = 1; v <= right; ++v) {
             if ((edge[u][v] = rng() % 2)) g.add(u, v);
             costs[u][v] = int(rng() % 31) - 15;
-            km_w[u][v] = costs[u][v];
+            KM::w[u][v] = costs[u][v];
         }
     vector<int> order(right);
     iota(order.begin(), order.end(), 1);
@@ -187,10 +198,10 @@ void check_matching(mt19937& rng) {
     assert(kuhn(g, right) == best_match && hopcroft_karp(g, right) == best_match);
     set<int> used_left;
     for (int v = 1; v <= right; ++v)
-        if (kuhn_match[v]) {
-            assert(kuhn_match[v] >= 1 && kuhn_match[v] <= left);
-            assert(edge[kuhn_match[v]][v]);
-            assert(used_left.insert(kuhn_match[v]).second);
+        if (KUHN::match[v]) {
+            assert(KUHN::match[v] >= 1 && KUHN::match[v] <= left);
+            assert(edge[KUHN::match[v]][v]);
+            assert(used_left.insert(KUHN::match[v]).second);
         }
     assert((int)used_left.size() == best_match);
     auto [a, b] = minimum_vertex_cover(g, right);
@@ -243,7 +254,7 @@ void check_tree(mt19937& rng) {
     }
     int count = tree_centroids(g);
     assert(set<int>(centroid, centroid + count) == expected_centroids);
-    seg_init(n);
+    SEG::init(n);
     vector<ll> values(n + 1);
     for (int trial = 0; trial < 30; ++trial) {
         int u = 1 + rng() % n, v = 1 + rng() % n;
@@ -254,14 +265,14 @@ void check_tree(mt19937& rng) {
         }
         int lca = v;
         while (!ancestors.count(lca)) lca = parent[lca];
-        assert(hld_lca(u, v) == lca);
+        assert(HLD::lca(u, v) == lca);
         set<int> path{lca}, seen;
         for (int start : {u, v})
             for (int x = start; x != lca; x = parent[x]) path.insert(x);
         ll add = int(rng() % 11) - 5, sum = 0, expected = 0;
-        hld_path(u, v, [&](int l, int r) {
-            sum += seg_get(l, r);
-            seg_add(l, r, add);
+        HLD::path(u, v, [&](int l, int r) {
+            sum += SEG::get(l, r);
+            SEG::add(l, r, add);
             for (int i = l; i < r; ++i) assert(seen.insert(rev[i]).second);
         });
         for (int x : path) {

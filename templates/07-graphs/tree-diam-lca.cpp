@@ -22,32 +22,33 @@ tree_diameter(int n, const vector<vector<pair<int, long long>>>& g) {
     return {len, {u, v}};
 }
 // 2) 欧拉序 RMQ O(1) LCA（1-based，无权树）
+namespace ELCA {
 constexpr int ELCA_N = 200005, ELCA_LG = 19;
-int elca_st[ELCA_LG][ELCA_N * 2], elca_pos[ELCA_N], elca_dep[ELCA_N], elca_tot;
-int elca_min(int a, int b) {
-    return elca_dep[a] < elca_dep[b] ? a : b;
+int st[ELCA_LG][ELCA_N * 2], pos[ELCA_N], dep[ELCA_N], tot;
+int better(int a, int b) {
+    return dep[a] < dep[b] ? a : b;
 }
-void elca_dfs(int u, int p, const vector<vector<int>>& g) {
-    elca_pos[u] = ++elca_tot, elca_st[0][elca_tot] = u;
+void dfs(int u, int p, const vector<vector<int>>& g) {
+    pos[u] = ++tot, st[0][tot] = u;
     for (int v : g[u])
         if (v != p) {
-            elca_dep[v] = elca_dep[u] + 1, elca_dfs(v, u, g);
-            elca_st[0][++elca_tot] = u;
+            dep[v] = dep[u] + 1, dfs(v, u, g);
+            st[0][++tot] = u;
         }
 }
-void elca_build(int n, int rt, const vector<vector<int>>& g) {
-    elca_tot = 0, elca_dep[rt] = 0, elca_dfs(rt, 0, g);
-    for (int k = 1; (1 << k) <= elca_tot; ++k)
-        for (int i = 1; i + (1 << k) - 1 <= elca_tot; ++i)
-            elca_st[k][i] =
-                elca_min(elca_st[k - 1][i], elca_st[k - 1][i + (1 << (k - 1))]);
+void build(int n, int rt, const vector<vector<int>>& g) {
+    tot = 0, dep[rt] = 0, dfs(rt, 0, g);
+    for (int k = 1; (1 << k) <= tot; ++k)
+        for (int i = 1; i + (1 << k) - 1 <= tot; ++i)
+            st[k][i] = better(st[k - 1][i], st[k - 1][i + (1 << (k - 1))]);
 }
-int elca_query(int u, int v) {
-    int l = elca_pos[u], r = elca_pos[v];
+int query(int u, int v) {
+    int l = pos[u], r = pos[v];
     if (l > r) swap(l, r);
     int k = 31 - __builtin_clz(r - l + 1);
-    return elca_min(elca_st[k][l], elca_st[k][r - (1 << k) + 1]);
+    return better(st[k][l], st[k][r - (1 << k) + 1]);
 }
+} // namespace ELCA
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

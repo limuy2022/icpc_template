@@ -18,7 +18,7 @@ int edge_bcc(const Graph& g) {
                 int u = stack[--size];
                 for (int arc = g.head[u]; arc; arc = g.line[arc].next) {
                     int v = g.line[arc].v, id = (arc + 1) / 2;
-                    if (bridge[id] || ebcc_id[v] != -1) continue;
+                    if (CUT::bridge[id] || ebcc_id[v] != -1) continue;
                     ebcc_id[v] = total;
                     stack[size++] = v;
                 }

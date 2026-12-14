@@ -1,49 +1,50 @@
 #include <bits/stdc++.h>
 using namespace std;
+namespace BLK {
 // 分块（区间加 + 区间查询小于 v 的个数，1-based）
 constexpr int BLK_N = 100005, BLK_M = 400;
-int blk_n, blk_B, blk_nb, blk_L[BLK_M], blk_R[BLK_M], blk_id[BLK_N];
-long long blk_a[BLK_N], blk_tag[BLK_M];
-vector<long long> blk_s[BLK_M];
-void blk_rebuild(int b) {
-    blk_s[b].assign(blk_a + blk_L[b], blk_a + blk_R[b] + 1);
-    sort(blk_s[b].begin(), blk_s[b].end());
+int N, B, nb, L[BLK_M], R[BLK_M], id[BLK_N];
+long long val[BLK_N], tag[BLK_M];
+vector<long long> s[BLK_M];
+void rebuild(int b) {
+    s[b].assign(val + L[b], val + R[b] + 1);
+    sort(s[b].begin(), s[b].end());
 }
-void blk_init(int n, const long long* a) {
-    blk_n = n, blk_B = max(1, (int)sqrt(n)), blk_nb = (n + blk_B - 1) / blk_B;
-    copy(a + 1, a + n + 1, blk_a + 1);
-    for (int b = 0; b < blk_nb; ++b) {
-        blk_L[b] = b * blk_B + 1, blk_R[b] = min(n, (b + 1) * blk_B);
-        blk_tag[b] = 0;
-        for (int i = blk_L[b]; i <= blk_R[b]; ++i) blk_id[i] = b;
-        blk_rebuild(b);
+void init(int n, const long long* a) {
+    N = n, B = max(1, (int)sqrt(n)), nb = (n + B - 1) / B;
+    copy(a + 1, a + n + 1, val + 1);
+    for (int b = 0; b < nb; ++b) {
+        L[b] = b * B + 1, R[b] = min(n, (b + 1) * B);
+        tag[b] = 0;
+        for (int i = L[b]; i <= R[b]; ++i) id[i] = b;
+        rebuild(b);
     }
 }
-void blk_add(int l, int r, long long v) {
-    int bl = blk_id[l], br = blk_id[r];
+void add(int l, int r, long long v) {
+    int bl = id[l], br = id[r];
     if (bl == br) {
-        for (int i = l; i <= r; ++i) blk_a[i] += v;
-        return blk_rebuild(bl);
+        for (int i = l; i <= r; ++i) val[i] += v;
+        return rebuild(bl);
     }
-    for (int i = l; i <= blk_R[bl]; ++i) blk_a[i] += v;
-    blk_rebuild(bl);
-    for (int b = bl + 1; b < br; ++b) blk_tag[b] += v;
-    for (int i = blk_L[br]; i <= r; ++i) blk_a[i] += v;
-    blk_rebuild(br);
+    for (int i = l; i <= R[bl]; ++i) val[i] += v;
+    rebuild(bl);
+    for (int b = bl + 1; b < br; ++b) tag[b] += v;
+    for (int i = L[br]; i <= r; ++i) val[i] += v;
+    rebuild(br);
 }
-int blk_count_less(int l, int r, long long v) {
-    int bl = blk_id[l], br = blk_id[r], ans = 0;
+int count_less(int l, int r, long long v) {
+    int bl = id[l], br = id[r], ans = 0;
     if (bl == br) {
-        for (int i = l; i <= r; ++i) ans += (blk_a[i] + blk_tag[bl] < v);
+        for (int i = l; i <= r; ++i) ans += (val[i] + tag[bl] < v);
         return ans;
     }
-    for (int i = l; i <= blk_R[bl]; ++i) ans += (blk_a[i] + blk_tag[bl] < v);
+    for (int i = l; i <= R[bl]; ++i) ans += (val[i] + tag[bl] < v);
     for (int b = bl + 1; b < br; ++b)
-        ans += (int)(lower_bound(blk_s[b].begin(), blk_s[b].end(), v - blk_tag[b]) -
-                     blk_s[b].begin());
-    for (int i = blk_L[br]; i <= r; ++i) ans += (blk_a[i] + blk_tag[br] < v);
+        ans += (int)(lower_bound(s[b].begin(), s[b].end(), v - tag[b]) - s[b].begin());
+    for (int i = L[br]; i <= r; ++i) ans += (val[i] + tag[br] < v);
     return ans;
 }
+} // namespace BLK
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

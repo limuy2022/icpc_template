@@ -1,5 +1,5 @@
 #include <cassert>
-#include "templates/15-data-structures/dsu-advanced.cpp"
+#include "templates/15-data-structures/dsu-rollback.cpp"
 #include "templates/17-offline-misc/cdq-divide.cpp"
 #include "templates/17-offline-misc/parallel-binsearch.cpp"
 #include "templates/17-offline-misc/seg-divide.cpp"
@@ -57,7 +57,7 @@ int main() {
     // 3. SegDivide (randomized multi-test vs brute DSU at each timestamp)
     for (int tc = 0; tc < 15; ++tc) {
         int n = 2 + rng() % 10, T = 2 + rng() % 15;
-        sd_init(n, T);
+        SD::init(n, T);
         vector<tuple<int, int, int, int>> evs;
         int m = 1 + rng() % 20;
         for (int i = 0; i < m; ++i) {
@@ -65,9 +65,9 @@ int main() {
             if (l > r) swap(l, r);
             int u = 1 + rng() % n, v = 1 + rng() % n;
             evs.push_back({l, r, u, v});
-            sd_add(1, 1, T, l, r, {u, v});
+            SD::add(1, 1, T, l, r, {u, v});
         }
-        sd_solve();
+        SD::solve();
         for (int t = 1; t <= T; ++t) {
             vector<int> fa(n + 1);
             iota(fa.begin(), fa.end(), 0);
@@ -75,7 +75,7 @@ int main() {
             int comps = n;
             for (auto [l, r, u, v] : evs)
                 if (l <= t && t <= r && f(u) != f(v)) fa[f(u)] = f(v), --comps;
-            assert(sd_ans[t] == comps);
+            assert(SD::ans[t] == comps);
         }
     }
     // 4. Mo variants (modifiable, rollback, tree) randomized vs brute
@@ -146,24 +146,24 @@ int main() {
         int n = 30;
         vector<long long> a(n + 1);
         for (int i = 1; i <= n; ++i) a[i] = int(rng() % 21) - 10;
-        odt_init(a);
+        ODT::init(a);
         for (int op = 0; op < 200; ++op) {
             int l = 1 + rng() % n, r = 1 + rng() % n;
             if (l > r) swap(l, r);
             int tp = rng() % 3;
             if (tp == 0) {
                 long long v = int(rng() % 21) - 10;
-                odt_assign(l, r, v);
+                ODT::assign(l, r, v);
                 for (int i = l; i <= r; ++i) a[i] = v;
             } else if (tp == 1) {
                 long long v = int(rng() % 11) - 5;
-                odt_add(l, r, v);
+                ODT::add(l, r, v);
                 for (int i = l; i <= r; ++i) a[i] += v;
             } else {
                 int k = 1 + rng() % (r - l + 1);
                 vector<long long> seg(a.begin() + l, a.begin() + r + 1);
                 sort(seg.begin(), seg.end());
-                assert(odt_kth(l, r, k) == seg[k - 1]);
+                assert(ODT::kth(l, r, k) == seg[k - 1]);
             }
         }
     }

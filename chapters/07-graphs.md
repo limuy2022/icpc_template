@@ -23,16 +23,16 @@
 
 - **适用问题**：树上两点路径修改/查询、子树修改/查询、在线 $\mathcal{O}(\log n)$ 求 LCA。
 - **复杂度**：预处理 $\mathcal{O}(n)$；单次 LCA $\mathcal{O}(\log n)$；路径操作拆成 $\mathcal{O}(\log n)$ 段连续区间，配线段树总计 $\mathcal{O}(\log^2 n)$。
-- **用法**：`Graph g(n)` 无向建树 → `build_hld(g, root)` → `hld_lca(u, v)` 或 `hld_path(u, v, callback)`（回调区间为左闭右开 `[l, r)`，子树为 `[pos[u], pos[u] + sub[u])`）。
+- **用法**：`Graph g(n)` 无向建树 → `HLD::build_hld(g, root)` → `HLD::lca(u, v)` 或 `HLD::path(u, v, callback)`（回调区间为左闭右开 `[l, r)`，子树为 `[HLD::pos[u], HLD::pos[u] + HLD::sub[u])`）。
 
 ## 双 DFS 重链剖分
 
-重儿子取子树最大的儿子。重链连续，子树也连续，调用 build_hld(g,root)，子树 u 对应 $[\mathrm{pos}[u],\mathrm{pos}[u]+\mathrm{sub}[u])$。
+重儿子取子树最大的儿子。重链连续，子树也连续，调用 HLD::build_hld(g,root)，子树 u 对应 $[\mathrm{pos}[u],\mathrm{pos}[u]+\mathrm{sub}[u])$。
 
 [C++ 源码](../templates/07-graphs/hld.cpp)
 
 - 输入为连通树。预处理 $\mathcal{O}(n)$，一次路径拆成 $\mathcal{O}(\log n)$ 段，LCA 为 $\mathcal{O}(\log n)$。
-- hld_path 的段次序和方向适用于和、最大值等交换运算。矩阵积、字符串等需分 u/v 两侧收集，再按方向合并。
+- HLD::path 的段次序和方向适用于和、最大值等交换运算。矩阵积、字符串等需分 u/v 两侧收集，再按方向合并。
 - 边权放在较深端点的位置，root 位置放单位元，调用时 edge_values=true，最后一段排除 LCA。
 
 # 图论 · HLD 区间维护与换根
@@ -41,9 +41,9 @@
 
 [C++ 源码](../templates/07-graphs/range-add-sum.cpp)
 
-- 先 build_hld(g) 与 seg_init(g.n)，再按原点权 w[u] 对 pos[u] 单点加入。输入满足 $1\leq l\leq r\leq n+1$，所有和、懒标记及乘积须在 ll 范围内。
-- 路径加用 `hld_path(u,v,[&](int l,int r){seg_add(l,r,delta);});`。
-- 路径和用 `hld_path(u,v,[&](int l,int r){ans+=seg_get(l,r);});`。点权子树和用 `seg_get(pos[u],pos[u]+sub[u])`。
+- 先 HLD::build_hld(g) 与 SEG::init(g.n)，再按原点权 w[u] 对 HLD::pos[u] 单点加入。输入满足 $1\leq l\leq r\leq n+1$，所有和、懒标记及乘积须在 ll 范围内。
+- 路径加用 `HLD::path(u,v,[&](int l,int r){SEG::add(l,r,delta);});`。
+- 路径和用 `HLD::path(u,v,[&](int l,int r){ans+=SEG::get(l,r);});`。点权子树和用 `SEG::get(HLD::pos[u],HLD::pos[u]+HLD::sub[u])`。
 - 本实现路径操作 $\mathcal{O}(\log^2 n)$，固定根的子树操作 $\mathcal{O}(\log n)$。初始逐点加入成本为 $\mathcal{O}(n\log n)$。
 
 ## 换根后的子树
@@ -62,7 +62,7 @@
 
 ## DSU on Tree，统计每个子树的不同颜色数
 
-函数内部调用 build_hld(g)，复用 sub、son、pos、rev。颜色需预先离散化到 $[0,C)$，点 u 的颜色读 col[u]，C 不超过 GN。答案写入 subtree_colors。
+函数内部调用 HLD::build_hld(g)，复用 sub、son、pos、rev。颜色需预先离散化到 $[0,C)$，点 u 的颜色读 col[u]，C 不超过 GN。答案写入 subtree_colors。
 
 [C++ 源码](../templates/07-graphs/dsu-on-tree.cpp)
 
@@ -106,16 +106,15 @@
 
 - **适用问题**：有向图缩点成 DAG（之后跑拓扑 DP / 最长路 / 可达统计）、2-SAT 基础模块。
 - **复杂度**：Tarjan 单遍 DFS 时间与空间 $\mathcal{O}(V + E)$。
-- **用法**：`scc_init(n)` → `scc_add(u, v)` 加有向边 → `scc_build()` → 读 `scc_count` 与 `scc_id[1..n]`（按逆拓扑序编号，跨分量边满足 `scc_id[u] > scc_id[v]`）。
+- **用法**：`SCC::init(n)` → `SCC::add(u, v)` 加有向边 → `SCC::build()` → 读 `SCC::cnt` 与 `SCC::id[1..n]`（按逆拓扑序编号，跨分量边满足 `SCC::id[u] > SCC::id[v]`）。
 
-## Kosaraju，迭代实现
+## Tarjan 强连通分量
 
 强连通分量中的任意两点互相可达。将各分量缩成点，得到有向无环图，适合继续做拓扑 DP。
 
 [C++ 源码](../templates/07-graphs/scc.cpp)
 
-- 时间与空间 $\mathcal{O}(n+m)$。这里的分量从 1 开始按缩点 DAG 的拓扑顺序编号，先 scc_init(n)，用 scc_add 加边后调用 scc_build()。跨分量边 $u\to v$ 满足 scc_id[u]<scc_id[v]。
-- 第二趟必须在反图上按第一趟结束时间的逆序遍历。第一趟需要真正的后序，不能把普通 BFS 序倒过来替代。
+- 分量从 1 开始编号。按编号从小到大枚举时，每个分量的所有后继都已处理。
 - 原图可以非连通、有自环或重边。构造缩点图时忽略同分量边；若做度数或计数，需要按题意去掉重边。
 
 ## Tarjan 版本的 low 判定
@@ -129,7 +128,7 @@
 
 ## 无向图 DFS，支持重边
 
-每个非自环边有唯一编号，两条弧以 (arc+1)/2 取得同一个无向边号。用 cut_add(g,u,v) 成对加边，它跳过自环。建图后调用 build_cuts(g)。
+每个非自环边有唯一编号，两条弧以 (arc+1)/2 取得同一个无向边号。用 CUT::add(g,u,v) 成对加边，它跳过自环。建图后调用 CUT::build_cuts(g)。
 
 [C++ 源码](../templates/07-graphs/undirected-cuts.cpp)
 
@@ -140,7 +139,7 @@
 
 ## 边双连通分量
 
-删掉全部桥后，剩下图的连通块就是边双分量。先对同一张图调用 build_cuts(g)。edge_bcc(g) 返回分量数，编号写入 ebcc_id。
+删掉全部桥后，剩下图的连通块就是边双分量。先对同一张图调用 CUT::build_cuts(g)。edge_bcc(g) 返回分量数，编号写入 ebcc_id。
 
 [C++ 源码](../templates/07-graphs/edge-bcc.cpp)
 
@@ -151,7 +150,7 @@
 
 ## 点双连通分量
 
-- 上一页 blocks 中每项为一个点双块的顶点集合，采用“桥单独为两点块、孤立点为单点块”的约定。
+- 上一页 CUT::blocks 中每项为一个点双块的顶点集合，采用“桥单独为两点块、孤立点为单点块”的约定。
 - 一个割点可以属于多个点双块，每条非自环边属于唯一点双块。点双块不应被当作顶点的不相交划分。
 - 弹边栈时遇到当前树边才停止；顶点用 stamp 去重，不能在 DFS 搜索过程中把整个点栈随意清空。
 
@@ -159,7 +158,7 @@
 
 [C++ 源码](../templates/07-graphs/block-cut-forest.cpp)
 
-- 先调用 build_cuts(g)。原点为 1..n，方点从 n+1 开始。按建成后的点和弧数核对 GN、GA。非连通图得到森林。该“所有原顶点+所有块”的版本中，原图孤立点与它的单点块相连。
+- 先调用 CUT::build_cuts(g)。原点为 1..n，方点从 n+1 开始。按建成后的点和弧数核对 GN、GA。非连通图得到森林。该“所有原顶点+所有块”的版本中，原图孤立点与它的单点块相连。
 - 两原点之间的圆方树路径描述依次经过的割点和点双块。做“必经点”计数时，注意是否排除两个询问端点。
 - 块节点的权值或统计含义要单独定义，直接沿树路径求和可能重复计入割点。
 - 常见的“只保留割点与块节点”版本省掉非割点圆点，需要记录每个非割点所属块，不能混用两个版本的编号。
@@ -168,15 +167,15 @@
 
 - **适用问题**：给定若干二元布尔约束（如“$x_i = a$ 或 $x_j = b$”、“若 $A$ 则 $B$”），判断是否有解并构造一组赋值。
 - **复杂度**：时间与空间 $\mathcal{O}(n + m)$（点数 $2n$）。
-- **用法**：先 `scc_init(2 * n)` → 用 `add_or`/`imply`/`force` 加约束 → 调 `solve_2sat(n)`；返回 `true` 时答案在 `sat_value[1..n]`。
+- **用法**：先 `SCC::init(2 * n)` → 用 `add_or`/`imply`/`force` 加约束 → 调 `solve_2sat(n)`；返回 `true` 时答案在 `sat_value[1..n]`。
 
 ## 文字、蕴含图与赋值
 
-变量 x_i 的两个文字编号为 2i-1（假）与 2i（真），i 从 1 开始。要求 2*n < GN，先调用 scc_init(2*n)。
+变量 x_i 的两个文字编号为 2i-1（假）与 2i（真），i 从 1 开始。要求 2*n < GN，先调用 SCC::init(2*n)。
 
 [C++ 源码](../templates/07-graphs/two-sat.cpp)
 
-- 子句 $A\vee B$ 加边 $\neg A\to B$、$\neg B\to A$。本实现 SCC 编号为正拓扑序，故选择编号更大的文字为真。
+- 子句 $A\vee B$ 加边 $\neg A\to B$、$\neg B\to A$。本实现 SCC 编号为逆拓扑序，故选择编号更小的文字为真。
 - 同一变量与其否定在同一 SCC 中，当且仅当无解。算法为 $\mathcal{O}(n+m)$，m 为子句数。
 - `imply` 同时加入逆否蕴含。只手写一条边而漏掉逆否边，可能让 SCC 判定失去逻辑对应。
 
@@ -201,11 +200,11 @@
 
 - **适用问题**：大规模二分图最大匹配、最小点覆盖、最大独立集、DAG 最小路径覆盖。
 - **复杂度**：Hopcroft-Karp 为 $\mathcal{O}(E\sqrt{V})$，空间 $\mathcal{O}(V + E)$，左/右部 $10^5$ 级稀疏图可过。
-- **用法**：`Graph g(L)` 仅加左到右边 → 调 `hopcroft_karp(g, R)` 返回最大匹配数，匹配对象存于 `left_match` / `right_match`。
+- **用法**：`Graph g(L)` 仅加左到右边 → 调 `HK::hopcroft_karp(g, R)` 返回最大匹配数，匹配对象存于 `HK::left_match` / `HK::right_match`。
 
 ## Hopcroft-Karp，左部与右部分开编号
 
-左点编号 $[1,L]$，右点编号 $[1,R]$，g 只建左到右的边。L、R 均小于 GN。调用 hopcroft_karp(g,R)，匹配记录在 left_match 和 right_match。时间 $\mathcal{O}((L+R+m)\sqrt{L+R})$。
+左点编号 $[1,L]$，右点编号 $[1,R]$，g 只建左到右的边。L、R 均小于 GN。调用 HK::hopcroft_karp(g,R)，匹配记录在 HK::left_match 和 HK::right_match。时间 $\mathcal{O}((L+R+m)\sqrt{L+R})$。
 
 [C++ 源码](../templates/07-graphs/hopcroft-karp.cpp)
 
@@ -217,16 +216,16 @@
 
 - **适用问题**：中小规模二分图最大匹配（代码极短，考场最好手敲）。
 - **复杂度**：最坏 $\mathcal{O}(Lm)$，$L \le 500$ 稳过，更大用前一页 Hopcroft-Karp。
-- **用法**：`Graph g(L)` 仅加左到右边 → 调 `kuhn(g, R)` 返回最大匹配数，右点匹配结果在 `kuhn_match[1..R]`（`0` 未匹配）。
+- **用法**：`Graph g(L)` 仅加左到右边 → 调 `KUHN::kuhn(g, R)` 返回最大匹配数，右点匹配结果在 `KUHN::match[1..R]`（`0` 未匹配）。
 
 ## Kuhn，逐个左点找增广路
 
-左部用 Graph(L) 建链式前向星，只加左到右的边。左、右各自从 1 编号，R 小于 GN。返回最大匹配数。kuhn_match[v] 为右点 v 匹配到的左点，0 表示未匹配。
+左部用 Graph(L) 建链式前向星，只加左到右的边。左、右各自从 1 编号，R 小于 GN。返回最大匹配数。KUHN::match[v] 为右点 v 匹配到的左点，0 表示未匹配。
 
 [C++ 源码](../templates/07-graphs/kuhn.cpp)
 
 - 右点尚未匹配时直接占用。右点已匹配时，先尝试给原左点换一个搭档，递归成功后再改匹配。
-- 用全局递增时间戳 `kuhn_tim` 标记本轮访问过的右点，每轮最多访问每个右点一次，且免去每轮及多测清空 `kuhn_vis`。
+- 用全局递增时间戳 `KUHN::tim` 标记本轮访问过的右点，每轮最多访问每个右点一次，且免去每轮及多测清空 `KUHN::vis`。
 - 时间 $\mathcal{O}(L+R+Lm)$，额外空间 $\mathcal{O}(L+R)$，m 为边数。大图可用前一页的 Hopcroft-Karp。两侧可以交换时，可把点数较少的一侧作为左部。
 - 若要恢复左部匹配，从所有已匹配的右点反填即可。带费用的完整指派见带权匹配页。
 
@@ -242,7 +241,7 @@
 ## 最小点覆盖与最大独立集
 
 - Kőnig 定理，二分图最小点覆盖大小等于最大匹配大小。最大独立集大小为总点数减最小点覆盖大小。
-- 先对同一张图调用 hopcroft_karp(g,R)。从所有未匹配左点出发，沿“左到右走非匹配边，右到左走匹配边”搜索。
+- 先对同一张图调用 HK::hopcroft_karp(g,R)。从所有未匹配左点出发，沿“左到右走非匹配边，右到左走匹配边”搜索。
 - 可达左点集合为 Z_L、可达右点集合为 Z_R，最小点覆盖为 $(L\setminus Z_L)\cup Z_R$。
 
 [C++ 源码](../templates/07-graphs/minimum-vertex-cover.cpp)
@@ -255,16 +254,16 @@
 
 - **适用问题**：稠密二分图最小权/最大权完美匹配（指派问题），比费用流快一个数量级。
 - **复杂度**：时间 $\mathcal{O}(n^2 m)$（方阵 $\mathcal{O}(n^3)$），空间 $\mathcal{O}(n + m)$，$n, m \le 500$ 稳过。
-- **用法**：`km_init(n, m)` → 填 1-based 矩阵 `km_w[1..n][1..m]`（求最大权取负）→ 调 `hungarian(n, m)` 返回最小总权，方案在 `assignment[1..n]`。
+- **用法**：`KM::init(n, m)` → 填 1-based 矩阵 `KM::w[1..n][1..m]`（求最大权取负）→ 调 `KM::hungarian(n, m)` 返回最小总权，方案在 `KM::assignment[1..n]`。
 
 ## 最小费用矩形指派
 
-先 `km_init(n, m)`，填写 1-based 权矩阵 `km_w[1..n][1..m]`（$n \le m \le \text{KM\_CAP}$），调用 `hungarian(n, m)` 返回最小总费用，每行所选列写入 `assignment`。
+先 `KM::init(n, m)`，填写 1-based 权矩阵 `KM::w[1..n][1..m]`（$n \le m \le \text{KM\_CAP}$），调用 `KM::hungarian(n, m)` 返回最小总费用，每行所选列写入 `KM::assignment`。
 
 [C++ 源码](../templates/07-graphs/hungarian.cpp)
 
 - 时间 $\mathcal{O}(n^2m)$，方阵为 $\mathcal{O}(n^3)$，额外空间 $\mathcal{O}(n+m)$。可以有负费用。
-- 最大总权值将 `km_w` 取反后最小化；缺边用足够大的有限惩罚（`km_init` 默认 `LLONG_MAX / 4`）或改用费用流。
+- 最大总权值将 `KM::w` 取反后最小化；缺边用足够大的有限惩罚（`KM::init` 默认 `LLONG_MAX / 4`）或改用费用流。
 
 # 图论 · 网络流 Dinic 最大流
 
@@ -315,20 +314,20 @@
 
 [C++ 源码](../templates/07-graphs/min-cost-flow.cpp)
 
-- 先 `mcf_init(n)`，用 `mcf_add(u, v, cap, cost)` 加边（上限 `GN`/`GA` 见常用章）。返回 `{流量, i128 费用}`。
+- 先 `MCF::init(n)`，用 `MCF::add(u, v, cap, cost)` 加边（上限 `GN`/`GA` 见常用章）。返回 `{流量, i128 费用}`。
 - `limit = K` 限流 $K$ 单位；`allow_stop = true` 在 `h[t] >= 0` 时停增广（最小费用任意流）；最大费用将边权取负。
 
 # 图论 · 费用流 8 大变种与负环/上下界费用流
 
 ## 常见变种速查（小改动直接改 `min-cost-flow.cpp`）
 
-- **1. 最小费用最大流**：默认 `min_cost_flow(s, t)`（无负环时自动首轮 SPFA 支持负权边）。
-- **2. 限流最小费用流（恰好流 $K$）**：传 `min_cost_flow(s, t, K)`，检查返回流量是否等于 $K$。
+- **1. 最小费用最大流**：默认 `MCF::min_cost_flow(s, t)`（无负环时自动首轮 SPFA 支持负权边）。
+- **2. 限流最小费用流（恰好流 $K$）**：传 `MCF::min_cost_flow(s, t, K)`，检查返回流量是否等于 $K$。
 - **3. 最大费用最大流**：加边时把 `cost` 取负，答案费用取负。
 - **4. 最小费用任意流 / 最大收益可行流（不要求流满）**：传 `allow_stop = true`（`h[t] >= 0` 立即停止增广）。
 - **5. 凸费用边（如流量 $f$ 费用 $af^2$）**：拆成容量 1、费用为差分 $c(k)-c(k-1)$ 的平行边（容量大时满流再动态加下一条）。
 - **6. 多路增广（同价最短路极多时提速）**：每轮 Dijkstra 后在零改权边（`cost + h[u] - h[v] == 0`）上跑一次带 `vis[]` 防零环的 DFS。
-- **7 & 8. 含负费用环最小费用流 & 上下界最小费用可行流/最大流**：使用下方 `bmcf_*`（负权边预满流转全正权上下界流，无下界负环流只需传 `lo = 0`）。
+- **7 & 8. 含负费用环最小费用流 & 上下界最小费用可行流/最大流**：使用下方 `BMCF`（负权边预满流转全正权上下界流，无下界负环流只需传 `lo = 0`）。
 
 [C++ 源码](../templates/07-graphs/min-cost-flow-ext.cpp)
 
@@ -389,8 +388,8 @@ original flow on edge = l + reverse residual of its saved edge
 ## 02 · 虚树构建
 
 - **适用问题**：多组询问每次给 $k$ 个关键点（$\sum k \le 2\cdot 10^5$），把原树压缩成仅含 $\le 2k$ 个点的虚树再跑树形 DP。
-- **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `pos[]` 与 `hld_lca`）。
-- **用法**：先对原树跑 `build_hld(g, 1)`，调 `auto [nodes, edges] = build_virtual_tree(keys);`，`nodes[0]` 为虚树根。
+- **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `HLD::pos[]` 与 `HLD::lca`）。
+- **用法**：先对原树跑 `HLD::build_hld(g, 1)`，调 `auto [nodes, edges] = build_virtual_tree(keys);`，`nodes[0]` 为虚树根。
 
 [C++ 源码](../templates/07-graphs/virtual-tree.cpp)
 
@@ -398,7 +397,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 - **适用问题**：非二分图（含奇环）的无向图最大匹配（如两两配对问题）。
 - **复杂度**：时间 $\mathcal{O}(V^3)$，空间 $\mathcal{O}(V + E)$，$V \le 500$ 稳过。
-- **用法**：`Graph g(n)` 用 `add_undirected` 加边 → 调 `blossom(g)` 返回最大匹配数，每个点的配对存于 `bl_match[1..n]`（`0` 表示未匹配）。
+- **用法**：`Graph g(n)` 用 `add_undirected` 加边 → 调 `BL::blossom(g)` 返回最大匹配数，每个点的配对存于 `BL::match[1..n]`（`0` 表示未匹配）。
 
 [C++ 源码](../templates/07-graphs/blossom.cpp)
 
@@ -416,7 +415,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 - **适用问题**：查询两点所有路径中“最大边权的最小值”、或只走边权 $\le W$ 的边能到达的连通块子树查询。
 - **复杂度**：建树 $\mathcal{O}(E \log E)$，随后倍增跳祖先单次查询 $\mathcal{O}(\log n)$。
-- **用法**：调 `build_kruskal_tree(n, edges)`，边点编号 `n+1..krt_tot`，点权 `krt_val[u]` 为合并边权。
+- **用法**：调 `KRT::build_kruskal_tree(n, edges)`，边点编号 `n+1..KRT::tot`，点权 `KRT::val[u]` 为合并边权。
 
 [C++ 源码](../templates/07-graphs/kruskal-tree.cpp)
 
@@ -441,7 +440,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · 树的直径与 $O(1)$ RMQ LCA
 
-- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`elca_*`）。
+- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`ELCA`）。
 
 [C++ 源码](../templates/07-graphs/tree-diam-lca.cpp)
 
@@ -472,7 +471,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · 上下界网络流（可执行封装）
 
-- **适用问题**：无源汇可行流（`bf_feasible`）、有源汇上下界最大流/最小流（`bf_solve(s, t, is_min)`），自包含 Dinic 零宏污染。
+- **适用问题**：无源汇可行流（`BF::feasible`）、有源汇上下界最大流/最小流（`BF::solve(s, t, is_min)`），自包含 Dinic 零宏污染。
 
 [C++ 源码](../templates/07-graphs/bounded-flow.cpp)
 
@@ -490,7 +489,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · 支配树（Lengauer-Tarjan）
 
-- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `dom_idom[u]`（必经点问题）。
+- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `DOM::idom[u]`（必经点问题）。
 - **复杂度**：时间 $\mathcal{O}((V + E) \log V)$，空间 $\mathcal{O}(V + E)$。
 
 [C++ 源码](../templates/07-graphs/dominator-tree.cpp)

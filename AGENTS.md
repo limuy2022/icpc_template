@@ -48,20 +48,33 @@ int mod_gauss(vector<vector<ll>> a, int n, ll p, vector<ll>& ans); // 无解返�
   - 禁止在循环变量中无意义地使用 `size_t`（统一用 `int`，必要时做 `(int)v.size()` 转换）。
   - 禁止为了复用一行 `using ld = long double;` 而跨章 `#include` 无关模板。
 
-### 2.2 命名、前缀与防遮蔽规范
+### 2.2 手抄短名与命名空间
 
-多个模板会被同一个 `tests/check-*.cpp` 同时 `#include`，必须遵守以下命名纪律：
-
-1. **全局符号加短模块前缀**：全局数组、计数器与初始化函数带 2–4 字母前缀，避免跨模板重名：
-   - 并查集：`dsu_fa`, `dsu_sz`, `dsu_init`, `dsu_find`
-   - 树剖 / 图论：`fa, dep, sub, son, top, pos, rev`（HLD）；`scc_*`；`mcf_*`；`km_*`；`bl_*`；`krt_*`
-   - 字符串：`ac_*`；`sam_*`；`pam_*`；`t01_*`；`sa, rk, height`
-   - 数据结构：`st`, `st_*`；`bit_*`；`pst_*`；`lc_*`；`fhq_*`；`sgt_*`
+1. **模板内部禁止重复添加模块前缀**。数组、计数器、辅助函数和入口函数直接用短名。SCC 写 `dfn`、`low`、`cnt`、`dfs`、`init`，不要写 `scc_dfn`、`scc_low`、`scc_count`、`scc_dfs`、`scc_init`，也不要在模块内部反复写 `SCC::`。保留能说明操作含义的名称（如 `max_xor`）及 §2.3 的容量常量。
 2. **禁止遮蔽 `std::` 常用标识符**：在 `using namespace std;` 下，严禁将变量/数组命名为 `next`、`prev`、`reverse`、`left`、`right`、`rank`、`count`、`hash`、`min`、`max`、`y0`、`y1`（数学库 `<cmath>` 历史符号）。
 3. **统一短竞赛变量名**：
    - 点数/边数/长度：`n, m, k, q, len`
    - 树/图常用：`u, v, w, p, fa, dep, dfn, low, sz, son, top, head, cnt, cur, dis, pre, vis`
    - 指针/区间：`l, r, mid, ql, qr, lo, hi, piv`
+
+多个模板会被同一个测试文件同时 `#include`。容易重名的模块用短命名空间隔开，内部仍用平铺数组和裸函数。`#include` 和独立编译用的 `main` 放在命名空间外。示例节选自并查集：
+
+```cpp
+namespace DSU {
+constexpr int DSU_N = 200005;
+int fa[DSU_N], sz[DSU_N];
+void init(int n) {
+    iota(fa + 1, fa + n + 1, 1);
+    fill_n(sz + 1, n, 1);
+}
+int find(int x) {
+    return fa[x] == x ? x : fa[x] = find(fa[x]);
+}
+} // namespace DSU
+```
+
+- **外部调用**：测试、示例和章节用法写 `DSU::init(n)`、`DSU::find(x)`。一个模块调用另一个模块时也写清归属，例如线段树分治中调用 `RDSU::init(N)`。改名时同步更新所有调用处。
+- **PDF 手抄版**：外层的 `namespace DSU {` 和 `} // namespace DSU` 必须分别顶格独占一行，名称一致。`build.py` 自动隐藏这两行，并在章节用法和无模块外壳的示例中省去已识别的模块限定。模块内部对其他模块的限定会保留，以免同名调用误递归。
 
 ### 2.3 类型、常量与下标约定
 
@@ -73,9 +86,9 @@ int mod_gauss(vector<vector<ll>> a, int n, ll p, vector<ll>& ans); // 无解返�
 
 ### 2.4 多测安全与初始化红线
 
-- 每个使用全局状态的模板**必须**提供 `*_init(n)`（或在入口函数开头完成状态重置），确保同一进程连续跑多组测试时**零脏数据残留**。
+- 每个使用全局状态的模板**必须**提供 `init(...)`（如 `init(n)`），或在入口函数开头完成状态重置，确保同一进程连续跑多组测试时**零脏数据残留**。
 - **按实际规模 `n` 清空**：多测重置必须使用 `fill_n(arr + 1, n, 0)` 或只清空已用下标，**严禁**在多测函数内对 $2\times 10^5$ 级静态数组做整块 `memset(arr, 0, sizeof(arr))`（会被 $\sum n \le 2\cdot 10^5$ 的多测卡成 TLE）。
-- **静态数组禁止未初始化即读**：如矩阵类静态数组（`km_w`）必须提供 `km_init(n, m, def)` 显式赋值；树上离线/拓扑序循环上界必须使用实际访问数 `used` 而非 `n`，防止非连通图读到上一组数据的残留 `order[]`。
+- **静态数组禁止未初始化即读**：如矩阵类静态数组（如 KM 模块的 `w`）必须提供 `init(n, m, def)` 显式赋值；树上离线/拓扑序循环上界必须使用实际访问数 `used` 而非 `n`，防止非连通图读到上一组数据的残留 `order[]`。
 - **避免启动期大规模构造开销**：自动机/字典树节点数组（如 SAM/PAM/Trie）采用 **1-based（或 `0` 表示空边）+ 零初始化**，禁止写带 `fill_n(go, 26, -1)` 的默认构造函数导致程序启动就写爆几百万字节。
 
 ### 2.5 性能常数、防 Hack 与精度红线

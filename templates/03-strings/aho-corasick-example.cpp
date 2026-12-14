@@ -3,10 +3,10 @@ using namespace std;
 #include "aho-corasick.cpp"
 
 int main() { // PDF: body
-    ac_init();
-    int a = ac_insert("a"), aa = ac_insert("aa");
-    int same = ac_insert("a");
-    ac_build();
-    ac_count("aaa"); // ac_occ[a] = 3, ac_occ[aa] = 2
-    // ac_occ[same] == ac_occ[a]; repeated patterns share an endpoint
+    AC::init();
+    int a = AC::insert("a"), aa = AC::insert("aa");
+    int same = AC::insert("a");
+    AC::build();
+    AC::calc("aaa"); // AC::occ[a] = 3, AC::occ[aa] = 2
+    // AC::occ[same] == AC::occ[a]; repeated patterns share an endpoint
 }

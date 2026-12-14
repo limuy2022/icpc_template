@@ -3,78 +3,80 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../05-number-theory/modular-arithmetic.cpp"
 #endif // PDF: endhide
+namespace PRP {
 // 可持久化文艺平衡树（按子树大小随机合并 + 下传先克隆儿子，支持区间复制）
 constexpr int PRP_M = 4000005;
-int prp_ls[PRP_M], prp_rs[PRP_M], prp_val[PRP_M], prp_sz[PRP_M], prp_tot;
-ll prp_sum[PRP_M];
-bool prp_rev[PRP_M];
-mt19937 prp_rng(random_device{}());
-void prp_init() {
-    prp_tot = 0;
+int ls[PRP_M], rs[PRP_M], val[PRP_M], sz[PRP_M], tot;
+ll sum[PRP_M];
+bool rev[PRP_M];
+mt19937 rng(random_device{}());
+void init() {
+    tot = 0;
 }
-int prp_clone(int u) {
-    int c = ++prp_tot;
-    prp_ls[c] = prp_ls[u], prp_rs[c] = prp_rs[u], prp_val[c] = prp_val[u];
-    prp_sz[c] = prp_sz[u], prp_sum[c] = prp_sum[u], prp_rev[c] = prp_rev[u];
+int clone(int u) {
+    int c = ++tot;
+    ls[c] = ls[u], rs[c] = rs[u], val[c] = val[u];
+    sz[c] = sz[u], sum[c] = sum[u], rev[c] = rev[u];
     return c;
 }
-int prp_node(int v) {
-    int c = ++prp_tot;
-    prp_ls[c] = prp_rs[c] = 0, prp_val[c] = v, prp_sz[c] = 1;
-    prp_sum[c] = v, prp_rev[c] = false;
+int node(int v) {
+    int c = ++tot;
+    ls[c] = rs[c] = 0, val[c] = v, sz[c] = 1;
+    sum[c] = v, rev[c] = false;
     return c;
 }
-void prp_up(int u) {
-    prp_sz[u] = prp_sz[prp_ls[u]] + prp_sz[prp_rs[u]] + 1;
-    prp_sum[u] = prp_sum[prp_ls[u]] + prp_sum[prp_rs[u]] + prp_val[u];
+void up(int u) {
+    sz[u] = sz[ls[u]] + sz[rs[u]] + 1;
+    sum[u] = sum[ls[u]] + sum[rs[u]] + val[u];
 }
-int prp_flip(int u) { // 克隆并立刻交换儿子，不污染历史版本
+int flip(int u) { // 克隆并立刻交换儿子，不污染历史版本
     if (!u) return 0;
-    int c = prp_clone(u);
-    return swap(prp_ls[c], prp_rs[c]), prp_rev[c] ^= 1, c;
+    int c = clone(u);
+    return swap(ls[c], rs[c]), rev[c] ^= 1, c;
 }
-void prp_down(int u) { // 下传前必先克隆左右儿子
-    if (!prp_rev[u]) return;
-    if (prp_ls[u]) prp_ls[u] = prp_flip(prp_ls[u]);
-    if (prp_rs[u]) prp_rs[u] = prp_flip(prp_rs[u]);
-    prp_rev[u] = false;
+void down(int u) { // 下传前必先克隆左右儿子
+    if (!rev[u]) return;
+    if (ls[u]) ls[u] = flip(ls[u]);
+    if (rs[u]) rs[u] = flip(rs[u]);
+    rev[u] = false;
 }
-void prp_split(int u, int k, int& x, int& y) { // 前 k 个放 x，其余放 y
+void split(int u, int k, int& x, int& y) { // 前 k 个放 x，其余放 y
     if (!u) return void(x = y = 0);
-    int c = prp_clone(u);
-    prp_down(c);
-    if (prp_sz[prp_ls[c]] + 1 <= k)
-        x = c, prp_split(prp_rs[c], k - prp_sz[prp_ls[c]] - 1, prp_rs[c], y);
+    int c = clone(u);
+    down(c);
+    if (sz[ls[c]] + 1 <= k)
+        x = c, split(rs[c], k - sz[ls[c]] - 1, rs[c], y);
     else
-        y = c, prp_split(prp_ls[c], k, x, prp_ls[c]);
-    prp_up(c);
+        y = c, split(ls[c], k, x, ls[c]);
+    up(c);
 }
-int prp_merge(int x, int y) { // 按 sz 比例随机选根，复制共享子树不退化
+int merge(int x, int y) { // 按 sz 比例随机选根，复制共享子树不退化
     if (!x || !y) return x | y;
-    if (prp_rng() % (prp_sz[x] + prp_sz[y]) < (unsigned)prp_sz[x]) {
-        int c = prp_clone(x);
-        return prp_down(c), prp_rs[c] = prp_merge(prp_rs[c], y), prp_up(c), c;
+    if (rng() % (sz[x] + sz[y]) < (unsigned)sz[x]) {
+        int c = clone(x);
+        return down(c), rs[c] = merge(rs[c], y), up(c), c;
     }
-    int c = prp_clone(y);
-    return prp_down(c), prp_ls[c] = prp_merge(x, prp_ls[c]), prp_up(c), c;
+    int c = clone(y);
+    return down(c), ls[c] = merge(x, ls[c]), up(c), c;
 }
-int prp_insert(int rt, int p, int v) { // 第 p 个后插入 v（p=0 插开头）
+int insert(int rt, int p, int v) { // 第 p 个后插入 v（p=0 插开头）
     int x, y;
-    return prp_split(rt, p, x, y), prp_merge(prp_merge(x, prp_node(v)), y);
+    return split(rt, p, x, y), merge(merge(x, node(v)), y);
 }
-int prp_erase(int rt, int p) { // 删除第 p 个元素
+int erase(int rt, int p) { // 删除第 p 个元素
     int a, b, c;
-    return prp_split(rt, p, a, c), prp_split(a, p - 1, a, b), prp_merge(a, c);
+    return split(rt, p, a, c), split(a, p - 1, a, b), merge(a, c);
 }
-int prp_reverse(int rt, int l, int r) { // 1-based 翻转区间 [l, r]
+int flip_range(int rt, int l, int r) { // 1-based 翻转区间 [l, r]
     int a, b, c;
-    prp_split(rt, r, a, c), prp_split(a, l - 1, a, b);
-    return prp_merge(prp_merge(a, prp_flip(b)), c);
+    split(rt, r, a, c), split(a, l - 1, a, b);
+    return merge(merge(a, flip(b)), c);
 }
-ll prp_query(int rt, int l, int r) { // 1-based 查询 [l, r] 区间和
+ll query(int rt, int l, int r) { // 1-based 查询 [l, r] 区间和
     int a, b, c;
-    return prp_split(rt, r, a, c), prp_split(a, l - 1, a, b), prp_sum[b];
+    return split(rt, r, a, c), split(a, l - 1, a, b), sum[b];
 }
+} // namespace PRP
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

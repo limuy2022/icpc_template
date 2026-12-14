@@ -23,7 +23,7 @@
 
 # 字符串算法 · AC 自动机
 
-小写英文字母，调用 ac_init() 后插入全部非空模式串，再调用 ac_build()。调用 ac_count(text) 后在 ac_occ 中读各节点的出现次数。
+小写英文字母，调用 AC::init() 后插入全部非空模式串，再调用 AC::build()。调用 AC::calc(text) 后在 AC::occ 中读各节点的出现次数。
 
 ## 01 · Trie、失败指针、补全转移
 
@@ -33,14 +33,14 @@
 
 [C++ 源码](../templates/03-strings/aho-corasick-example.cpp)
 
-- 保存每个模式的终点编号，查询后用 `ac_occ[endpoint]` 读答案。逆 BFS 序沿 fail 累加，包含重叠出现。
-- 节点数不得超过 AC_CAP，含根。ac_build 会补全转移。再次建树前先 ac_init()，重复查询直接调用 ac_count。
+- 保存每个模式的终点编号，查询后用 `AC::occ[endpoint]` 读答案。逆 BFS 序沿 fail 累加，包含重叠出现。
+- 节点数不得超过 AC_CAP，含根。AC::build 会补全转移。再次建树前先 AC::init()，重复查询直接调用 AC::calc。
 - 设模式总长度为 L、节点数为 S、文本长度为 N。插入$\mathcal{O}(L)$，建图$\mathcal{O}(26S)$，单次计数$\mathcal{O}(N + S)$。
 - 适合统计所有模式各自的出现次数。枚举每个匹配的具体位置还需要维护输出链或模式终点信息。
 
 # 字符串算法 · 后缀自动机 SAM
 
-小写英文字母，1-based 状态编号（根为 1，`sam_fa[1] = 0`，`sam_ch[u][c] == 0` 表示无转移），零初始化零开销。
+小写英文字母，1-based 状态编号（根为 1，`SAM::fa[1] = 0`，`SAM::ch[u][c] == 0` 表示无转移），零初始化零开销。
 
 ## 01 · 构造、克隆与桶排汇总
 
@@ -50,8 +50,8 @@
 
 [C++ 源码](../templates/03-strings/suffix-automaton-example.cpp)
 
-- 查询模式非空。走不到转移（`v == 0`）即不存在，走完后 `sam_occ[v]` 是出现次数，包含重叠。
-- 新状态 `sam_occ = 1`，克隆为 `0`；`sam_propagate()` 用桶排 $\mathcal{O}(S)$ 按 `sam_len` 降序汇总，构造完后只调用一次。
+- 查询模式非空。走不到转移（`v == 0`）即不存在，走完后 `SAM::occ[v]` 是出现次数，包含重叠。
+- 新状态 `SAM::occ = 1`，克隆为 `0`；`SAM::propagate()` 用桶排 $\mathcal{O}(S)$ 按 `SAM::len` 降序汇总，构造完后只调用一次。
 - 构造与汇总均为 $\mathcal{O}(n)$，空间 $\mathcal{O}(26S)$。预留 `SAM_CAP` 至少为 `2n + 5`。
 
 # 字符串算法 · 后缀数组 SA、LCP
@@ -92,7 +92,7 @@
 
 - **适用问题**：`min_representation` 求循环同构最小字典序起点；`01-Trie` 求集合最大异或对。
 - **复杂度**：最小表示法 $\mathcal{O}(n)$；01-Trie 插入与查询均 $\mathcal{O}(31)$。
-- **用法**：`min_representation(s)` 返回 0-based 起点；01-Trie 先 `t01_init()` → `t01_insert(x)` → `t01_max_xor(x)`。
+- **用法**：`min_representation(s)` 返回 0-based 起点；01-Trie 先 `T01::init()` → `T01::insert(x)` → `T01::max_xor(x)`。
 
 [C++ 源码](../templates/03-strings/min-rep-trie.cpp)
 
@@ -100,20 +100,20 @@
 
 - **适用问题**：统计本质不同回文子串数、每个回文子串出现次数、以每个位置结尾的最长回文长度、最小回文划分。
 - **复杂度**：时间 $\mathcal{O}(n)$，空间 $\mathcal{O}(26n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`pam_init()` → 逐字符 `pam_extend(ch)` → 结束后调一次 `pam_propagate()`；本质不同回文数为 `pam_sz - 2`，节点 `u >= 2` 的长度与出现次数为 `pam_len[u]`、`pam_cnt[u]`。
+- **用法**：`PAM::init()` → 逐字符 `PAM::extend(ch)` → 结束后调一次 `PAM::propagate()`；本质不同回文数为 `PAM::sz - 2`，节点 `u >= 2` 的长度与出现次数为 `PAM::len[u]`、`PAM::cnt[u]`。
 
 [C++ 源码](../templates/03-strings/pam.cpp)
 
 ## 高频应用与转化
 
-- **双回文拼串（最长两段回文之和）**：正反各跑一次 PAM，记下以每个位置结尾的最长回文 `pam_len[pam_last]`，枚举断点合并。
+- **双回文拼串（最长两段回文之和）**：正反各跑一次 PAM，记下以每个位置结尾的最长回文 `PAM::len[PAM::last]`，枚举断点合并。
 - **两串公共回文子串对数**：对两串分别建 PAM，从各自偶根 `0` 和奇根 `1` 同步 DFS 相同字符转移边，累加 `cnt1[u] * cnt2[v]`。
 - **$\mathcal{O}(n \log n)$ 最小回文划分 DP**：同一条 fail 链按公差 `diff[u] = len[u] - len[fail[u]]` 最多分 $\mathcal{O}(\log n)$ 组等差数列，维护 `slink[u]` 跳链头批量转移。
 
 # 字符串算法 · 广义后缀自动机（GSAM）
 
 - **适用问题**：多模式串集合的公共子串、本质不同子串总数、多串子串出现次数统计。
-- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`gsam_insert_trie`），再 `gsam_build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
+- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`GSAM::insert_trie`），再 `GSAM::build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
 
 [C++ 源码](../templates/03-strings/general-sam.cpp)
 

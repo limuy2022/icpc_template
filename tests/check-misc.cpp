@@ -10,11 +10,16 @@
 #include "templates/06-geometry/half-plane-inter.cpp"
 #include "templates/06-geometry/circle-ops.cpp"
 #include "templates/07-graphs/hld.cpp"
+using HLD::build_hld;
+using HLD::fa;
 #include "templates/07-graphs/euler-path.cpp"
 #include "templates/07-graphs/virtual-tree.cpp"
 #include "templates/07-graphs/blossom.cpp"
+using BL::blossom;
 #include "templates/07-graphs/dmst.cpp"
 #include "templates/07-graphs/kruskal-tree.cpp"
+using KRT::build_kruskal_tree;
+using KRT::KEdge;
 #include "templates/11-fft/fft.cpp"
 #include "templates/11-fft/ntt.cpp"
 #include "templates/11-fft/fwt.cpp"
@@ -42,9 +47,9 @@ int main() {
                 assert((dh.get(i, j) == dh.get(k, k + len)) ==
                        (s.substr(i, len) == s.substr(k, len)));
             }
-        pam_init();
-        for (char c : s) pam_extend(c);
-        pam_propagate();
+        PAM::init();
+        for (char c : s) PAM::extend(c);
+        PAM::propagate();
         map<string, int> pal;
         for (int i = 0; i < n; ++i)
             for (int j = i + 1; j <= n; ++j) {
@@ -52,9 +57,9 @@ int main() {
                 reverse(r.begin(), r.end());
                 if (t == r) ++pal[t];
             }
-        assert(pam_sz - 2 == (int)pal.size());
+        assert(PAM::sz - 2 == (int)pal.size());
         long long tot_pal = 0, ref_tot = 0;
-        for (int u = 2; u < pam_sz; ++u) tot_pal += pam_cnt[u];
+        for (int u = 2; u < PAM::sz; ++u) tot_pal += PAM::cnt[u];
         for (auto& [k, v] : pal) ref_tot += v;
         assert(tot_pal == ref_tot);
 
@@ -63,13 +68,13 @@ int main() {
         int mr = min_representation(s);
         assert(s.substr(mr) + s.substr(0, mr) == best_rot);
 
-        t01_init();
+        T01::init();
         vector<int> xs(1 + rng() % 20);
-        for (int& x : xs) x = rng() % 100000, t01_insert(x);
+        for (int& x : xs) x = rng() % 100000, T01::insert(x);
         for (int q = 0; q < 10; ++q) {
             int y = rng() % 100000, best = 0;
             for (int x : xs) best = max(best, x ^ y);
-            assert(t01_max_xor(y) == best);
+            assert(T01::max_xor(y) == best);
         }
     }
 
@@ -145,7 +150,7 @@ int main() {
         set<int> vset(vnodes.begin(), vnodes.end());
         for (int x : keys) assert(vset.count(x));
         for (int x : keys)
-            for (int y : keys) assert(vset.count(hld_lca(x, y)));
+            for (int y : keys) assert(vset.count(HLD::lca(x, y)));
 
         // Blossom vs exact bitmask DP on general graphs (n <= 10)
         int bn = 2 + rng() % 9;
@@ -171,9 +176,9 @@ int main() {
         assert(got_m == dp[(1 << bn) - 1]);
         int paired = 0;
         for (int u = 1; u <= bn; ++u)
-            if (bl_match[u]) {
-                assert(bl_match[bl_match[u]] == u);
-                assert(adj_mask[u - 1] >> (bl_match[u] - 1) & 1);
+            if (BL::match[u]) {
+                assert(BL::match[BL::match[u]] == u);
+                assert(adj_mask[u - 1] >> (BL::match[u] - 1) & 1);
                 ++paired;
             }
         assert(paired == 2 * got_m);
@@ -231,10 +236,10 @@ int main() {
                 if (floyd[u][v] >= LLONG_MAX / 4) continue;
                 // Climb in Kruskal tree to find LCA
                 vector<int> anc(tot + 1);
-                for (int x = u; x; x = krt_fa[x]) anc[x] = 1;
+                for (int x = u; x; x = KRT::fa[x]) anc[x] = 1;
                 int lca = v;
-                while (!anc[lca]) lca = krt_fa[lca];
-                assert(krt_val[lca] == floyd[u][v]);
+                while (!anc[lca]) lca = KRT::fa[lca];
+                assert(KRT::val[lca] == floyd[u][v]);
             }
     }
 

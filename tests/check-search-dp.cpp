@@ -38,12 +38,12 @@ int main() {
     for (int tc = 0; tc < 50; ++tc) {
         int rows = 1 + rng() % 8, cols = 1 + rng() % 6;
         vector<int> masks(rows);
-        dlx_init(cols);
+        DLX::init(cols);
         for (int r = 0; r < rows; ++r) {
             vector<int> cs;
             for (int c = 0; c < cols; ++c)
                 if (rng() % 3 == 0) masks[r] |= 1 << c, cs.push_back(c + 1);
-            if (!cs.empty()) dlx_add_row(r + 1, cs);
+            if (!cs.empty()) DLX::add_row(r + 1, cs);
         }
         bool brute_ok = false;
         int full = (1 << cols) - 1;
@@ -57,11 +57,11 @@ int main() {
                 }
             if (ok && cov == full) { brute_ok = true; break; }
         }
-        bool got = dlx_dance();
+        bool got = DLX::dance();
         assert(got == brute_ok);
         if (got) {
             int cov = 0;
-            for (int r : dlx_ans) {
+            for (int r : DLX::ans) {
                 assert((cov & masks[r - 1]) == 0);
                 cov |= masks[r - 1];
             }
@@ -168,17 +168,17 @@ int main() {
         int n = 12;
         vector<long long> w(n + 1);
         for (int i = 1; i <= n; ++i) w[i] = int(rng() % 21) - 5;
-        ddp_build(1, 1, n, w.data());
+        DDP::build(1, 1, n, w.data());
         for (int op = 0; op < 60; ++op) {
             int pos = 1 + rng() % n;
             w[pos] = int(rng() % 21) - 5;
-            ddp_update(1, 1, n, pos, w[pos]);
+            DDP::update(1, 1, n, pos, w[pos]);
             long long f0 = 0, f1 = -(1LL << 55);
             for (int i = 1; i <= n; ++i) {
                 long long nf0 = max(f0, f1), nf1 = f0 + w[i];
                 f0 = nf0, f1 = nf1;
             }
-            assert(ddp_query_all() == max(f0, f1));
+            assert(DDP::query_all() == max(f0, f1));
         }
         assert(plug_dp_domino(3, 3) == 0 && plug_dp_domino(1, 2) == 1);
         assert(plug_dp_domino(2, 3) == 3 && plug_dp_domino(2, 4) == 5);

@@ -6,7 +6,7 @@ using namespace std;
 #endif // PDF: endhide
 int subtree_colors[GN];
 void subtree_distinct_colors(const Graph& g, const int col[], int C) {
-    build_hld(g);
+    HLD::build_hld(g);
     int n = g.n;
     static int count[GN];
     fill_n(count, C, 0);
@@ -18,17 +18,18 @@ void subtree_distinct_colors(const Graph& g, const int col[], int C) {
         if (count[c] == 0) --distinct;
     };
     auto add_subtree = [&](int u, int delta) {
-        for (int i = pos[u]; i < pos[u] + sub[u]; ++i) add_vertex(rev[i], delta);
+        for (int i = HLD::pos[u]; i < HLD::pos[u] + HLD::sub[u]; ++i)
+            add_vertex(HLD::rev[i], delta);
     };
     auto dfs = [&](auto&& self, int u, bool keep) -> void {
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
-            if (fa[v] == u && v != son[u]) self(self, v, false);
+            if (HLD::fa[v] == u && v != HLD::son[u]) self(self, v, false);
         }
-        if (son[u] != -1) self(self, son[u], true);
+        if (HLD::son[u] != -1) self(self, HLD::son[u], true);
         for (int id = g.head[u]; id; id = g.line[id].next) {
             int v = g.line[id].v;
-            if (fa[v] == u && v != son[u]) add_subtree(v, 1);
+            if (HLD::fa[v] == u && v != HLD::son[u]) add_subtree(v, 1);
         }
         add_vertex(u, 1);
         subtree_colors[u] = distinct;

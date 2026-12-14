@@ -2,6 +2,7 @@
 #include "templates/05-number-theory/modular-arithmetic.cpp"
 #include "templates/02-common/forward-star.cpp"
 #include "templates/07-graphs/min-cost-flow.cpp"
+using MCF::min_cost_flow;
 #include "templates/07-graphs/min-cost-flow-ext.cpp"
 #include "templates/07-graphs/dinic.cpp"
 #undef int
@@ -14,7 +15,7 @@ int main() {
         t = n;
         cnt = 1;
         memset(head, 0, sizeof head);
-        mcf_init(n);
+        MCF::init(n);
         struct Arc {
             int from, to, capacity, cost;
         };
@@ -26,7 +27,7 @@ int main() {
                     arcs.push_back({u, v, cap, cost});
                     add(u, v, cap);
                     add(v, u, 0);
-                    mcf_add(u, v, cap, cost);
+                    MCF::add(u, v, cap, cost);
                 }
         ll best_cut = LLONG_MAX;
         auto cut_value = [&](int mask) {
@@ -71,25 +72,25 @@ int main() {
         assert(flow == best_flow && cost == best_cost);
 
         // Verify allow_stop=true (minimum-cost arbitrary flow)
-        mcf_init(n);
-        for (auto arc : arcs) mcf_add(arc.from, arc.to, arc.capacity, arc.cost);
+        MCF::init(n);
+        for (auto arc : arcs) MCF::add(arc.from, arc.to, arc.capacity, arc.cost);
         auto [aflow, acost] = min_cost_flow(s, t, LLONG_MAX, true);
         assert(acost == any_cost && aflow >= 0);
 
-        // Verify bmcf_solve with general cyclic negative-cost edges + lower bounds
+        // Verify BMCF::solve with general cyclic negative-cost edges + lower bounds
         int bn = 2 + rng() % 4;
         struct BArc {
             int u, v, lo, hi, cost;
         };
         vector<BArc> barcs;
-        bmcf_init(bn);
+        BMCF::init(bn);
         for (int i = 0; i < 6; ++i) {
             int u = 1 + rng() % bn, v = 1 + rng() % bn;
             if (u == v) continue;
             int lo = rng() % 2, hi = lo + rng() % 3;
             int c = int(rng() % 9) - 4; // allows negative cycles
             barcs.push_back({u, v, lo, hi, c});
-            bmcf_add(u, v, lo, hi, c);
+            BMCF::add(u, v, lo, hi, c);
         }
         int bbal[7]{};
         int bf_max = -1, bc_min = INT_MAX;
@@ -110,7 +111,7 @@ int main() {
             }
         };
         enum_b(enum_b, 0, 0);
-        auto [gf, gc] = bmcf_solve(1, bn);
+        auto [gf, gc] = BMCF::solve(1, bn);
         assert(gf == bf_max && (bf_max == -1 || gc == bc_min));
     }
 
@@ -121,7 +122,7 @@ int main() {
         while (T == S) T = 1 + rng() % N;
         n = N, s = S, t = T, cnt = 1;
         fill_n(head + 1, N, 0);
-        mcf_init(N);
+        MCF::init(N);
 
         // Random node potentials ensure no negative cycles even with negative edge costs
         vector<int> pot(N + 1);
@@ -139,7 +140,7 @@ int main() {
             int cost = (trial % 2 == 0) ? (int)(rng() % 10) : (pot[v] - pot[u] + int(rng() % 6));
             es.push_back({u, v, cap, cost});
             add(u, v, cap), add(v, u, 0);
-            mcf_add(u, v, cap, cost);
+            MCF::add(u, v, cap, cost);
         }
 
         // Dinic vs min-cut enumeration on general directed graph

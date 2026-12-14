@@ -5,6 +5,7 @@
 #include "templates/05-number-theory/multiplicative-order.cpp"
 #include "templates/05-number-theory/bsgs.cpp"
 #include "templates/05-number-theory/min25-sieve.cpp"
+using M25::min25_solve;
 #include "templates/05-number-theory/pn-sieve.cpp"
 #include "templates/05-number-theory/kth-residue.cpp"
 #include "templates/05-number-theory/universal-euclid.cpp"
@@ -28,10 +29,10 @@ int main() {
                     if (x % p == 0) {
                         long long pe = 1;
                         while (x % p == 0) x /= p, pe *= p;
-                        fv = fv * (pe % M25_MOD) % M25_MOD * ((pe - 1) % M25_MOD) % M25_MOD;
+                        fv = fv * (pe % M25::M25_MOD) % M25::M25_MOD * ((pe - 1) % M25::M25_MOD) % M25::M25_MOD;
                     }
-                if (x > 1) fv = fv * x % M25_MOD * (x - 1) % M25_MOD;
-                s = (s + fv) % M25_MOD;
+                if (x > 1) fv = fv * x % M25::M25_MOD * (x - 1) % M25::M25_MOD;
+                s = (s + fv) % M25::M25_MOD;
             }
             return s;
         };
@@ -47,7 +48,7 @@ int main() {
             for (int i = 0; i < e; ++i) r *= p;
             return r;
         };
-        auto sum_g = [](long long n) { return n * (n + 1) / 2 % M25_MOD; };
+        auto sum_g = [](long long n) { return n * (n + 1) / 2 % M25::M25_MOD; };
         for (int n : {1, 2, 12, 120}) {
             long long exp = 0;
             for (int i = 1; i <= n; ++i) {
@@ -57,12 +58,12 @@ int main() {
                     if (x % p == 0) {
                         int e = 0;
                         while (x % p == 0) x /= p, ++e;
-                        fv = fv * f_pe(p, e) % M25_MOD;
+                        fv = fv * f_pe(p, e) % M25::M25_MOD;
                     }
-                if (x > 1) fv = fv * f_pe(x, 1) % M25_MOD;
-                exp = (exp + fv) % M25_MOD;
+                if (x > 1) fv = fv * f_pe(x, 1) % M25::M25_MOD;
+                exp = (exp + fv) % M25::M25_MOD;
             }
-            assert(pn_sieve(n, M25_MOD, f_pe, g_pe, sum_g) == exp);
+            assert(pn_sieve(n, M25::M25_MOD, f_pe, g_pe, sum_g) == exp);
         }
     }
 

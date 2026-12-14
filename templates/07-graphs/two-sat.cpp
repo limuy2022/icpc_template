@@ -6,8 +6,8 @@ using namespace std;
 #endif // PDF: endhide
 void add_or(int i, bool a, int j, bool b) {
     int x = 2 * i - 1 + a, y = 2 * j - 1 + b;
-    scc_add(2 * i - a, y);
-    scc_add(2 * j - b, x);
+    SCC::add(2 * i - a, y);
+    SCC::add(2 * j - b, x);
 }
 void imply(int i, bool a, int j, bool b) {
     add_or(i, !a, j, b); // (x_i=a) => (x_j=b)
@@ -17,10 +17,10 @@ void force(int i, bool value) {
 }
 int sat_value[GN];
 bool solve_2sat(int n) {
-    scc_build();
+    SCC::build();
     for (int i = 1; i <= n; ++i) {
-        if (scc_id[2 * i] == scc_id[2 * i - 1]) return false;
-        sat_value[i] = scc_id[2 * i] < scc_id[2 * i - 1];
+        if (SCC::id[2 * i] == SCC::id[2 * i - 1]) return false;
+        sat_value[i] = SCC::id[2 * i] < SCC::id[2 * i - 1];
     }
     return true;
 }

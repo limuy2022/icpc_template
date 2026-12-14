@@ -5,6 +5,7 @@
 #include "templates/07-graphs/tree-diam-lca.cpp"
 #include "templates/07-graphs/kth-path.cpp"
 #include "templates/07-graphs/centroid-decomp.cpp"
+using CD::centroid_decomp_pairs;
 #include "templates/07-graphs/steiner-tree.cpp"
 #include "templates/07-graphs/bounded-flow.cpp"
 #include "templates/07-graphs/stoer-wagner.cpp"
@@ -88,14 +89,14 @@ int main() {
                 }
             }
             assert(tree_diameter(n, tw).first == best_d);
-            elca_build(n, 1, tu);
+            ELCA::build(n, 1, tu);
             for (int u = 1; u <= n; ++u)
                 for (int v = 1; v <= n; ++v) {
                     int a = u, b = v;
                     while (dep[a] > dep[b]) a = par[a];
                     while (dep[b] > dep[a]) b = par[b];
                     while (a != b) a = par[a], b = par[b];
-                    assert(elca_query(u, v) == a);
+                    assert(ELCA::query(u, v) == a);
                 }
             // Random DAG topo sort
             vector<vector<int>> dag(n + 1);
@@ -150,11 +151,11 @@ int main() {
     // 4. Centroid decomposition vs O(n^2) all-pairs (multi-test + n=1 + K=0)
     for (int tc = 0; tc < 80; ++tc) {
         int n = 1 + rng() % 18;
-        cd_init(n);
+        CD::init(n);
         vector<vector<pair<int, int>>> g(n + 1);
         for (int v = 2; v <= n; ++v) {
             int p = 1 + rng() % (v - 1), w = rng() % 10;
-            cd_g[p].push_back({v, w}), cd_g[v].push_back({p, w});
+            CD::g[p].push_back({v, w}), CD::g[v].push_back({p, w});
             g[p].push_back({v, w}), g[v].push_back({p, w});
         }
         int K = tc == 0 ? 0 : (int)(rng() % 25);
@@ -207,18 +208,18 @@ int main() {
 
     // 6. Bounded flow: feasible max/min + infeasible cases + multi-test
     {
-        bf_init(4);
-        bf_add(1, 2, 2, 5), bf_add(1, 3, 1, 4), bf_add(2, 4, 1, 3);
-        bf_add(3, 4, 2, 5), bf_add(2, 3, 0, 2);
-        assert(bf_solve(1, 4, false) == 8);
-        bf_init(4);
-        bf_add(1, 2, 2, 5), bf_add(1, 3, 1, 4), bf_add(2, 4, 1, 3);
-        bf_add(3, 4, 2, 5), bf_add(2, 3, 0, 2);
-        assert(bf_solve(1, 4, true) == 3);
+        BF::init(4);
+        BF::add(1, 2, 2, 5), BF::add(1, 3, 1, 4), BF::add(2, 4, 1, 3);
+        BF::add(3, 4, 2, 5), BF::add(2, 3, 0, 2);
+        assert(BF::solve(1, 4, false) == 8);
+        BF::init(4);
+        BF::add(1, 2, 2, 5), BF::add(1, 3, 1, 4), BF::add(2, 4, 1, 3);
+        BF::add(3, 4, 2, 5), BF::add(2, 3, 0, 2);
+        assert(BF::solve(1, 4, true) == 3);
         // Infeasible lower bound
-        bf_init(3);
-        bf_add(1, 2, 5, 6), bf_add(2, 3, 0, 3);
-        assert(bf_solve(1, 3, false) == -1);
+        BF::init(3);
+        BF::add(1, 2, 5, 6), BF::add(2, 3, 0, 3);
+        assert(BF::solve(1, 3, false) == -1);
     }
 
     // 7. Stoer-Wagner & Gomory-Hu vs 2^(n-1)-1 brute cut enumeration (incl. disconnected)
@@ -289,14 +290,14 @@ int main() {
     // 9. Dominator tree vs brute-force node-removal reachability (100 random directed graphs)
     for (int tc = 0; tc < 100; ++tc) {
         int n = 1 + rng() % 12;
-        dom_init(n);
+        DOM::init(n);
         vector<vector<int>> g(n + 1);
         int m = rng() % (n * 3 + 1);
         for (int i = 0; i < m; ++i) {
             int u = 1 + rng() % n, v = 1 + rng() % n;
-            dom_g[u].push_back(v), g[u].push_back(v);
+            DOM::g[u].push_back(v), g[u].push_back(v);
         }
-        dom_build(1);
+        DOM::build(1);
         auto reach = [&](int ban) {
             vector<bool> vis(n + 1);
             if (ban == 1) return vis;
@@ -312,11 +313,11 @@ int main() {
         };
         auto r0 = reach(0);
         for (int u = 1; u <= n; ++u) {
-            assert((dom_idom[u] != 0) == r0[u]);
+            assert((DOM::idom[u] != 0) == r0[u]);
             if (!r0[u]) continue;
-            // Collect all dominators of u via dom_idom chain
+            // Collect all dominators of u via DOM::idom chain
             vector<bool> chain(n + 1);
-            for (int x = u;; x = dom_idom[x]) {
+            for (int x = u;; x = DOM::idom[x]) {
                 chain[x] = true;
                 if (x == 1) break;
             }

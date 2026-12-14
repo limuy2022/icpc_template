@@ -14,12 +14,12 @@ struct BeamTrace {
 template <class Expand>
 pair<long long, vector<int>> beam_search(BeamNode init, int steps, int width,
                                          Expand expand, int max_branch = 8) {
-    int ht_sz = 1;
-    while (ht_sz < width * max_branch * 2) ht_sz <<= 1;
-    int mask = ht_sz - 1, stamp = 0;
-    // ht_vis[s]==stamp 表示槽位本层已占，换层只需 ++stamp 即 O(1) 清空
-    vector<uint64_t> ht_key(ht_sz);
-    vector<int> ht_vis(ht_sz), ht_idx(ht_sz), ord, cand_par, cand_mv;
+    int sz = 1;
+    while (sz < width * max_branch * 2) sz <<= 1;
+    int mask = sz - 1, stamp = 0;
+    // vis[s]==stamp 表示槽位本层已占，换层只需 ++stamp 即 O(1) 清空
+    vector<uint64_t> key(sz);
+    vector<int> vis(sz), idx(sz), ord, cand_par, cand_mv;
     vector<BeamTrace> trace = {{-1, -1}};
     vector<BeamNode> cur = {init}, cand;
     trace.reserve((size_t)steps * width + 1);
@@ -31,15 +31,15 @@ pair<long long, vector<int>> beam_search(BeamNode init, int steps, int width,
         for (const auto& u : cur) {
             expand(u, [&](long long sc, uint64_t h, int mv, int st) {
                 int s = (int)(h & mask); // 线性探测找空位或同哈希槽位
-                while (ht_vis[s] == stamp && ht_key[s] != h) s = (s + 1) & mask;
-                if (ht_vis[s] == stamp) { // 已存在同哈希状态：只保留更高分
-                    int id = ht_idx[s];
+                while (vis[s] == stamp && key[s] != h) s = (s + 1) & mask;
+                if (vis[s] == stamp) { // 已存在同哈希状态：只保留更高分
+                    int id = idx[s];
                     if (sc > cand[id].score)
                         cand[id] = {sc, h, 0, st}, cand_par[id] = u.trace_id,
                         cand_mv[id] = mv;
                     return;
                 }
-                ht_vis[s] = stamp, ht_key[s] = h, ht_idx[s] = (int)cand.size();
+                vis[s] = stamp, key[s] = h, idx[s] = (int)cand.size();
                 cand.push_back({sc, h, 0, st});
                 cand_par.push_back(u.trace_id), cand_mv.push_back(mv);
             });

@@ -1,41 +1,43 @@
 #include <bits/stdc++.h>
 using namespace std;
+namespace LT {
 // 左偏树（小根可并堆，1-based）
 constexpr int LT_N = 200005;
-long long lt_val[LT_N];
-int lt_ls[LT_N], lt_rs[LT_N], lt_dist[LT_N], lt_fa[LT_N];
-bool lt_del[LT_N];
-void lt_init(int n, const long long* a) {
+long long val[LT_N];
+int ls[LT_N], rs[LT_N], dist[LT_N], fa[LT_N];
+bool del[LT_N];
+void init(int n, const long long* a) {
     for (int i = 1; i <= n; ++i) {
-        lt_val[i] = a[i], lt_fa[i] = i;
-        lt_ls[i] = lt_rs[i] = lt_dist[i] = 0, lt_del[i] = false;
+        val[i] = a[i], fa[i] = i;
+        ls[i] = rs[i] = dist[i] = 0, del[i] = false;
     }
 }
-int lt_find(int x) {
-    return lt_fa[x] == x ? x : lt_fa[x] = lt_find(lt_fa[x]);
+int find(int x) {
+    return fa[x] == x ? x : fa[x] = find(fa[x]);
 }
-int lt_merge(int x, int y) {
+int merge(int x, int y) {
     if (!x || !y) return x | y;
-    if (lt_val[x] > lt_val[y] || (lt_val[x] == lt_val[y] && x > y)) swap(x, y);
-    lt_rs[x] = lt_merge(lt_rs[x], y);
-    if (lt_dist[lt_ls[x]] < lt_dist[lt_rs[x]]) swap(lt_ls[x], lt_rs[x]);
-    lt_dist[x] = lt_dist[lt_rs[x]] + 1;
-    lt_fa[lt_ls[x]] = lt_fa[lt_rs[x]] = lt_fa[x] = x;
+    if (val[x] > val[y] || (val[x] == val[y] && x > y)) swap(x, y);
+    rs[x] = merge(rs[x], y);
+    if (dist[ls[x]] < dist[rs[x]]) swap(ls[x], rs[x]);
+    dist[x] = dist[rs[x]] + 1;
+    fa[ls[x]] = fa[rs[x]] = fa[x] = x;
     return x;
 }
-void lt_unite(int x, int y) {
-    if (lt_del[x] || lt_del[y]) return;
-    x = lt_find(x), y = lt_find(y);
-    if (x != y) lt_merge(x, y);
+void unite(int x, int y) {
+    if (del[x] || del[y]) return;
+    x = find(x), y = find(y);
+    if (x != y) merge(x, y);
 }
-pair<long long, int> lt_pop(int x) {
-    if (lt_del[x]) return {0, -1};
-    x = lt_find(x), lt_del[x] = true;
-    int nr = lt_merge(lt_ls[x], lt_rs[x]);
-    lt_fa[lt_ls[x]] = lt_fa[lt_rs[x]] = lt_fa[x] = nr;
-    lt_ls[x] = lt_rs[x] = lt_dist[x] = 0;
-    return {lt_val[x], x};
+pair<long long, int> pop(int x) {
+    if (del[x]) return {0, -1};
+    x = find(x), del[x] = true;
+    int nr = merge(ls[x], rs[x]);
+    fa[ls[x]] = fa[rs[x]] = fa[x] = nr;
+    ls[x] = rs[x] = dist[x] = 0;
+    return {val[x], x};
 }
+} // namespace LT
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

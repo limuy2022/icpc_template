@@ -64,6 +64,32 @@ def register_font(path):
     raise SystemExit("找不到可嵌入的中文 TrueType 字体，请用 --font 指定字体文件。")
 
 
+# clang-format 为模板外层命名空间生成带名称的结束注释。
+CPP_NS_OPEN = re.compile(r"^namespace (\w+) \{$", re.MULTILINE)
+CPP_NS_CLOSE = re.compile(r"^} // namespace (\w+)$", re.MULTILINE)
+
+
+@lru_cache(maxsize=1)
+def module_prefix():
+    names = set()
+    for path in (ROOT / "templates").rglob("*.cpp"):
+        text = path.read_text(encoding="utf-8")
+        names.update(set(CPP_NS_OPEN.findall(text)) & set(CPP_NS_CLOSE.findall(text)))
+    return re.compile(r"\b(?:" + "|".join(sorted(names)) + r")::", re.ASCII)
+
+
+def printable_cpp(lines):
+    text = "\n".join(lines)
+    modules = set(CPP_NS_OPEN.findall(text)) & set(CPP_NS_CLOSE.findall(text))
+    prefix = module_prefix()
+    for line in lines:
+        boundary = CPP_NS_OPEN.fullmatch(line) or CPP_NS_CLOSE.fullmatch(line)
+        if boundary and boundary[1] in modules:
+            continue
+        # 模块内部调用其他模板时保留限定，避免 init/add 等误递归。
+        yield line if modules else prefix.sub("", line)
+
+
 def read_cpp(source):
     lines = []
     hidden = False
@@ -78,6 +104,7 @@ def read_cpp(source):
         raise SystemExit(f"{source.name} 缺少 PDF: endhide 标记。")
     if lines[:2] == CPP_PREAMBLE:
         lines = lines[2:]
+    lines = list(printable_cpp(lines))
     if CPP_MAIN not in lines:
         return lines
     start = lines.index(CPP_MAIN)
@@ -97,6 +124,8 @@ def read_catalog():
         code_lang = None
         for number, line in enumerate(chapter.read_text(encoding="utf-8").splitlines(), 1):
             include = SOURCE_INCLUDE.fullmatch(line) if code_lang is None else None
+            if include is None and code_lang in (None, "cpp"):
+                line = module_prefix().sub("", line)
             if include:
                 language, path = include.groups()
                 source = (chapter.parent / path).resolve()
@@ -207,6 +236,29 @@ def inline_items(line, size):
                 yield pdfmetrics.stringWidth(word, font, font_size), (word, font, font_size, bold)
 
 
+def draw_inline_row(pdf, row, x, y):
+    for w, item in row:
+        if isinstance(item[0], str):
+            value, font, zoom, bold = item
+            pdf.setFont(font, zoom)
+            if bold:
+                pdf.saveState()
+                pdf.setLineWidth(zoom * 0.035)
+                pdf._code.append("2 Tr")
+                pdf.drawString(x, y, value)
+                pdf.restoreState()
+            else:
+                pdf.drawString(x, y, value)
+        else:
+            value, depth, factor = item
+            pdf.saveState()
+            pdf.translate(x, y - depth * factor)
+            pdf.scale(factor, factor)
+            renderPDF.draw(value, pdf, 0, 0)
+            pdf.restoreState()
+        x += w
+
+
 def paragraph(pdf, text, y, size, leading):
     rows, row, width = [], [], 0
     for w, item in inline_items(text, size):
@@ -227,28 +279,8 @@ def paragraph(pdf, text, y, size, leading):
                 upper = max(upper, (value.height - depth) * factor)
                 lower = max(lower, depth * factor)
         y -= upper
-        x = MARGIN
         if pdf is not None:
-            for w, item in row:
-                if isinstance(item[0], str):
-                    value, font, zoom, bold = item
-                    pdf.setFont(font, zoom)
-                    if bold:
-                        pdf.saveState()
-                        pdf.setLineWidth(zoom * 0.035)
-                        pdf._code.append("2 Tr")
-                        pdf.drawString(x, y, value)
-                        pdf.restoreState()
-                    else:
-                        pdf.drawString(x, y, value)
-                else:
-                    value, depth, factor = item
-                    pdf.saveState()
-                    pdf.translate(x, y - depth * factor)
-                    pdf.scale(factor, factor)
-                    renderPDF.draw(value, pdf, 0, 0)
-                    pdf.restoreState()
-                x += w
+            draw_inline_row(pdf, row, MARGIN, y)
         y -= max(leading - upper, lower + 1)
     return y
 
@@ -421,14 +453,15 @@ def draw_toc(pdf, pages):
             num_str = str(page_no)
             num_w = pdfmetrics.stringWidth(num_str, "Helvetica-Bold", font_size)
             max_title_w = col_w - num_w - 10
-            label = title
-            while pdfmetrics.stringWidth(label, BODY, font_size) > max_title_w and len(label) > 1:
-                label = label[:-1]
-            if label != title:
-                label = label[:-1] + "…"
-            title_w = pdfmetrics.stringWidth(label, BODY, font_size)
-            pdf.setFont(BODY, font_size)
-            pdf.drawString(x0, y, label)
+            items = list(inline_items(title, font_size))
+            title_w = sum(w for w, _ in items)
+            if title_w > max_title_w:
+                ellipsis = next(inline_items("…", font_size))
+                while items and title_w + ellipsis[0] > max_title_w:
+                    title_w -= items.pop()[0]
+                items.append(ellipsis)
+                title_w += ellipsis[0]
+            draw_inline_row(pdf, items, x0, y)
             dots_space = max_title_w - title_w - 2
             if dots_space > dot_w * 2:
                 pdf.saveState()
@@ -469,7 +502,9 @@ def build_pdf(pages, doc_title="ICPC Template"):
             raise SystemExit(f"第 {page_no} 页《{title}》：{exc}") from exc
         key = f"page-{page_no}"
         pdf.bookmarkPage(key)
-        pdf.addOutlineEntry(f"{page_no}. {title}", key)
+        # PDF 书签只能使用纯文本。
+        bookmark = re.sub(r"\$([^$]+)\$", r"\1", title)
+        pdf.addOutlineEntry(f"{page_no}. {bookmark}", key)
         draw_footer(pdf, page_no, total_pages)
         pdf.showPage()
     pdf.save()

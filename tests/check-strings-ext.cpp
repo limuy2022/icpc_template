@@ -25,16 +25,16 @@ int main() {
             for (char& c : s) c = char('a' + rng() % alpha);
         }
         // 1. Suffix Tree (Ukkonen) vs brute distinct substrings
-        st_init();
-        for (char c : s) st_extend(c);
+        STree::init();
+        for (char c : s) STree::extend(c);
         set<string> subs;
         for (int i = 0; i < (int)s.size(); ++i)
             for (int j = 1; i + j <= (int)s.size(); ++j) subs.insert(s.substr(i, j));
-        assert(st_distinct_substrings() == (long long)subs.size());
+        assert(STree::distinct_substrings() == (long long)subs.size());
 
         // 2. General SAM with 1..4 random strings vs brute
         int k = 1 + rng() % 4;
-        gsam_init();
+        GSAM::init();
         set<string> msubs;
         for (int j = 0; j < k; ++j) {
             string t;
@@ -44,16 +44,16 @@ int main() {
                 t.resize(len);
                 for (char& c : t) c = char('a' + rng() % 3);
             }
-            gsam_insert_trie(t);
+            GSAM::insert_trie(t);
             for (int i = 0; i < (int)t.size(); ++i)
                 for (int l = 1; i + l <= (int)t.size(); ++l) msubs.insert(t.substr(i, l));
         }
-        gsam_build();
-        assert(gsam_distinct_substrings() == (long long)msubs.size());
+        GSAM::build();
+        assert(GSAM::distinct_substrings() == (long long)msubs.size());
 
         // 3. Sequence Automaton vs brute (for |s| <= 12)
         if (s.size() <= 12) {
-            seqa_build(s);
+            SEQA::build(s);
             set<string> seqs;
             for (int m = 1; m < (1 << s.size()); ++m) {
                 string t;
@@ -61,11 +61,11 @@ int main() {
                     if (m >> i & 1) t += s[i];
                 seqs.insert(t);
             }
-            assert(seqa_count_distinct(1000000007) == (long long)seqs.size());
+            assert(SEQA::count_distinct(1000000007) == (long long)seqs.size());
             for (int q = 0; q < 10; ++q) {
                 string pat(1 + rng() % 5, 'a');
                 for (char& c : pat) c = char('a' + rng() % 4);
-                assert(seqa_is_subseq(pat) == (seqs.count(pat) > 0));
+                assert(SEQA::is_subseq(pat) == (seqs.count(pat) > 0));
             }
         }
 

@@ -1,18 +1,24 @@
-# 数据结构 · ST 表与树状数组
+# 数据结构 · ST 表、笛卡尔树与树状数组
 
 ## 01 · ST 表（静态区间最值 / GCD）
 
 - **适用问题**：无修改的静态区间最值（RMQ）、区间 GCD，常配后缀数组 `height[]` 查任意两后缀 LCP。
 - **复杂度**：预处理 $\mathcal{O}(n \log n)$，单次查询 $\mathcal{O}(1)$，空间 $\mathcal{O}(n \log n)$。
-- **用法**：1-based 数组 `a[1..n]` 调 `st_build(a, n)`，查闭区间 `[l, r]` 调 `st_query(l, r)`。
+- **用法**：1-based 数组 `a[1..n]` 调 `RMQ::build(a, n)`，查闭区间 `[l, r]` 调 `RMQ::query(l, r)`。
 
 [C++ 源码](../templates/15-data-structures/sparse-table.cpp)
 
-## 02 · 树状数组（单点加 / 前缀和 / 树上倍增第 k 小）
+## 02 · 笛卡尔树
+
+- 线性构建小根堆，中序遍历为原下标序。区间最小值的位置是两端点的 LCA，等值取左。
+
+[C++ 源码](../templates/15-data-structures/cartesian-tree.cpp)
+
+## 03 · 树状数组（单点加 / 前缀和 / 树上倍增第 k 小）
 
 - **适用问题**：单点加区间和、逆序对、二维偏序，以及权值树状数组上 $\mathcal{O}(\log n)$ 查第 $k$ 小（常数极小）。
 - **复杂度**：单点修改、前缀和、倍增第 $k$ 小均为 $\mathcal{O}(\log n)$，空间 $\mathcal{O}(n)$。
-- **用法**：`bit_init(n)` → `bit_add(i, v)` / `bit_sum(r) - bit_sum(l - 1)`；非负权值表查第 $k$ 小直接调 `bit_kth(k)`。
+- **用法**：`BIT::init(n)` → `BIT::add(i, v)` / `BIT::sum(r) - BIT::sum(l - 1)`；非负权值表查第 $k$ 小直接调 `BIT::kth(k)`。
 
 [C++ 源码](../templates/15-data-structures/fenwick.cpp)
 
@@ -20,7 +26,7 @@
 
 - **适用问题**：静态区间第 $k$ 小、区间值域内元素个数、历史版本单点/区间查询。
 - **复杂度**：建树与单次查询均 $\mathcal{O}(\log V)$，空间 $\mathcal{O}(n \log V)$（`PST_M` 预留 `22 * n` 以上）。
-- **用法**：值域离散化到 `[1, M]`；`pst_init()` 后逐个 `pst_rt[i] = pst_update(pst_rt[i - 1], 1, M, val[i])`；查 `[l, r]` 第 $k$ 小调 `pst_kth(pst_rt[l - 1], pst_rt[r], 1, M, k)`。
+- **用法**：值域离散化到 `[1, M]`；`PST::init()` 后逐个 `PST::rt[i] = PST::update(PST::rt[i - 1], 1, M, val[i])`；查 `[l, r]` 第 $k$ 小调 `PST::kth(PST::rt[l - 1], PST::rt[r], 1, M, k)`。
 
 [C++ 源码](../templates/15-data-structures/persistent-segtree.cpp)
 
@@ -34,7 +40,7 @@
 
 - **适用问题**：动态插入直线/线段并查询单点 $x$ 处的最大（或最小）值，替代复杂斜率优化凸包维护。
 - **复杂度**：全局直线插入 $\mathcal{O}(\log V)$，区间线段插入 $\mathcal{O}(\log^2 V)$，单点查询 $\mathcal{O}(\log V)$。
-- **用法**：`lc_init(n)` → `lc_insert(1, 1, n, ql, qr, {k, b})` 插入定义域 `[ql, qr]` 的直线 → `lc_query(1, 1, n, x)` 查最大值（求最小值改 `>` 为 `<`、初值改 `LLONG_MAX`）。
+- **用法**：`LC::init(n)` → `LC::insert(1, 1, n, ql, qr, {k, b})` 插入定义域 `[ql, qr]` 的直线 → `LC::query(1, 1, n, x)` 查最大值（求最小值改 `>` 为 `<`、初值改 `LLONG_MAX`）。
 
 [C++ 源码](../templates/15-data-structures/li-chao.cpp)
 
@@ -47,23 +53,23 @@
 
 - **适用问题**：PBDS 有序树不支持的**序列区间翻转、区间剪切平移、区间插入删除与懒标记维护**。
 - **复杂度**：$O(n)$ 笛卡尔树建树；单次分裂、合并、翻转、剪切均期望 $\mathcal{O}(\log n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`fhq_init()` → `fhq_root = fhq_build(a, n)`（1-based）→ `fhq_reverse(l, r)` / `fhq_move(l, r, p)`；删除子树可调 `fhq_recycle(u)` 复用空间；若同时维护区间加/推平/翻转，推平覆盖加标记，且维护**不对称信息（最大前后缀、区间哈希）**时翻转须同步 `swap(pre, suf)`。
+- **用法**：`FHQ::init()` → `FHQ::root = FHQ::build(a, n)`（1-based）→ `FHQ::flip_range(l, r)` / `FHQ::move(l, r, p)`；删除子树可调 `FHQ::recycle(u)` 复用空间；若同时维护区间加/推平/翻转，推平覆盖加标记，且维护**不对称信息（最大前后缀、区间哈希）**时翻转须同步 `swap(pre, suf)`。
 
 [C++ 源码](../templates/15-data-structures/fhq-treap.cpp)
 
 # 数据结构 · 无旋 Treap（权值分裂、前驱后继与重叠合并）
 
-- **适用问题**：动态多重集（支持重复值、前后驱、排名、第 $k$ 小），以及**两棵值域有交的平衡树合并**（树上集合合并、区间减 $k$ 后重排等势能题）。
-- **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`fv_merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
-- **用法**：`fv_init()` 后可用多棵根 `int rt = 0`；常规查询 `fv_rank/kth/pre/nxt` 均迭代实现不触发分裂；合并两棵值域有交的树调 `rt = fv_merge_overlap(rt1, rt2)`。
+- **适用问题**：动态多重集的排名、第 $k$ 小、前驱后继及值域重叠合并。
+- **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`FV::merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
+- **用法**：`FV::init()` 后各根置 0。查询无需分裂，合并用 `rt = FV::merge_overlap(x, y)`。
 
 [C++ 源码](../templates/15-data-structures/fhq-val.cpp)
 
 # 数据结构 · 无旋 Treap（维护 fa 指针反查节点位置）
 
 - **适用问题**：序列维护中既要支持**区间翻转/剪切**，又要**给定节点编号反查其当前排名**（如“把编号 `id` 移到队首/查 `id` 排第几”）。
-- **复杂度**：单次 `fp_pos(u)` 沿 `fp_fa` 上跳并自顶向下下传路径懒标记，期望 $\mathcal{O}(\log n)$。
-- **用法**：`fp_init()` 后记录新建节点编号 `id[i] = fp_node(v)` 并合并进 `fp_root`；随时调用 `fp_pos(id[i])` 得当前 1-based 位置。要点：`fp_split` 必须清零分离根的 `fp_fa`，`fp_pos` 统计前必须先自顶向下 `fp_down`。
+- **复杂度**：单次 `FP::pos(u)` 沿 `FP::fa` 上跳并自顶向下下传路径懒标记，期望 $\mathcal{O}(\log n)$。
+- **用法**：`FP::init()` 后记录新建节点编号 `id[i] = FP::node(v)` 并合并进 `FP::root`；随时调用 `FP::pos(id[i])` 得当前 1-based 位置。要点：`FP::split` 必须清零分离根的 `FP::fa`，`FP::pos` 统计前必须先自顶向下 `FP::down`。
 
 [C++ 源码](../templates/15-data-structures/fhq-pos.cpp)
 
@@ -87,22 +93,57 @@
 
 - **适用问题**：树上子树信息合并、SAM `endpos` 集合维护、区间局部排序（把区间分裂成多棵权值线段树再按需合并/分裂）。
 - **复杂度**：单次分裂 $\mathcal{O}(\log V)$，所有合并均摊总计 $\mathcal{O}(n \log V)$，空间 $\mathcal{O}(n \log V)$。
-- **用法**：`sgt_init()` → `sgt_add(rt, 1, V, x, 1)` 插入 → `rt = sgt_merge(rt1, rt2, 1, V)` 合并；`sgt_split_kth(x, y, k)` 保留前 $k$ 小给 `x` 其余给 `y`；`sgt_split_range(x, y, 1, V, ql, qr)` 拆出值域 `[ql, qr]` 到 `y`。
+- **用法**：`SGT::init()` → `SGT::add(rt, 1, V, x, 1)` 插入 → `rt = SGT::merge(rt1, rt2, 1, V)` 合并；`SGT::split_kth(x, y, k)` 保留前 $k$ 小给 `x` 其余给 `y`；`SGT::split_range(x, y, 1, V, ql, qr)` 拆出值域 `[ql, qr]` 到 `y`。
 
 [C++ 源码](../templates/15-data-structures/segtree-merge-split.cpp)
 
-# 数据结构 · 笛卡尔树与带权/可撤销并查集
+# 数据结构 · 普通并查集与带权并查集
 
-- **适用问题**：笛卡尔树用于最值分治/直方图矩形；`wdsu_*` 维护势能差约束；`rdsu_*` 按秩合并支持快照回滚（线段树分治必备）。
-- **复杂度**：笛卡尔树 $\mathcal{O}(n)$；可撤销并查集单次 $\mathcal{O}(\log n)$、回滚均摊 $\mathcal{O}(1)$。
+## 普通并查集（DSU）
 
-[C++ 源码](../templates/15-data-structures/cartesian-tree.cpp)
+- **适用问题**：只加边的连通性、连通块大小。路径压缩配合按大小合并，单次均摊 $\mathcal{O}(\alpha(n))$。
+- **用法**：点号 1..n，先调 `DSU::init(n)`。`DSU::unite(a, b)` 返回是否成功合并，`DSU::find(a) == DSU::find(b)` 判连通，`DSU::sz[DSU::find(a)]` 取块大小。
 
-[C++ 源码](../templates/15-data-structures/dsu-advanced.cpp)
+[C++ 源码](../templates/15-data-structures/dsu.cpp)
+
+## 带权并查集（WDSU）
+
+- **适用问题**：维护势能差，判断新约束与已有约束是否矛盾。
+- **用法**：先调 `WDSU::init(n)`。`WDSU::unite(x, y, w)` 表示 $pot[x]-pot[y]=w$，返回假表示矛盾。
+- 查询先对两点调用 `find`。根相同时，`d[x] - d[y]` 为两点势能差。
+
+[C++ 源码](../templates/15-data-structures/dsu-weighted.cpp)
+
+# 数据结构 · 可撤销并查集（按大小 / 按高度）
+
+- **适用问题**：线段树分治、搜索回溯。以下两版二选一，均不做路径压缩。
+- **复杂度**：查找、合并 $\mathcal{O}(\log n)$，每撤销一次成功合并 $\mathcal{O}(1)$。
+- **用法**：`init(n)` 后记 `int snap = top;`，执行若干次 `unite(x, y)` 后用 `rollback(snap)` 恢复。`comps` 为连通块数，合并失败不入栈。
+
+## 按大小合并（RDSU）
+
+非根的 `sz` 不变，栈只存子根。需要连通块大小时读 `sz[find(x)]`。
+
+[C++ 源码](../templates/15-data-structures/dsu-rollback.cpp)
+
+## 按高度合并（HDSU）
+
+单点高度为 0，等高合并时父根才增高。点号从 1 开始，负号记录这次增高。
+
+[C++ 源码](../templates/15-data-structures/dsu-height.cpp)
+
+# 数据结构 · 可持久化并查集
+
+- **适用问题**：保留历史版本连通性，支持回退到任意版本查询/合并（可持久化数组 + 按秩合并）。
+- **复杂度**：单次查询/合并 $\mathcal{O}(\log^2 n)$，空间 $\mathcal{O}((n+q)\log n)$。
+
+- **用法**：`rt[0] = init(n)`，从版本 `v` 合并用 `rt[i] = unite(rt[v], x, y)`，查询用 `same(rt[v], x, y)`。
+
+[C++ 源码](../templates/15-data-structures/persistent-dsu.cpp)
 
 # 数据结构 · 左偏树与猫树
 
-- **适用问题**：左偏树（`lt_*`）动态合并小根堆并弹出堆顶；猫树（`cat_*`）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
+- **适用问题**：左偏树（`LT`）动态合并小根堆并弹出堆顶；猫树（`CAT`）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
 - **复杂度**：左偏树单次 $\mathcal{O}(\log n)$；猫树预处理 $\mathcal{O}(n \log n)$、查询 $\mathcal{O}(1)$。
 
 [C++ 源码](../templates/15-data-structures/leftist-tree.cpp)
@@ -111,7 +152,7 @@
 
 # 数据结构 · 分块（块状数组）与可持久化 01-Trie
 
-- **适用问题**：分块（`blk_*`）支持区间加与区间查询小于 $v$ 的个数；可持久化 01-Trie（`ptr_*`）求区间最大异或值。
+- **适用问题**：分块（`BLK`）支持区间加与区间查询小于 $v$ 的个数；可持久化 01-Trie（`PTR`）求区间最大异或值。
 - **复杂度**：分块单次 $\mathcal{O}(\sqrt{n \log n})$；可持久化 01-Trie 单次 $\mathcal{O}(\log V)$。
 
 [C++ 源码](../templates/15-data-structures/block-array.cpp)
@@ -132,26 +173,17 @@
 
 [C++ 源码](../templates/15-data-structures/splay.cpp)
 
-# 数据结构 · 可持久化并查集
-
-- **适用问题**：保留历史版本连通性，支持回退到任意版本查询/合并（可持久化数组 + 按秩合并）。
-- **复杂度**：单次查询/合并 $\mathcal{O}(\log^2 n)$，空间 $\mathcal{O}((n+q)\log n)$。
-
-[C++ 源码](../templates/15-data-structures/persistent-dsu.cpp)
-
 # 数据结构 · 可持久化无旋 Treap（权值版）
 
-- **适用问题**：保留全部历史版本的权值平衡树（插入、单点删除、第 $k$ 小、排名、严格前驱与后继）。
-- **复杂度**：单次修改期望 $\mathcal{O}(\log n)$ 时间与空间（约 $2\sim 3\log n$ 个新节点）；`kth/rank/pre/nxt` **纯迭代只读不克隆**，零额外空间。
-- **用法**：`pfhq_init()` 后维护版本数组 `rt[0] = 0`；修改基于 `rt[ver]` 生成新根，查询直接传 `rt[ver]`。
+- **适用问题**：可持久化多重集。修改期望 $\mathcal{O}(\log n)$ 时间与空间，查询不克隆。
+- **用法**：`PFHQ::init()` 后令 `rt[0] = 0`，修改返回新根，查询传版本根。
 
 [C++ 源码](../templates/15-data-structures/persistent-fhq.cpp)
 
 # 数据结构 · 可持久化文艺平衡树（可持久化懒标记与区间复制）
 
-- **适用问题**：带历史版本的序列维护（插入、删除、区间翻转、区间和查询），以及**区间自我复制粘贴**（共享子树 DAG）。
-- **复杂度**：单次操作期望 $\mathcal{O}(\log n)$ 时间与空间。`prp_merge` 按子树大小 `sz` 比例随机选根，避免重复复制同一区间导致树高退化。
-- **用法**：`prp_init()` 后维护版本根 `rt[ver]`；下传翻转标记时通过 `prp_flip` **先克隆儿子再翻转**，绝不污染历史版本；区间复制只需 `prp_split` 拆出 `b` 后再次 `prp_merge` 到目标位置。
+- **适用问题**：历史版本插删、翻转、区间和与复制。单次期望 $\mathcal{O}(\log n)$ 时间与空间。
+- **用法**：`PRP::init()` 后按版本存根。翻转先克隆再改，复制用 `split` 拆出区间再 `merge`。
 
 [C++ 源码](../templates/15-data-structures/persistent-rope.cpp)
 
@@ -171,7 +203,7 @@
 
 # 数据结构 · Link Cut Tree（动态树）
 
-- **适用问题**：动态森林连边（`lct_link`）、删边（`lct_cut`）、连通性判定、单点改权与路径异或和。
+- **适用问题**：动态森林连边（`LCT::link`）、删边（`LCT::cut`）、连通性判定、单点改权与路径异或和。
 - **复杂度**：所有操作均摊 $\mathcal{O}(\log n)$，空间 $\mathcal{O}(n)$。
 
 [C++ 源码](../templates/15-data-structures/lct.cpp)

@@ -1,7 +1,7 @@
 # 搜索 · Dancing Links X（精确覆盖）
 
 - **适用问题**：数独、$N$ 皇后、拼图覆盖等精确覆盖问题（选若干行使每列恰有一个 `1`）。
-- **用法**：`dlx_init(cols)` → 逐行 `dlx_add_row(r, cols)` → `dlx_dance()` 返回是否有解，选中行号存于 `dlx_ans`。
+- **用法**：`DLX::init(cols)` → 逐行 `DLX::add_row(r, cols)` → `DLX::dance()` 返回是否有解，选中行号存于 `DLX::ans`。
 
 [C++ 源码](../templates/20-search-dp/dlx.cpp)
 

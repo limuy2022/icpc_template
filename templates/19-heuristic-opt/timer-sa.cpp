@@ -9,19 +9,20 @@ struct Timer {
     }
 };
 // 2. 极速伪随机（适合 SA 热循环，比 mt19937 更轻量）
-uint64_t sa_rng = random_device{}() | 1ULL;
-uint64_t sa_next() {
-    uint64_t x = sa_rng;
+namespace SA {
+uint64_t rng = random_device{}() | 1ULL;
+uint64_t rnd() {
+    uint64_t x = rng;
     x ^= x << 13, x ^= x >> 7, x ^= x << 17;
-    return sa_rng = x;
+    return rng = x;
 }
-double sa_real() {
-    return (sa_next() >> 11) * 0x1.0p-53;
+double rand01() {
+    return (rnd() >> 11) * 0x1.0p-53;
 } // [0, 1)
 
 // 3. 时间驱动模拟退火模板（以最小化 TSP 路径长度为例，可按题替换状态与邻域）
-pair<double, vector<int>> sa_tsp(const vector<vector<double>>& dist, double limit_ms,
-                                 double T0 = 100.0, double T1 = 1e-3) {
+pair<double, vector<int>> tsp(const vector<vector<double>>& dist, double limit_ms,
+                              double T0 = 100.0, double T1 = 1e-3) {
     int n = (int)dist.size();
     vector<int> cur(n), best(n);
     iota(cur.begin(), cur.end(), 0);
@@ -42,14 +43,14 @@ pair<double, vector<int>> sa_tsp(const vector<vector<double>>& dist, double limi
             T = T0 * pow(T1 / T0, prog); // 指数降温
         }
         // 邻域：2-opt 翻转区间 [l, r]，O(1) 算增量 delta
-        int l = (int)(sa_next() % n), r = (int)(sa_next() % n);
+        int l = (int)(rnd() % n), r = (int)(rnd() % n);
         if (l == r) continue;
         if (l > r) swap(l, r);
         if (l == 0 && r == n - 1) continue;
         int pl = (l - 1 + n) % n, nr = (r + 1) % n;
         double delta = (dist[cur[pl]][cur[r]] + dist[cur[l]][cur[nr]]) -
                        (dist[cur[pl]][cur[l]] + dist[cur[r]][cur[nr]]);
-        if (delta <= 0 || sa_real() < exp(-delta / T)) {
+        if (delta <= 0 || rand01() < exp(-delta / T)) {
             reverse(cur.begin() + l, cur.begin() + r + 1);
             cur_e += delta;
             if (cur_e < best_e) best_e = cur_e, best = cur;
@@ -57,6 +58,7 @@ pair<double, vector<int>> sa_tsp(const vector<vector<double>>& dist, double limi
     }
     return {best_e, best};
 }
+} // namespace SA
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

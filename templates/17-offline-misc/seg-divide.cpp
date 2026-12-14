@@ -1,38 +1,40 @@
 #include <bits/stdc++.h>
 using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
-#include "../15-data-structures/dsu-advanced.cpp"
+#include "../15-data-structures/dsu-rollback.cpp"
 #endif // PDF: endhide
-// 线段树分治（时间轴 [1..T] 动态加删边维护连通块数，依赖 rdsu_*）
+namespace SD {
+// 线段树分治（时间轴 [1..T] 动态加删边维护连通块数，依赖 RDSU）
 constexpr int SD_T = 100005;
-int sd_n, sd_T, sd_ans[SD_T];
-vector<pair<int, int>> sd_e[SD_T << 2];
-void sd_init(int n, int T) {
-    sd_n = n, sd_T = T;
-    for (int i = 1; i <= 4 * T; ++i) sd_e[i].clear();
+int N, q, ans[SD_T];
+vector<pair<int, int>> edges[SD_T << 2];
+void init(int n, int T) {
+    N = n, q = T;
+    for (int i = 1; i <= 4 * T; ++i) edges[i].clear();
 }
-void sd_add(int u, int l, int r, int ql, int qr, pair<int, int> e) {
+void add(int u, int l, int r, int ql, int qr, pair<int, int> e) {
     if (ql > qr) return;
-    if (ql <= l && r <= qr) return sd_e[u].push_back(e);
+    if (ql <= l && r <= qr) return edges[u].push_back(e);
     int mid = (l + r) >> 1;
-    if (ql <= mid) sd_add(u << 1, l, mid, ql, qr, e);
-    if (qr > mid) sd_add(u << 1 | 1, mid + 1, r, ql, qr, e);
+    if (ql <= mid) add(u << 1, l, mid, ql, qr, e);
+    if (qr > mid) add(u << 1 | 1, mid + 1, r, ql, qr, e);
 }
-void sd_dfs(int u, int l, int r) {
-    int snap = rdsu_top;
-    for (auto [x, y] : sd_e[u]) rdsu_unite(x, y);
+void dfs(int u, int l, int r) {
+    int snap = RDSU::top;
+    for (auto [x, y] : edges[u]) RDSU::unite(x, y);
     if (l == r) {
-        sd_ans[l] = rdsu_comps;
+        ans[l] = RDSU::comps;
     } else {
         int mid = (l + r) >> 1;
-        sd_dfs(u << 1, l, mid), sd_dfs(u << 1 | 1, mid + 1, r);
+        dfs(u << 1, l, mid), dfs(u << 1 | 1, mid + 1, r);
     }
-    rdsu_rollback(snap);
+    RDSU::rollback(snap);
 }
-void sd_solve() {
-    rdsu_init(sd_n);
-    sd_dfs(1, 1, sd_T);
+void solve() {
+    RDSU::init(N);
+    dfs(1, 1, q);
 }
+} // namespace SD
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide

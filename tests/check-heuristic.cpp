@@ -23,7 +23,7 @@ int main() {
                 dist[i][j] = hypot(pts[perm[i]].first - pts[perm[j]].first,
                                    pts[perm[i]].second - pts[perm[j]].second);
         double opt = n * hypot(pts[0].first - pts[1].first, pts[0].second - pts[1].second);
-        auto [got, tour] = sa_tsp(dist, 30.0, 2.0, 1e-4);
+        auto [got, tour] = SA::tsp(dist, 30.0, 2.0, 1e-4);
         assert((int)tour.size() == n && got <= opt * 1.05);
     }
 

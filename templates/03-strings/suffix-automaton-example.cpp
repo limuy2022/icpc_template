@@ -3,16 +3,17 @@ using namespace std;
 #include "suffix-automaton.cpp"
 
 int main() { // PDF: body
-    sam_init();
-    for (char c : string("ababa")) sam_extend(c);
+    SAM::init();
+    for (char c : string("ababa")) SAM::extend(c);
     long long distinct = 0;
-    for (int v = 2; v <= sam_sz; ++v) distinct += sam_len[v] - sam_len[sam_fa[v]]; // 9
-    sam_propagate();
+    for (int v = 2; v <= SAM::sz; ++v)
+        distinct += SAM::len[v] - SAM::len[SAM::fa[v]]; // 9
+    SAM::propagate();
     int v = 1;
     for (char c : string("aba")) {
-        v = sam_ch[v][c - 'a'];
+        v = SAM::ch[v][c - 'a'];
         if (!v) break;
     }
-    long long hits = sam_occ[v]; // 2
+    long long hits = SAM::occ[v]; // 2
     if (distinct != 9 || hits != 2) return 1;
 }
