@@ -1,4 +1,5 @@
 #include <cassert>
+#include "templates/02-common/forward-star.cpp"
 #include "templates/02-common/fast-io-ternary.cpp"
 #include "templates/20-search-dp/dlx.cpp"
 #include "templates/20-search-dp/search-tricks.cpp"
@@ -96,7 +97,14 @@ int main() {
             for (int v : ch[u]) b = mx ? max(b, mm(v, !mx)) : min(b, mm(v, !mx));
             return b;
         };
-        assert(alpha_beta(0, INT_MIN, INT_MAX, true, ch, val) == mm(0, true));
+        static Graph tree;
+        tree.init(nodes);
+        int score[41] = {};
+        for (int i = 0; i < nodes; i++) {
+            for (int j : ch[i]) tree.add(i + 1, j + 1);
+            score[i + 1] = val[i];
+        }
+        assert(alpha_beta(1, INT_MIN, INT_MAX, true, tree, score) == mm(0, true));
     }
 
     // 4. D&C DP, Slope Trick, WQS vs brute DP (50 random tests)

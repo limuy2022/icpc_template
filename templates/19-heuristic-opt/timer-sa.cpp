@@ -21,9 +21,9 @@ double rand01() {
 } // [0, 1)
 
 // 3. 时间驱动模拟退火模板（以最小化 TSP 路径长度为例，可按题替换状态与邻域）
-pair<double, vector<int>> tsp(const vector<vector<double>>& dist, double limit_ms,
+template <int M>
+pair<double, vector<int>> tsp(const double dist[][M], int n, double limit_ms,
                               double T0 = 100.0, double T1 = 1e-3) {
-    int n = (int)dist.size();
     vector<int> cur(n), best(n);
     iota(cur.begin(), cur.end(), 0);
     auto calc = [&](const vector<int>& p) {

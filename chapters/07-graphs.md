@@ -18,17 +18,18 @@
 
 - 复用常用章的链式前向星。SCC 加有向边（Tarjan 逆拓扑序）。割点与桥的模板成对加边，用 (arc+1)/2 判断父边。
 - 本部分共享 ll、i128、u64 类型别名（见数论章）。
+- **容量**：n 点 m 边取 GN > n，有向图 GA > m，无向图 GA > 2m。残量弧从 2 编号时 GA > 2m+1，另计超级源汇及附加边。2-SAT 每个变量拆两点，每个二元子句两条弧。
 
 # 图论 · 点分治（树上距离计数）
 
 - **适用问题**：统计带权树上距离不超过 $K$ 的无序点对，时间 $\mathcal{O}(n\log^2 n)$。
-- **用法**：先调 `CD::init(n)`，在 `CD::g` 双向加边，再调 `CD::centroid_decomp_pairs(n, K)`。
+- **用法**：先调 `CD::init(n)`，用 `CD::g.add_undirected(u,v,w)` 建树，再调 `CD::centroid_decomp_pairs(n, K)`。
 
 [C++ 源码](../templates/07-graphs/centroid-decomp.cpp)
 
 # 图论 · 树的直径与 $O(1)$ RMQ LCA
 
-- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA（`ELCA`）。
+- **适用问题**：两次 BFS 求非负权树直径端点；欧拉序 ST 表支持 $\mathcal{O}(1)$ 回答任意两点 LCA。TreeGraph g 双向建边，tree_diameter(g) 返回长度与端点，ELCA::build(g,rt) 后调 ELCA::query(u,v)。
 
 [C++ 源码](../templates/07-graphs/tree-diam-lca.cpp)
 
@@ -47,6 +48,19 @@
 - 输入为连通树。预处理 $\mathcal{O}(n)$，一次路径拆成 $\mathcal{O}(\log n)$ 段，LCA 为 $\mathcal{O}(\log n)$。
 - HLD::path 的段次序和方向适用于和、最大值等交换运算。矩阵积、字符串等需分 u/v 两侧收集，再按方向合并。
 - 边权放在较深端点的位置，root 位置放单位元，调用时 edge_values=true，最后一段排除 LCA。
+
+# 图论 · 树上差分与换根 DP
+
+- **适用问题**：批量路径加，最后一次性读取每个点或每条边的总贡献。若边改边查，用 HLD 区间维护。
+- **复杂度**：预处理与汇总各 O(n)，每次修改 O(log n)，换根 O(n)，空间 O(n)。
+- **用法**：依赖链式前向星与 HLD。非空无向树先 TD::init(g,root)，再逐条 TD::add(u,v,w,edge)，最后只调用一次 TD::finish()，读取 TD::d[u]。同批不要混用点和边。边权记在较深端点，根不代表边。
+- **换根**：初始化后可单独调用 TD::reroot()，TD::sum[u] 为从 u 出发的距离和。
+
+[C++ 源码](../templates/07-graphs/tree-diff.cpp)
+
+## 从距离和推广到其他换根状态
+
+先自底向上合并儿子的贡献，再自顶向下传入父侧贡献。向某个儿子传递时排除它自身。可逆的和直接减，最大值维护前两名及来源，一般结合运算用儿子序列的前后缀合并。带边权的距离和转移把变化量乘上该边权。
 
 # 图论 · HLD 区间维护与换根
 
@@ -69,15 +83,13 @@
 
 # 图论 · 欧拉路径与虚树
 
-## 01 · Hierholzer 当前弧求欧拉路径/回路
-
 - **适用问题**：有向图/无向图一笔画（经过每条边恰一次），支持重边与自环。
 - **复杂度**：当前弧优化 $\mathcal{O}(V + E)$（不会被菊花图/重边卡成 $\mathcal{O}(E^2)$）。
-- **用法**：1-based 边列表 `edges` 调 `euler_path(n, edges, directed)`，返回长 $m+1$ 的点序列，无解返回空。
+- **用法**：边表 edges[0..m-1]，euler_path(n,edges,m,directed,path) 成功时写 path[0..m]，失败返回 false。
 
 [C++ 源码](../templates/07-graphs/euler-path.cpp)
 
-## 02 · 虚树构建
+## 虚树构建
 
 - **适用问题**：多组询问每次给 $k$ 个关键点（$\sum k \le 2\cdot 10^5$），把原树压缩成仅含 $\le 2k$ 个点的虚树再跑树形 DP。
 - **复杂度**：单次建树 $\mathcal{O}(k \log k)$（依赖 `hld.cpp` 的 `HLD::pos[]` 与 `HLD::lca`）。
@@ -214,7 +226,7 @@
 
 ## 点双连通分量
 
-- 上一页 CUT::blocks 中每项为一个点双块的顶点集合，采用“桥单独为两点块、孤立点为单点块”的约定。
+- 第 i 个点双块的顶点在 CUT::ver 的半开区间 [off[i],off[i+1])，0 ≤ i < bc，采用“桥单独为两点块、孤立点为单点块”的约定。
 - 一个割点可以属于多个点双块，每条非自环边属于唯一点双块。点双块不应被当作顶点的不相交划分。
 - 弹边栈时遇到当前树边才停止；顶点用 stamp 去重，不能在 DFS 搜索过程中把整个点栈随意清空。
 
@@ -229,21 +241,40 @@
 
 # 图论 · 支配树（Lengauer-Tarjan）
 
-- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `DOM::idom[u]`（必经点问题）。
+- **适用问题**：求有向图从源点 `rt` 出发每个点的直接支配点 `DOM::idom[u]`。DOM::init(n) 后 DOM::g.add(u,v)，最后 DOM::build(rt)。
 - **复杂度**：时间 $\mathcal{O}((V + E) \log V)$，空间 $\mathcal{O}(V + E)$。
 
 [C++ 源码](../templates/07-graphs/dominator-tree.cpp)
 
 # 图论 · 最短路（Dijkstra / SPFA / Johnson）
 
-- **适用问题**：非负权单源最短路（Dijkstra）、负权边与差分约束判负环（SPFA）、含负权边全源最短路（Johnson）。
-- **复杂度**：Dijkstra $\mathcal{O}(m \log n)$；SPFA 最坏 $\mathcal{O}(nm)$；Johnson $\mathcal{O}(nm \log n)$。
+- **适用问题**：链式前向星 SP::WG g。g.init(n) 后 g.add(u,v,w)。非负权 SP::dijkstra(g,s)，负权 SP::spfa(g,src,k)，读 SP::dis[1..n]。
+- **复杂度**：单源堆优化 O(n+m log(m+2))，SPFA 最坏 O(nm)。SP::johnson(g,visit) 做一次 SPFA 和 n 次 Dijkstra，visit(s,dis) 当场读该行。负环返回 false，不可达为 SP::INF。
 
 [C++ 源码](../templates/07-graphs/shortest-path.cpp)
 
+# 图论 · 多源 BFS 与 0-1 BFS
+
+- **适用问题**：从任一起点出发，最少换乘、最少破墙、改变方向次数最少。把一次付费动作映射为权 1，免费动作映射为权 0。
+- **复杂度**：时间与空间 O(n+m)，多个起点同时入队即可，无需分别跑图。
+- **用法**：复用链式前向星 Graph。g.init(n) 后 g.add(u,v,w)，源点填入 src[1..k]，调 BFS01::bfs01(g,src,k)，读 BFS01::dis[v]，不可达为 INT_MAX。首次出队才定型，首次入队就标记会漏掉后来的免费路径。
+
+[C++ 源码](../templates/07-graphs/zero-one-bfs.cpp)
+
+## 建图前先判断状态
+
+- **到最近出口**：有向图反向建边，把所有出口同时入队。全是单位边时用普通队列，首次到达即最优。
+- **网格最少转弯**：状态为 (行,列,朝向)。直行免费，换向付费。初始朝向任选时放入四个起点，终点对朝向取最小。
+- **同色传送**：每种颜色建一个中转点，进入付费，离开免费，避免同色两两连边。
+- **两个不同正权**：不能统一减掉较小权值，路径边数可能不同。一般非负边权用 Dijkstra。
+
+## 最短路计数与必经点
+
+严格正权时按距离递增沿紧边 d[u]+w=d[v] 做 DP，源点方案数置 1。若有零权边，先检查紧边图是否有环。能从源到达且能走到终点的零权环会产生无穷多条最短游走。判断所有最短路的必经点可在紧边图建支配树。
+
 # 图论 · $k$ 短路与同余最短路
 
-- **适用问题**：`kth_shortest_path` 用反图 Dijkstra 估价 + A\* 求第 $k$ 短路；`mod_shortest_path_count` 求非负整数线性组合在 $[0, L]$ 内可表出个数。
+- **适用问题**：`kth_shortest_path(g,s,t,k)` 用反图 Dijkstra 估价 + A\* 求第 $k$ 短路；`mod_shortest_path_count(a,n,L)` 求非空正整数集的非负整数组合在 $[0,L]$ 内可表出个数。最小元素须小于 MOD_SP_N，有限距离须小于 SP::INF，答案须能存入 ll。
 
 [C++ 源码](../templates/07-graphs/kth-path.cpp)
 
@@ -254,7 +285,7 @@
 
 # 图论 · MST 与拓扑排序
 
-- **适用问题**：Kruskal 最小生成树（不连通返回 `-1`）、Kahn 拓扑排序（有环返回空）。
+- **适用问题**：Kruskal 最小生成树 `mst_kruskal(n,edges,m,ans)`（原地排序，不连通返回 false）、Kahn 拓扑排序 topo_sort(g,ord) 写 ord[1..n]，有环返回 false。
 
 [C++ 源码](../templates/07-graphs/mst-topo.cpp)
 
@@ -266,27 +297,17 @@
 
 # 图论 · 最小树形图与 Kruskal 重构树
 
-## 01 · 最小树形图（朱刘算法）
-
-- **适用问题**：有向带权图以指定 `root` 为根的最小外向生成树。
-- **复杂度**：$\mathcal{O}(VE)$，$V \le 1000, E \le 10^4$ 稳过。
-- **用法**：1-based 有向边 `{u, v, w}` 调 `dmst(n, root, edges)`，无解返回 `-1`。
-
+朱刘算法 O(VE) 求最小外向树。两段均改写 edges[0..m-1]，点从 1 编号。
 [C++ 源码](../templates/07-graphs/dmst.cpp)
 
-## 02 · Kruskal 重构树
-
-- **适用问题**：查询两点所有路径中“最大边权的最小值”、或只走边权 $\le W$ 的边能到达的连通块子树查询。
-- **复杂度**：建树 $\mathcal{O}(E \log E)$，随后倍增跳祖先单次查询 $\mathcal{O}(\log n)$。
-- **用法**：调 `KRT::build_kruskal_tree(n, edges)`，边点编号 `n+1..KRT::tot`，点权 `KRT::val[u]` 为合并边权。
-
+## Kruskal 重构树 · O(E log E) 建树，LCA 点权为最小瓶颈
 [C++ 源码](../templates/07-graphs/kruskal-tree.cpp)
 
 # 图论 · 最小斯坦纳树
 
 - **适用问题**：在非负权无向图中求连接全部 $k$ 个指定点的最小权连通子图，可使用其他点。
 - **复杂度**：$\mathcal{O}(n \cdot 3^k + m \log m \cdot 2^k)$，适合 $k \le 10$。
-- **用法**：顶点从 1 编号，`steiner_tree(n, g, keys)` 传入带权邻接表与关键点列表。
+- **用法**：顶点从 1 编号，`steiner_tree(g,keys,k)` 传入 ForwardStar<ll> 和 keys[0..k-1]。
 
 [C++ 源码](../templates/07-graphs/steiner-tree.cpp)
 
@@ -325,7 +346,7 @@
 
 ## 稳定匹配（Gale-Shapley）
 
-`stable_match` 按两侧偏好表求稳定匹配，时间 $\mathcal{O}(n^2)$。
+填 SM::pref_m 和 SM::pref_w，调 SM::stable_match(n)，读 SM::match_m，时间 $\mathcal{O}(n^2)$。
 
 [C++ 源码](../templates/07-graphs/stable-match.cpp)
 
@@ -491,7 +512,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · Stoer-Wagner 全局最小割
 
-- **用法**：无向非负权图用 `stoer_wagner(n, g)` 求全局最小割，时间 $\mathcal{O}(V^3)$。多次询问指定点对的最小割时，见最小割树。
+- **用法**：无向非负权矩阵 g[][SW_N] 会被改写，用 `stoer_wagner(n, g)` 求全局最小割，时间 $\mathcal{O}(V^3)$。多次询问指定点对的最小割时，见最小割树。
 
 [C++ 源码](../templates/07-graphs/stoer-wagner.cpp)
 
@@ -503,18 +524,20 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · 三元环、四元环计数与最小环
 
-- **适用问题**：无向简单图三元环/四元环计数（$\mathcal{O}(m\sqrt{m})$）与无向正权图 Floyd 最小环（$\mathcal{O}(V^3)$）。
+- **适用问题**：无向简单图双向建边，count_cycles(g) 返回三元环数与四元环数（$\mathcal{O}(m\sqrt{m})$）与无向正权图 Floyd 最小环（$\mathcal{O}(V^3)$）。
 
 [C++ 源码](../templates/07-graphs/cycle-counting.cpp)
 
 # 图论 · 弦图判定与最大团
 
-## 弦图判定（MCS）与 Bron-Kerbosch 最大团
+无向简单图双向建边，mcs_chordal(g,peo) 成功时写 peo[1..n]。最大团另用从 0 编号的邻接掩码。
 
 [C++ 源码](../templates/07-graphs/chordal-clique.cpp)
 
 # 图论 · LGV 引理（DAG 不相交路径计数）
 
-- **适用问题**：DAG 上从起点集 $A$ 到终点集 $B$ 的 $k$ 条两两不相交路径方案数（$\det(e(A_i, B_j)) \bmod p$）。
+- **适用问题**：DAG 上点不交路径族的带符号计数，模素数 p。只有恒等配对可行时才直接得到方案数。
+- **注意**：若两个起点都能直达两个终点，路径矩阵全为 1，两种配对一正一负，行列式为 0。
+- **复杂度**：lgv_paths(dag,A,B,k,p) 用 Graph，k 次拓扑 DP 加消元，$O(k(n+m)+k^3)$。
 
 [C++ 源码](../templates/07-graphs/lgv-lemma.cpp)

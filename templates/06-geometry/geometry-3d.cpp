@@ -34,7 +34,8 @@ vector<array<int, 3>> convex_hull_3d(vector<P3> p) {
         return dot3(cross3(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]), q - p[f[0]]);
     };
     vector<array<int, 3>> faces = {{0, 1, 2}, {0, 2, 1}};
-    vector<vector<int>> vis(n, vector<int>(n));
+    constexpr int HULL3_N = 2005;
+    static bool vis[HULL3_N][HULL3_N]; // 每轮覆盖当前所有面的有向边
     for (int i = 3; i < n; ++i) {
         vector<array<int, 3>> nxt;
         // 法向朝外，点在面外侧时删面，记录每条有向边所属面的可见性。

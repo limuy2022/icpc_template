@@ -28,7 +28,7 @@
 
 # 离线算法 · CDQ 分治（三维偏序）
 
-- **适用问题**：三维偏序、动态点权矩形求和、斜率优化 DP 转移。
+- **适用问题**：三维偏序。cdq_3d(pts,n,max_c,res) 按输入顺序写 res[0..n-1]，第三维从 1 开始，n、max_c 均小于 CDQ_N。
 - **复杂度**：时间 $\mathcal{O}(n \log^2 n)$，空间 $\mathcal{O}(n)$。
 
 [C++ 源码](../templates/17-offline-misc/cdq-divide.cpp)
@@ -36,6 +36,8 @@
 # 离线算法 · 整体二分（带修区间第 $k$ 小）
 
 - **复杂度**：时间 $\mathcal{O}((n + q) \log n \log V)$，空间 $\mathcal{O}(n + q)$。
+
+- **容量**：n < PB_N，初始插入、修改拆成的增删及查询合计不超过 PB_M。
 
 [C++ 源码](../templates/17-offline-misc/parallel-binsearch.cpp)
 
@@ -77,7 +79,7 @@
 
 # 离线算法 · 树上莫队
 
-- **适用问题**：欧拉括号序配合 LCA 处理树上路径不同点权统计问题。
+- **适用问题**：MoTree 双向建边，mo_tree_distinct(tree,col,qs,max_val) 统计路径颜色数。点数、询问数、最大颜色均小于 MOT_N。
 - **复杂度**：时间 $\mathcal{O}(n \sqrt{q})$，空间 $\mathcal{O}(n \log n)$。
 
 [C++ 源码](../templates/17-offline-misc/mo-tree.cpp)

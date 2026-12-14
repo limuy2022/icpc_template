@@ -1,43 +1,39 @@
 #include <bits/stdc++.h>
 using namespace std;
-// 1) 无向简单图三元环计数，O(m sqrt m)，1-based
-long long count_c3(int n, const vector<pair<int, int>>& edges) {
-    vector<int> deg(n + 1), vis(n + 1);
-    for (auto [u, v] : edges) ++deg[u], ++deg[v];
-    vector<vector<int>> dag(n + 1);
-    auto lt = [&](int u, int v) { return deg[u] != deg[v] ? deg[u] < deg[v] : u < v; };
-    for (auto [u, v] : edges) (lt(u, v) ? dag[u] : dag[v]).push_back(lt(u, v) ? v : u);
-    long long ans = 0;
-    for (int u = 1; u <= n; ++u) {
-        for (int v : dag[u]) vis[v] = u;
-        for (int v : dag[u])
-            for (int w : dag[v]) ans += (vis[w] == u);
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+#include "../02-common/forward-star.cpp"
+#endif // PDF: endhide
+// 无向简单图双向建边。返回 {三元环数,四元环数}，时间 O(m sqrt m)。
+pair<long long, long long> count_cycles(const Graph& g) {
+    static int deg[GN], vis[GN], cnt[GN], stamp[GN];
+    int n = g.n;
+    fill_n(vis + 1, n, 0), fill_n(stamp + 1, n, 0), fill_n(deg + 1, n, 0);
+    for (int i = 1; i <= g.cnt; i++) ++deg[g.line[i].v];
+    auto lt = [](int u, int v) { return deg[u] != deg[v] ? deg[u] < deg[v] : u < v; };
+    long long c3 = 0, c4 = 0;
+    // 固定序最大的 u，沿 u-v-w 枚举，按 w 合并两条二步路径。
+    for (int u = 1; u <= n; u++) {
+        for (int i = g.head[u]; i; i = g.line[i].next) vis[g.line[i].v] = u;
+        for (int i = g.head[u]; i; i = g.line[i].next) {
+            int v = g.line[i].v;
+            if (!lt(v, u)) continue;
+            for (int j = g.head[v]; j; j = g.line[j].next) {
+                int w = g.line[j].v;
+                if (!lt(w, u)) continue;
+                if (vis[w] == u && lt(w, v)) ++c3;
+                if (stamp[w] != u) stamp[w] = u, cnt[w] = 0;
+                c4 += cnt[w]++;
+            }
+        }
     }
-    return ans;
+    return {c3, c4};
 }
-// 2) 无向简单图四元环计数，O(m sqrt m)，1-based
-long long count_c4(int n, const vector<pair<int, int>>& edges) {
-    vector<int> deg(n + 1), cnt(n + 1);
-    vector<vector<int>> g(n + 1), dag(n + 1);
-    for (auto [u, v] : edges) g[u].push_back(v), g[v].push_back(u), ++deg[u], ++deg[v];
-    auto lt = [&](int u, int v) { return deg[u] != deg[v] ? deg[u] < deg[v] : u < v; };
-    for (auto [u, v] : edges) (lt(u, v) ? dag[u] : dag[v]).push_back(lt(u, v) ? v : u);
-    long long ans = 0;
-    // 固定一个端点，用计数桶配对终点相同的两条二步路径。
-    for (int u = 1; u <= n; ++u) {
-        for (int v : dag[u])
-            for (int w : g[v])
-                if (lt(u, w)) ans += cnt[w]++;
-        for (int v : dag[u])
-            for (int w : g[v])
-                if (lt(u, w)) cnt[w] = 0;
-    }
-    return ans;
-}
+constexpr int CYCLE_N = 505;
 // 3) 无向正权图最小环（Floyd，O(n^3)，1-based，无环返回 INF）
-long long min_cycle_floyd(int n, const vector<vector<long long>>& w) {
+long long min_cycle_floyd(int n, const long long w[][CYCLE_N]) {
     constexpr long long INF = 1LL << 55;
-    auto d = w;
+    static long long d[CYCLE_N][CYCLE_N];
+    for (int i = 1; i <= n; i++) copy_n(w[i] + 1, n, d[i] + 1);
     long long ans = INF;
     for (int k = 1; k <= n; ++k) {
         // 先枚举以 k 为最大编号点的环，再允许最短路经过 k。

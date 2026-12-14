@@ -12,7 +12,10 @@ vector<int> mo_modifiable(vector<int> a, vector<ModMoQuery> qs,
         if (x.r / B != y.r / B) return x.r / B < y.r / B;
         return x.t < y.t;
     });
-    vector<int> cnt(max_val + 1), ans(qs.size());
+    constexpr int MO_V = 200005;
+    static int cnt[MO_V];
+    fill_n(cnt, max_val + 1, 0);
+    vector<int> ans(qs.size());
     int cur = 0, L = 1, R = 0, T = 0;
     auto add = [&](int v) { cur += (++cnt[v] == 1); };
     auto del = [&](int v) { cur -= (--cnt[v] == 0); };
@@ -44,12 +47,15 @@ vector<int> mo_rollback_mode(const vector<int>& a, vector<array<int, 3>> qs,
         if (x[0] / B != y[0] / B) return x[0] / B < y[0] / B;
         return x[1] < y[1];
     });
-    vector<int> cnt(max_val + 1), ans(qs.size());
+    constexpr int MO_V = 200005;
+    static int cnt[MO_V];
+    fill_n(cnt, max_val + 1, 0);
+    vector<int> ans(qs.size());
     int last_blk = -1, R = 0, cur = 0;
     for (auto [l, r, id] : qs) {
         int bl = l / B;
         if (bl != last_blk) {
-            fill(cnt.begin(), cnt.end(), 0);
+            fill_n(cnt, max_val + 1, 0);
             last_blk = bl, R = (bl + 1) * B - 1, cur = 0;
         }
         if (r / B == bl) {

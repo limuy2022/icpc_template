@@ -6,7 +6,9 @@ using namespace std;
 // Garner 混合进制：由两两互素模数 m[i] 与余数 r[i]，求最小非负解 mod M
 ll garner_mod(const vector<ll>& r, const vector<ll>& m, ll M) {
     int n = (int)r.size();
-    vector<ll> k(n + 1, 1), val(n + 1, 0);
+    constexpr int GARNER_N = 2005;
+    static ll k[GARNER_N], val[GARNER_N];
+    fill_n(k, n + 1, 1), fill_n(val, n + 1, 0);
     // 第 i 轮用前 i 个模数之积作位权，求下一位混合进制数字。
     for (int i = 0; i < n; ++i) {
         ll x = (r[i] - val[i]) % m[i];

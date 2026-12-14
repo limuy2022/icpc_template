@@ -6,8 +6,9 @@ struct C {
     C operator-(C o) const { return {x - o.x, y - o.y}; }
     C operator*(C o) const { return {x * o.x - y * o.y, x * o.y + y * o.x}; }
 };
-void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
-    int n = (int)a.size();
+constexpr int FFT_N = 1 << 21;
+void fft(C a[], int n, int inv) { // inv = 1 正变换，-1 逆变换
+    static C w[FFT_N / 2];
     // 蝶形运算前做位逆序置换，让最底层要合并的两项相邻。
     for (int i = 1, j = 0; i < n; ++i) {
         int bit = n >> 1;
@@ -18,7 +19,6 @@ void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
     for (int len = 2; len <= n; len <<= 1) {
         int half = len >> 1;
         double ang = inv * 2.0 * PI / len;
-        vector<C> w(half);
         // 同一层共用旋转因子，按角度直接计算以免连乘积累误差。
         for (int j = 0; j < half; ++j) w[j] = {cos(ang * j), sin(ang * j)};
         for (int i = 0; i < n; i += len)
@@ -29,7 +29,7 @@ void fft(vector<C>& a, int inv) { // inv = 1 正变换，-1 逆变换
             }
     }
     if (inv == -1)
-        for (C& x : a) x.x /= n, x.y /= n;
+        for (int i = 0; i < n; i++) a[i].x /= n, a[i].y /= n;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

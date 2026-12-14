@@ -6,9 +6,37 @@
 
 无论是备战区域赛、日常刷题还是想参考排版工具，都非常欢迎大家自取使用！
 
+## 按题意查算法
+
+目录后的[三页反查索引](chapters/00-index.md)按图与树、区间与字符串、数学与搜索分组。读左栏题意，在中栏确认算法及适用条件。右栏是当前版本自动计算的页码，点击整行可跳转。短横线表示该预设未选入对应专题。GUI 也支持搜索“破墙”“离线查询连通性”等题意，并可一键补齐依赖。
+
+新增条目按 `- 题意 → [算法及关键条件](../templates/章节/文件.cpp)` 书写。链接指向模板源码，构建时按实际收录页定位。避免手填页码。
+
+图论接口更新：`mst_kruskal(n,edges,m,ans)` 和 `dmst(n,root,edges,m,ans)` 返回可行性，成功时将权值写入 `long long ans`。合法答案可以为 -1。两者都会修改从 0 编号的边表，点号从 1 开始。
+
+### 静态数组与多测
+
+- 图默认复用链式前向星。原有 GN、GA 仍是默认容量，独立的大图可写 `ForwardStar<long long, N, M>`，算法的点、弧工作区也要同步调整。二维数组须按行、列分别核算容量。
+- 最短路用 `SP::WG` 存图，`SP::dis` 会被下一次调用覆盖。Johnson 逐行调用回调，不保存整张距离矩阵。下例在每一行统计可达点个数。
+
+```cpp
+static SP::WG g;
+g.init(n);
+for (int i = 0; i < m; ++i) g.add(u[i], v[i], w[i]);
+bool ok = SP::johnson(g, [&](int s, const long long d[]) {
+    int cnt = 0;
+    for (int v = 1; v <= n; ++v) cnt += d[v] != SP::INF;
+    cout << s << ' ' << cnt << '\n';
+});
+if (!ok) cout << "negative cycle\n";
+```
+
+- 高斯消元、行列式和特征多项式原地改写输入。计数和 DP 中返回静态表指针的函数，下一次调用前先保存需要的结果。
+- 可变长输出、多项式系数序列、几何点集以及 STL 示例保留动态容器。测试里的暴力参照实现可用独立的容器表示。
+
 ## 内容概览与约定
 
-手册当前覆盖 16 个模块，涵盖 PBDS 与 STL、常用基础、字符串、贪心（$k$ 叉霍夫曼树）、数论、计算几何、图论、组合计数、博弈论、高斯消元、FFT、异或线性基、本地对拍、Python 速查、数据结构（ST 表、树状数组等）与数学杂项（拉格朗日插值、矩阵快速幂等）。
+手册当前覆盖 20 个模块，涵盖 PBDS 与 STL、常用基础、字符串、贪心（$k$ 叉霍夫曼树）、数论、计算几何、图论、组合计数、博弈论、高斯消元、FFT、异或线性基、本地对拍、Python 速查、数据结构（ST 表、树状数组等）、数学杂项、离线算法、随机数、启发式优化和搜索 DP。
 
 代码统一约定如下：
 
@@ -46,7 +74,10 @@ uv run gui.py
 在界面中勾选所需模块后可直接编译 PDF，或保存为 JSON 预设（如 `profiles/cacc.json`），后续用命令行一键生成：
 
 ```sh
-uv run build.py --config profiles/cacc.json
+uv run build.py --config profiles/full.json  # ICPC-Template.pdf
+uv run build.py --config profiles/icpc.json  # ICPC-Contest.pdf
+uv run build.py --config profiles/cacc.json  # CACC-Template.pdf
+uv run build.py --check  # 核对所有预设、题意索引和源码依赖
 uv run build.py --list  # 列出所有章节与专题页
 ```
 
@@ -112,7 +143,7 @@ find templates -name '*.cpp' -exec clang-format --dry-run --Werror {} +
 python3 templates/13-stress/stress.py
 ```
 
-脚本使用 `diff` 逐行比对输出，发现差异时自动将对应输入保存至 `fail.in`。
+脚本默认逐字节比较，纯数字输出可设置 `eps`。单次程序默认限时 2 秒，WA、RE、TLE 时以非零状态退出并保留 `fail.in`。在命令末尾追加打印的整数种子可重放生成序列。
 
 ## 验证模板正确性
 

@@ -2,9 +2,12 @@
 using namespace std;
 // 1) 单调队列优化多重背包：物品 (重量 w, 价值 v, 数量 c)，容量 V，O(nV)
 long long bounded_knapsack(int V, const vector<array<int, 3>>& items) {
-    vector<long long> dp(V + 1, 0), ndp(V + 1);
+    constexpr int KNAP_N = 200005;
+    static long long buf[2][KNAP_N];
+    auto dp = buf[0], ndp = buf[1];
+    fill_n(dp, V + 1, 0);
     for (auto [w, v, c] : items) {
-        ndp = dp;
+        if (w > V) continue; // 每个容量恰好属于一个余数组，下一行全部重写
         // 按容量对重量的余数分组，扣掉 k*v 后转化为滑动窗口最大值。
         for (int r = 0; r < w; ++r) {
             deque<int> dq; // 存 k = (j - r) / w
@@ -18,7 +21,7 @@ long long bounded_knapsack(int V, const vector<array<int, 3>>& items) {
                 ndp[r + k * w] = dp[r + dq.front() * w] + 1LL * (k - dq.front()) * v;
             }
         }
-        dp.swap(ndp);
+        swap(dp, ndp);
     }
     return dp[V];
 }
@@ -27,7 +30,8 @@ long long digit_dp_count(long long N) {
     if (N < 0) return 0;
     string s = to_string(N);
     int len = (int)s.size();
-    vector<vector<long long>> memo(len, vector<long long>(2, -1));
+    long long memo[20][2];
+    for (int i = 0; i < len; i++) memo[i][0] = memo[i][1] = -1;
     function<long long(int, bool, bool)> dfs = [&](int pos, bool is6,
                                                    bool tight) -> long long {
         if (pos == len) return 1;

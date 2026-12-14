@@ -114,7 +114,9 @@ int main() {
     // 4. Stirling, Bell, Bernoulli (Faulhaber check), Partition (knapsack DP check)
     {
         ll P = 998244353;
-        auto s1 = stirling1(8, P), s2 = stirling2(8, P);
+        static ll s1[STIR_N][STIR_N], s2[STIR_N][STIR_N];
+        stirling(8, P, 1, s1);
+        stirling(8, P, 2, s2);
         assert(s1[4][2] == 11 && s2[4][2] == 7 && bell_numbers(6, P)[6] == 203);
         auto B = bernoulli_numbers(8, P);
         vector<vector<ll>> C(12, vector<ll>(12));
@@ -137,7 +139,8 @@ int main() {
         dp[0] = 1;
         for (int v = 1; v <= 50; ++v)
             for (int i = v; i <= 50; ++i) dp[i] = (dp[i] + dp[i - v]) % P;
-        assert(pt == dp);
+        assert(equal(dp.begin(), dp.end(), pt));
+        assert(bernoulli_numbers(3, P)[1] == (P - 1) / 2 && bell_numbers(3, P)[3] == 5);
     }
 
     // 5. Det any mod (vs Leibniz brute) & Char poly (vs det(xI - A) at random x)
@@ -145,7 +148,7 @@ int main() {
         ll P = 998244353;
         for (int tc = 0; tc < 60; ++tc) {
             int n = 1 + rng() % 5;
-            vector<vector<ll>> A(n, vector<ll>(n));
+            static ll A[CP_N][CP_N], M[CP_N][CP_N];
             for (int i = 0; i < n; ++i)
                 for (int j = 0; j < n; ++j) A[i][j] = int(rng() % 11) - 5;
             // Brute Leibniz determinant
@@ -160,18 +163,24 @@ int main() {
                 for (int i = 0; i < n; ++i) prod *= A[i][perm[i]];
                 exact += prod;
             } while (next_permutation(perm.begin(), perm.end()));
-            for (ll mod : {12LL, 100LL, 998244353LL})
-                assert(det_any_mod(A, mod) == (exact % mod + mod) % mod);
+            auto reset = [&]() {
+                for (int i = 0; i < n; i++) copy_n(A[i], n, M[i]);
+            };
+            for (ll mod : {12LL, 100LL, 998244353LL}) {
+                reset();
+                assert(det_any_mod(M, n, mod) == (exact % mod + mod) % mod);
+            }
             // Char poly verified at 5 random points x against det(xI - A) mod P
-            auto cp = char_poly(A, P);
+            reset();
+            auto cp = char_poly(M, n, P);
             for (int q = 0; q < 5; ++q) {
                 ll x = rng() % 50;
                 ll eval = 0, pw = 1;
-                for (ll c : cp) eval = (eval + mul_mod(c, pw, P)) % P, pw = mul_mod(pw, x, P);
-                auto M = A;
+                for (int j = 0; j <= n; j++)
+                    eval = (eval + mul_mod(cp[j], pw, P)) % P, pw = mul_mod(pw, x, P);
                 for (int i = 0; i < n; ++i)
                     for (int j = 0; j < n; ++j) M[i][j] = (i == j ? x - A[i][j] : -A[i][j]);
-                assert(eval == det_any_mod(M, P));
+                assert(eval == det_any_mod(M, n, P));
             }
         }
     }

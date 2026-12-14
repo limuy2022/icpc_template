@@ -2,12 +2,13 @@
 using namespace std;
 // 单纯形法（标准型：max c^T x, s.t. A x <= b, x >= 0）
 // 返回值：1 有最优解（最优值写入 ans，解写入 x），0 无解，-1 无界
-int simplex(vector<vector<double>> A, vector<double> b, vector<double> c, double& ans,
-            vector<double>& x) {
+constexpr int LP_N = 1005;
+int simplex(int m, int n, const double A[][LP_N], const double b[], const double c[],
+            double& ans, double x[]) {
     const double EPS = 1e-9;
-    int m = (int)b.size(), n = (int)c.size();
-    vector<vector<double>> D(m + 2, vector<double>(n + 2));
-    vector<int> B(m), N(n + 1);
+    static double D[LP_N][LP_N];
+    static int B[LP_N], N[LP_N];
+    fill_n(D[m], n + 2, 0), fill_n(D[m + 1], n + 2, 0);
     for (int i = 0; i < m; ++i) {
         for (int j = 0; j < n; ++j) D[i][j] = A[i][j];
         B[i] = n + i, D[i][n] = -1, D[i][n + 1] = b[i];
@@ -65,7 +66,7 @@ int simplex(vector<vector<double>> A, vector<double> b, vector<double> c, double
             }
     }
     if (!solve(2)) return -1;
-    x.assign(n, 0);
+    fill_n(x, n, 0);
     for (int i = 0; i < m; ++i)
         if (B[i] < n) x[B[i]] = D[i][n + 1];
     ans = D[m][n + 1];

@@ -8,7 +8,7 @@ python3 templates/13-stress/stress.py
 
 [Python 源码](../templates/13-stress/stress.py)
 
-- 每轮直接随机生成数据，一直跑到程序退出非零或答案不同。diff 逐行比较，空格和换行不同也会停拍。
+- 默认逐字节比较。纯数字题可设置 eps。WA、RE、TLE 均返回非零，命令末尾加输出的整数种子可重放同一生成序列。
 - 失败时直接用当前目录的 fail.in 复现。两份程序的标准输出分别写入 candidate.out 和 brute.out，错误输出留在终端。
 - 运行前按题意填写 make_case。需要手动停拍时按 Ctrl+C。
 

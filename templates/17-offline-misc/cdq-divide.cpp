@@ -2,27 +2,25 @@
 using namespace std;
 // CDQ 分治（三维偏序）：对每个元素求满足 a_j <= a_i, b_j <= b_i, c_j <= c_i 的 j 的个数（含自身减 1）
 struct CDQItem {
-    int a, b, c, w, ans;
+    int b, c, w, ans, id;
 };
-vector<int> cdq_3d(const vector<array<int, 3>>& pts, int max_c) {
-    int n = (int)pts.size();
-    vector<int> ord(n);
-    iota(ord.begin(), ord.end(), 0);
-    sort(ord.begin(), ord.end(), [&](int i, int j) { return pts[i] < pts[j]; });
-    vector<CDQItem> items;
-    vector<int> map_id(n);
-    // 相同三元组合成一个带权点，避免分治把重复点拆到两侧。
-    for (int idx : ord) {
-        if (!items.empty() && items.back().a == pts[idx][0] &&
-            items.back().b == pts[idx][1] && items.back().c == pts[idx][2]) {
-            ++items.back().w;
-        } else {
-            items.push_back({pts[idx][0], pts[idx][1], pts[idx][2], 1, 0});
+constexpr int CDQ_N = 200005;
+void cdq_3d(const array<int, 3> pts[], int n, int max_c, int res[]) {
+    static int ord[CDQ_N], id[CDQ_N], bit[CDQ_N];
+    static CDQItem items[CDQ_N], tmp[CDQ_N];
+    iota(ord, ord + n, 0);
+    sort(ord, ord + n, [&](int i, int j) { return pts[i] < pts[j]; });
+    int m = 0;
+    // 相同三元组共用编号，归并改变顺序后仍可线性还原。
+    for (int i = 0; i < n; i++) {
+        int j = ord[i];
+        if (!i || pts[j] != pts[ord[i - 1]]) {
+            items[m] = {pts[j][1], pts[j][2], 0, 0, m};
+            ++m;
         }
-        map_id[idx] = (int)items.size() - 1;
+        ++items[m - 1].w, id[j] = m - 1;
     }
-    int m = (int)items.size();
-    vector<int> bit(max_c + 2);
+    fill_n(bit + 1, max_c, 0);
     auto add = [&](int x, int v) {
         for (; x <= max_c; x += x & -x) bit[x] += v;
     };
@@ -35,35 +33,30 @@ vector<int> cdq_3d(const vector<array<int, 3>>& pts, int max_c) {
         if (r - l <= 1) return;
         int mid = (l + r) >> 1;
         solve(l, mid), solve(mid, r);
-        vector<CDQItem> tmp;
-        tmp.reserve(r - l);
+        int t = l;
         int i = l, j = mid;
         // 第一维已排序，归并时按第二维加入左点，用树状数组查第三维前缀。
         while (i < mid && j < r) {
             if (items[i].b <= items[j].b) {
                 add(items[i].c, items[i].w);
-                tmp.push_back(items[i++]);
+                tmp[t++] = items[i++];
             } else {
                 items[j].ans += sum(items[j].c);
-                tmp.push_back(items[j++]);
+                tmp[t++] = items[j++];
             }
         }
         while (j < r) {
             items[j].ans += sum(items[j].c);
-            tmp.push_back(items[j++]);
+            tmp[t++] = items[j++];
         }
         // 只撤销本轮加入的贡献，避免影响其他递归区间。
         for (int k = l; k < i; ++k) add(items[k].c, -items[k].w);
-        while (i < mid) tmp.push_back(items[i++]);
-        copy(tmp.begin(), tmp.end(), items.begin() + l);
+        while (i < mid) tmp[t++] = items[i++];
+        copy(tmp + l, tmp + r, items + l);
     };
     solve(0, m);
-    // 还原到原始下标（利用 map_id 前需按原坐标查表，或直接按去重后坐标映射）
-    map<array<int, 3>, int> mp;
-    for (auto& it : items) mp[{it.a, it.b, it.c}] = it.ans + it.w - 1;
-    vector<int> res(n);
-    for (int i = 0; i < n; ++i) res[i] = mp[pts[i]];
-    return res;
+    for (int i = 0; i < m; i++) ord[items[i].id] = items[i].ans + items[i].w - 1;
+    for (int i = 0; i < n; i++) res[i] = ord[id[i]];
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

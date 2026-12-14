@@ -1,11 +1,16 @@
 #include <bits/stdc++.h>
 using namespace std;
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+#include "../02-common/forward-star.cpp"
+#endif // PDF: endhide
 // 最小斯坦纳树：求包含关键点集合 keys（k <= 10）的最小连通子图边权和，1-based
-long long steiner_tree(int n, const vector<vector<pair<int, long long>>>& g,
-                       const vector<int>& keys) {
-    int k = (int)keys.size();
+constexpr int STEIN_K = 10;
+long long steiner_tree(const ForwardStar<long long>& g, const int keys[], int k) {
+    int n = g.n;
+    if (!k) return 0;
     constexpr long long INF = 1LL << 60;
-    vector<vector<long long>> dp(1 << k, vector<long long>(n + 1, INF));
+    static long long dp[1 << STEIN_K][GN];
+    for (int s = 1; s < (1 << k); ++s) fill_n(dp[s] + 1, n, INF);
     for (int i = 0; i < k; ++i) dp[1 << i][keys[i]] = 0;
     using P = pair<long long, int>;
     priority_queue<P, vector<P>, greater<P>> pq;
@@ -20,11 +25,14 @@ long long steiner_tree(int n, const vector<vector<pair<int, long long>>>& g,
             auto [du, u] = pq.top();
             pq.pop();
             if (du != dp[s][u]) continue;
-            for (auto [v, w] : g[u])
+            for (int i = g.head[u]; i; i = g.line[i].next) {
+                auto [v, nxt, w] = g.line[i];
                 if (du + w < dp[s][v]) dp[s][v] = du + w, pq.push({dp[s][v], v});
+            }
         }
     }
-    return *min_element(dp[(1 << k) - 1].begin() + 1, dp[(1 << k) - 1].end());
+    auto d = dp[(1 << k) - 1];
+    return *min_element(d + 1, d + n + 1);
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

@@ -5,10 +5,10 @@ namespace BLK {
 constexpr int BLK_N = 100005, BLK_M = 400;
 int N, B, nb, L[BLK_M], R[BLK_M], id[BLK_N];
 long long val[BLK_N], tag[BLK_M];
-vector<long long> s[BLK_M];
+long long s[BLK_N];
 void rebuild(int b) {
-    s[b].assign(val + L[b], val + R[b] + 1);
-    sort(s[b].begin(), s[b].end());
+    copy(val + L[b], val + R[b] + 1, s + L[b]);
+    sort(s + L[b], s + R[b] + 1);
 }
 void init(int n, const long long* a) {
     N = n, B = max(1, (int)sqrt(n)), nb = (n + B - 1) / B;
@@ -42,7 +42,7 @@ int count_less(int l, int r, long long v) {
     for (int i = l; i <= R[bl]; ++i) ans += (val[i] + tag[bl] < v);
     // 查实际值小于 v，等价于在原始有序表中查小于 v-tag 的位置。
     for (int b = bl + 1; b < br; ++b)
-        ans += (int)(lower_bound(s[b].begin(), s[b].end(), v - tag[b]) - s[b].begin());
+        ans += (int)(lower_bound(s + L[b], s + R[b] + 1, v - tag[b]) - (s + L[b]));
     for (int i = L[br]; i <= r; ++i) ans += (val[i] + tag[br] < v);
     return ans;
 }

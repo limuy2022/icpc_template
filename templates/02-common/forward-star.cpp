@@ -1,12 +1,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 constexpr int GN = 2005, GA = 10010; // vertices, arc slots
-template <class W = int> struct ForwardStar {
+template <class W = int, int N = GN, int M = GA> struct ForwardStar {
     struct Edge {
         int v, next;
         W val;
-    } line[GA]{};
-    int n = 0, cnt = 0, head[GN]{};
+    } line[M]{};
+    int n = 0, cnt = 0, head[N]{};
     ForwardStar() = default;
     ForwardStar(int n) : n(n) {}
     void init(int vertices) {
@@ -22,7 +22,7 @@ template <class W = int> struct ForwardStar {
         return cnt;
     }
     int add_undirected(int u, int v, W w = W{}) {
-        // 每条无向边占两个弧位，容量 GA 还要留出下标 0。
+        // 每条无向边占两个弧位，容量 M 还要留出下标 0。
         int id = add(u, v, w);
         add(v, u, w);
         return id;

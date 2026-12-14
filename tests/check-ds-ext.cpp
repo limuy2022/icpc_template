@@ -21,8 +21,8 @@ int main() {
     mt19937 rng(1502);
     // 1. Cartesian Tree
     {
-        vector<int> a = {0, 5, 2, 8, 1, 4, 3, 7, 6}, ls, rs;
-        int rt = build_cartesian_tree(a, ls, rs);
+        int a[] = {0, 5, 2, 8, 1, 4, 3, 7, 6}, ls[9], rs[9];
+        int rt = build_cartesian_tree(a, 8, ls, rs);
         assert(rt == 4);
         vector<int> in;
         function<void(int)> dfs = [&](int u) {

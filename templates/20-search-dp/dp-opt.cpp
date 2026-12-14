@@ -1,9 +1,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 // 1) 决策单调性分治：dp[k][i] = min_{j < i} (dp[k-1][j] + cost(j+1, i))，O(K n log n)
-template <class Cost> vector<long long> dnc_dp(int n, int K, Cost cost) {
+template <class Cost> const long long* dnc_dp(int n, int K, Cost cost) {
     constexpr long long INF = 1LL << 60;
-    vector<long long> prev_dp(n + 1, INF), cur_dp(n + 1, INF);
+    constexpr int DNC_N = 200005;
+    static long long buf[2][DNC_N];
+    auto prev_dp = buf[0], cur_dp = buf[1];
+    fill_n(prev_dp, n + 1, INF);
     prev_dp[0] = 0;
     function<void(int, int, int, int)> solve = [&](int l, int r, int optl, int optr) {
         if (l > r) return;
@@ -19,7 +22,7 @@ template <class Cost> vector<long long> dnc_dp(int n, int K, Cost cost) {
         solve(l, mid - 1, optl, best_j), solve(mid + 1, r, best_j, optr);
     };
     for (int k = 1; k <= K; ++k) {
-        fill(cur_dp.begin(), cur_dp.end(), INF);
+        fill_n(cur_dp, n + 1, INF);
         solve(1, n, 0, n - 1);
         swap(prev_dp, cur_dp);
     }

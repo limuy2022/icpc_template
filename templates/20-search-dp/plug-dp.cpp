@@ -4,11 +4,14 @@ using namespace std;
 long long plug_dp_domino(int n, int m) {
     if (n < m) swap(n, m);
     int S = 1 << m;
-    vector<long long> dp(S, 0), ndp(S, 0);
+    constexpr int PLUG_M = 16;
+    static long long buf[2][1 << PLUG_M];
+    auto dp = buf[0], ndp = buf[1];
+    fill_n(dp, S, 0);
     dp[0] = 1;
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < m; ++j) {
-            fill(ndp.begin(), ndp.end(), 0);
+            fill_n(ndp, S, 0);
             for (int mask = 0; mask < S; ++mask) {
                 long long v = dp[mask];
                 if (!v) continue;
@@ -20,7 +23,7 @@ long long plug_dp_domino(int n, int m) {
                         ndp[mask | (1 << (j + 1))] += v; // 横放骨牌占 (i,j) 与 (i,j+1)
                 }
             }
-            dp.swap(ndp);
+            swap(dp, ndp);
         }
     // 最后一行下方不能再伸出骨牌，因此只取轮廓为空的状态。
     return dp[0];

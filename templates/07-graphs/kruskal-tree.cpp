@@ -16,12 +16,13 @@ struct KEdge {
     int u, v;
     ll w;
 };
-int build_kruskal_tree(int n, vector<KEdge> edges) { // 返回总点数 tot
-    sort(edges.begin(), edges.end(), [](KEdge a, KEdge b) { return a.w < b.w; });
+int build_kruskal_tree(int n, KEdge edges[], int m) { // 返回总点数 tot
+    if (m) sort(edges, edges + m, [](KEdge a, KEdge b) { return a.w < b.w; });
     tot = n;
     iota(dsu + 1, dsu + 2 * n + 1, 1);
     fill_n(fa + 1, 2 * n, 0), fill_n(ls + 1, 2 * n, 0), fill_n(rs + 1, 2 * n, 0);
-    for (auto [u, v, w] : edges) {
+    for (int i = 0; i < m; ++i) {
+        auto [u, v, w] = edges[i];
         u = find(u), v = find(v);
         if (u == v) continue; // 跨块时新建父节点记录阈值
         int cur = ++tot;

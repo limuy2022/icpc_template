@@ -1,18 +1,16 @@
 # 数学杂项 · 拉格朗日插值与矩阵快速幂
 
-## 01 · 拉格朗日插值（一般点与连续点）
-
 - **适用问题**：已知 $d$ 次多项式的 $d+1$ 个点值，求任意 $f(k) \pmod p$（如自然数幂和 $\sum_{i=1}^n i^d$，其为 $d+1$ 次多项式）。
 - **复杂度**：一般点 `lagrange` 为 $\mathcal{O}(n^2)$；连续点 `0..n` 的 `lagrange_consecutive` 为 $\mathcal{O}(n)$。
 - **用法**：大质数模 $p$ 下直接调用即可，连续点版本传 `y[0..n]`（长度 $n+1$）。
 
 [C++ 源码](../templates/16-math-misc/lagrange.cpp)
 
-## 02 · 矩阵快速幂
+## 矩阵快速幂
 
 - **适用问题**：线性递推求第 $10^{18}$ 项、图上定长 $k$ 步路径计数、广义矩阵乘法（min-plus 最短路/DP 优化）。
 - **复杂度**：$\mathcal{O}(n^3 \log e)$，$n \le 100$、$e \le 10^{18}$ 稳过。
-- **用法**：`Mat` 为 `vector<vector<long long>>`，调 `mat_pow(A, e, mod)`（稀疏转移时内层 `if (a[i][t])` 已自动跳过 0）。
+- **用法**：Mat A(n,n) 创建零矩阵，维度不超过 MAT_N，调 mat_pow(A,e,mod)。
 
 [C++ 源码](../templates/16-math-misc/matrix-pow.cpp)
 
@@ -37,7 +35,7 @@
 
 - **适用问题**：实数线性规划 $\max c^T x\ \text{s.t.}\ Ax \le b,\ x \ge 0$（以及对偶转化后的最小费用/网络流松弛问题）。
 - **复杂度**：实践均摊极快（典型 $n, m \le 200$ 毫秒级），已用 Bland 规则防退化死循环。
-- **用法**：构造矩阵 `A`（$m \times n$）、右端 `b`（$m$）、目标 `c`（$n$），调 `simplex(A, b, c, ans, x)`；返回 `1` 有最优解、`0` 无解、`-1` 无界。
+- **用法**：构造矩阵 `A`（$m \times n$）、右端 `b`（$m$）、目标 `c`（$n$），调 `simplex(m,n,A,b,c,ans,x)`；返回 `1` 有最优解、`0` 无解、`-1` 无界。
 
 [C++ 源码](../templates/16-math-misc/simplex.cpp)
 

@@ -4,27 +4,31 @@ using namespace std;
 // edges[i] = {u, v, color}（u, v in [0, n), color in [0, C)），返回选中的边下标集合
 vector<int> matroid_inter_rainbow(int n, int C, const vector<array<int, 3>>& edges) {
     int m = (int)edges.size();
-    vector<bool> in_S(m, false);
-    auto build_dsu = [&](int skip, vector<int>& fa) {
-        fa.resize(n), iota(fa.begin(), fa.end(), 0);
-        function<int(int)> f = [&](int x) { return fa[x] == x ? x : fa[x] = f(fa[x]); };
+    constexpr int MI_N = 200005;
+    static bool in_S[MI_N];
+    static int fa[MI_N], col_cnt[MI_N], pre[MI_N], dist[MI_N];
+    fill_n(in_S, m, false);
+    auto f = [](int x) {
+        while (fa[x] != x) x = fa[x] = fa[fa[x]];
+        return x;
+    };
+    auto build_dsu = [&](int skip) {
+        iota(fa, fa + n, 0);
         for (int i = 0; i < m; ++i)
             if (in_S[i] && i != skip) {
                 int rx = f(edges[i][0]), ry = f(edges[i][1]);
                 if (rx != ry) fa[rx] = ry;
             }
-        return f;
     };
     while (true) {
-        vector<int> col_cnt(C, 0), fa_all;
+        fill_n(col_cnt, C, 0);
         for (int i = 0; i < m; ++i)
             if (in_S[i]) ++col_cnt[edges[i][2]];
-        auto f_all = build_dsu(-1, fa_all);
-        vector<int> pre(m, -1), dist(m, -1);
+        build_dsu(-1);
+        fill_n(pre, m, -1), fill_n(dist, m, -1);
         queue<int> q;
         for (int y = 0; y < m; ++y)
-            if (!in_S[y] && f_all(edges[y][0]) != f_all(edges[y][1]))
-                dist[y] = 0, q.push(y);
+            if (!in_S[y] && f(edges[y][0]) != f(edges[y][1])) dist[y] = 0, q.push(y);
         int target = -1;
         while (!q.empty()) {
             int u = q.front();
@@ -38,10 +42,9 @@ vector<int> matroid_inter_rainbow(int n, int C, const vector<array<int, 3>>& edg
                     if (in_S[x] && dist[x] == -1 && edges[x][2] == edges[u][2])
                         dist[x] = dist[u] + 1, pre[x] = u, q.push(x);
             } else { // x -> y（图拟阵：S - x + y 仍无环）
-                vector<int> fa_x;
-                auto fx = build_dsu(u, fa_x);
+                build_dsu(u);
                 for (int y = 0; y < m; ++y)
-                    if (!in_S[y] && dist[y] == -1 && fx(edges[y][0]) != fx(edges[y][1]))
+                    if (!in_S[y] && dist[y] == -1 && f(edges[y][0]) != f(edges[y][1]))
                         dist[y] = dist[u] + 1, pre[y] = u, q.push(y);
             }
         }

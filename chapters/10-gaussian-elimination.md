@@ -2,7 +2,7 @@
 
 - **适用问题**：带环随机游走期望 DP、线性方程组求解、矩阵求逆与实数行列式。
 - **复杂度**：时间 $\mathcal{O}(mn\min(m, n))$，空间 $\mathcal{O}(mn)$，方阵 $n \le 400$ 稳过。
-- **用法**：构造 $m \times (n+1)$ 增广矩阵 `a`（最后一列为右端项），调用 `int r = real_gauss(a, n, ans);`；`r == -1` 无解，否则 `r` 为秩、`ans[0..n-1]` 为特解。
+- **用法**：静态增广矩阵 a[][REAL_GN+1]，前 m 行第 n 列为常数。原地调用 `int r = real_gauss(a,m,n,ans);`；`r == -1` 无解，否则 `r` 为秩、`ans[0..n-1]` 为特解。
 
 ## 矩形方程组、秩与特解
 
@@ -22,13 +22,13 @@
 
 ## 01 · 素数模高斯消元
 
-p 为质数，每行 n + 1 项。返回秩（无解返回 `-1`），有解时解数为 $p^{n - r}$。若需合数模行列式见计数章 `determinant_mod`，单个线性同余见数论章。
+mod_gauss(a,m,n,p,ans) 原地消元，a[][MOD_GN+1]，p 为质数。返回秩（无解返回 `-1`），有解时解数为 $p^{n - r}$。若需合数模行列式见计数章 `determinant_mod`，单个线性同余见数论章。
 
 [C++ 源码](../templates/10-gaussian-elimination/modular-gauss.cpp)
 
 ## 02 · 异或高斯消元（GF(2), `bitset`）
 
-增广矩阵第 `0..n-1` 位为系数，第 `n` 位为右端项，最大变量数 `XOR_N = 1005`。按引用传入，调用前保证高位清零。
+增广矩阵第 `0..n-1` 位为系数，第 `n` 位为右端项，最大变量数 `XOR_N = 1005`。xor_gauss(a,m,n,ans) 原地消元，高位清零。
 
 [C++ 源码](../templates/10-gaussian-elimination/xor-gauss.cpp)
 
@@ -37,5 +37,7 @@ p 为质数，每行 n + 1 项。返回秩（无解返回 `-1`），有解时解
 # 线性代数 · 任意模数行列式与特征多项式
 
 - **适用问题**：`det_any_mod` 用辗转相除消元求任意正模数行列式（$\mathcal{O}(n^3 + n^2\log M)$）；`char_poly` 用 Hessenberg 约化求模素数特征多项式 $\det(xI - A)$（$\mathcal{O}(n^3)$）。
+
+两者均原地修改 a[][CP_N]，传 (a,n,模数)。特征多项式低次在前，结果在下次调用时覆盖。
 
 [C++ 源码](../templates/10-gaussian-elimination/det-charpoly.cpp)

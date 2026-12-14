@@ -7,7 +7,6 @@ using DSU::unite;
 #include "templates/07-graphs/two-sat.cpp"
 #include "templates/07-graphs/undirected-cuts.cpp"
 using CUT::build_cuts;
-using CUT::blocks;
 using CUT::bridge;
 using CUT::cut;
 #include "templates/07-graphs/block-cut-forest.cpp"
@@ -158,11 +157,14 @@ void check_undirected(mt19937& rng) {
     block_cut_forest(g, forest);
     assert(forest.cnt / 2 == forest.n - base);
     for (auto [u, v] : edges)
-        if (u)
-            assert(any_of(blocks.begin(), blocks.end(), [&](const auto& block) {
-                return find(block.begin(), block.end(), u) != block.end() &&
-                       find(block.begin(), block.end(), v) != block.end();
-            }));
+        if (u) {
+            bool found = false;
+            for (int i = 0; i < CUT::bc; i++) {
+                auto l = CUT::ver + CUT::off[i], r = CUT::ver + CUT::off[i + 1];
+                found |= find(l, r, u) != r && find(l, r, v) != r;
+            }
+            assert(found);
+        }
     bool possible = false;
     for (int mask = 0; mask < (1 << n); ++mask)
         possible |= all_of(edges.begin() + 1, edges.end(), [&](auto edge) {

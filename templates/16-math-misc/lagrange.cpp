@@ -22,7 +22,9 @@ ll lagrange(const vector<ll>& x, const vector<ll>& y, ll k, ll p) {
 ll lagrange_consecutive(const vector<ll>& y, ll k, ll p) {
     int n = (int)y.size() - 1;
     if (0 <= k && k <= n) return norm(y[k], p);
-    vector<ll> pre(n + 2, 1), suf(n + 2, 1), ifac(n + 1, 1);
+    constexpr int LAG_N = 200005;
+    static ll pre[LAG_N], suf[LAG_N], ifac[LAG_N];
+    pre[0] = suf[n + 1] = 1;
     // 连续插值点用前后缀积跳过第 i 项，避免除以可能为 0 的 k-i。
     for (int i = 0; i <= n; ++i) pre[i + 1] = pre[i] * norm(k - i, p) % p;
     for (int i = n; i >= 0; --i) suf[i] = suf[i + 1] * norm(k - i, p) % p;

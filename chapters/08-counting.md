@@ -110,4 +110,6 @@ GNU C++17，复用数论章的 `ll`、`i128`、`u64`、`u128`、`norm`、`mul_mo
 
 - **适用问题**：第一/二类斯特林数表（$\mathcal{O}(n^2)$）、贝尔数、伯努利数（自然数幂和系数）、五边形数定理求整数分拆数 $p(0..n)$（$\mathcal{O}(n\sqrt{n})$）。
 
+- **用法**：stirling(n,p,type,s) 写入静态表 s[][STIR_N]，type 取 1 或 2。贝尔数、伯努利数和分拆数分别返回静态数组，重复调用同一函数会覆盖结果。分拆数 n < PART_N，其余 n < STIR_N。
+
 [C++ 源码](../templates/08-counting/stirling-bell-part.cpp)

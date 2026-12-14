@@ -17,13 +17,13 @@ int main() {
         vector<int> perm(n);
         iota(perm.begin(), perm.end(), 0);
         shuffle(perm.begin(), perm.end(), rng);
-        vector<vector<double>> dist(n, vector<double>(n));
+        double dist[16][16];
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < n; ++j)
                 dist[i][j] = hypot(pts[perm[i]].first - pts[perm[j]].first,
                                    pts[perm[i]].second - pts[perm[j]].second);
         double opt = n * hypot(pts[0].first - pts[1].first, pts[0].second - pts[1].second);
-        auto [got, tour] = SA::tsp(dist, 30.0, 2.0, 1e-4);
+        auto [got, tour] = SA::tsp(dist, n, 30.0, 2.0, 1e-4);
         assert((int)tour.size() == n && got <= opt * 1.05);
     }
 

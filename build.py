@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 
+from catalog import LOOKUP, SOURCE_INCLUDE, TOC_CAPACITY, metadata
+
 from matplotlib import rcParams
 from matplotlib.font_manager import FontProperties
 from matplotlib.mathtext import math_to_image
@@ -26,7 +28,6 @@ BODY = "Chinese"
 MONO = "Courier"
 FENCE = chr(96) * 3
 INLINE = re.compile(r"(\$[^$]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*)")
-SOURCE_INCLUDE = re.compile(r"^\[(C\+\+|Python) 源码\]\(([^)]+)\)$")
 SOURCE_SUFFIX = {"C++": ".cpp", "Python": ".py"}
 CPP_PREAMBLE = ["#include <bits/stdc++.h>", "using namespace std;"]
 CPP_MAIN = "int main() { // PDF: body"
@@ -114,16 +115,22 @@ def read_cpp(source):
     return [line.removeprefix("    ") for line in lines[start + 1:-1]]
 
 
-def read_catalog():
+def read_catalog(owners=None):
     chapters = sorted((ROOT / "chapters").glob("[0-9][0-9]-*.md"))
     if not chapters:
         raise SystemExit("找不到章节文件：chapters/NN-*.md")
+    if owners is None:
+        owners, _, _ = metadata()
     catalog = []
     for chapter in chapters:
         pages = []
         code_lang = None
         for number, line in enumerate(chapter.read_text(encoding="utf-8").splitlines(), 1):
             include = SOURCE_INCLUDE.fullmatch(line) if code_lang is None else None
+            if code_lang is None and (row := LOOKUP.fullmatch(line)):
+                target = owners[(chapter.parent / row[3]).resolve()]
+                pages[-1][1].append(("lookup", (row[1], row[2], target)))
+                continue
             if include is None and code_lang in (None, "cpp"):
                 line = module_prefix().sub("", line)
             if include:
@@ -163,12 +170,28 @@ def read_catalog():
     return catalog
 
 
-def read_pages(config=None):
-    catalog = read_catalog()
-    if not config:
-        return [page for _, ch_pages in catalog for page in ch_pages]
+def read_pages(config=None, strict=False):
+    owners, deps, _ = metadata()
+    catalog = read_catalog(owners)
+    if config is None:
+        config = {}
+    if not isinstance(config, dict):
+        raise ValueError("配置应为 JSON 对象")
     inc = config.get("chapters", "*")
-    exc = config.get("exclude") or {}
+    exc = config.get("exclude", {})
+    titles = {name: {t for t, _ in group} for name, group in catalog}
+    for rules in ([exc] if inc == "*" or inc is True else [inc, exc]):
+        if not isinstance(rules, dict):
+            raise ValueError("chapters 或 exclude 格式错误")
+        for name, rule in rules.items():
+            if name not in titles:
+                raise ValueError(f"未知章节 {name}")
+            if isinstance(rule, list):
+                unknown = set(rule) - titles[name]
+                if unknown or len(rule) != len(set(rule)):
+                    raise ValueError(f"{name} 标题重复或失效 {sorted(unknown)}")
+            elif rule != "*" and not isinstance(rule, bool):
+                raise ValueError(f"{name} 筛选规则错误")
     pages = []
     for ch_name, ch_pages in catalog:
         # 1. 白名单筛选（"*" 或省略代表全选）
@@ -196,6 +219,21 @@ def read_pages(config=None):
         pages.extend(picked)
     if not pages:
         raise SystemExit("配置未选中任何页面，请检查 JSON 配置文件。")
+    selected = {t for t, _ in pages}
+    missing = sorted(set().union(*(deps[t] for t in selected)) - selected)
+    if missing:
+        message = "缺少依赖页 " + "、".join(missing)
+        if strict:
+            raise ValueError(message)
+        import sys
+        print(message, file=sys.stderr)
+    if strict:
+        files = {p for p in (ROOT / "templates").rglob("*") if p.suffix in (".cpp", ".py")}
+        if files - owners.keys():
+            raise ValueError(f"未收录源码 {files - owners.keys()}")
+        for title, body in pages:
+            if not any(k != "space" for k, _ in body):
+                raise ValueError(f"空白页 {title}")
     return pages
 
 
@@ -385,13 +423,13 @@ def code_line_width(line, size):
     )
 
 
-def layout(pdf, title, body, scale):
+def layout(pdf, title, body, scale, numbers):
     y = paragraph(pdf, title, HEIGHT - 31, 21, 27) - 5
     max_unit = max((code_line_width(line[0], 1.0) for kind, line in body if kind == "code"), default=0.6)
     code_size = min(9.25 * scale, (TEXT_WIDTH - 10) / max(0.6, max_unit))
     if code_size < 7.5:
         raise ValueError("代码行过长，请在 Markdown 源文件中断行。")
-    for kind, item in body:
+    for i, (kind, item) in enumerate(body):
         if kind == "space":
             y -= 3 * scale
         elif kind == "code":
@@ -408,7 +446,31 @@ def layout(pdf, title, body, scale):
                         pdf.drawString(x, y + 2, run)
                         x += pdfmetrics.stringWidth(run, font, code_size)
                 pdf.restoreState()
+        elif kind == "lookup":
+            problem, method, target = item
+            number = numbers.get(target)
+            size = 9.2 * scale
+            y -= 18 * scale
+            for value, width in ((problem, 246), (method, TEXT_WIDTH - 292)):
+                if pdfmetrics.stringWidth(value, BODY, size) > width:
+                    raise ValueError(f"索引文字过长 {value}")
+            if pdf is not None:
+                pdf.saveState()
+                pdf.setFont(BODY, size)
+                pdf.setFillColorRGB(.12, .17, .22)
+                pdf.drawString(MARGIN, y, problem)
+                pdf.setFillColorRGB(.06, .32, .42)
+                pdf.drawString(MARGIN + 251, y, method)
+                pdf.setFont("Helvetica-Bold", size)
+                pdf.drawRightString(WIDTH - MARGIN, y, str(number) if number else "-")
+                pdf.setStrokeColorRGB(.83, .87, .89)
+                pdf.line(MARGIN, y - 4, WIDTH - MARGIN, y - 4)
+                if number:
+                    pdf.linkRect("", f"page-{number}", (MARGIN, y-4, WIDTH-MARGIN, y+11), Border="[0 0 0]")
+                pdf.restoreState()
         elif kind == "heading":
+            if i and body[i - 1][0] == "lookup":
+                y -= 12 * scale
             y = paragraph(pdf, item, y, 13 * scale, 17 * scale) - 2
         else:
             y = paragraph(pdf, item, y, 9.6 * scale, 13 * scale)
@@ -428,7 +490,7 @@ def draw_toc(pdf, pages):
     gap = 22
     col_w = (TEXT_WIDTH - gap) / 2
     y_top, y_bot, row_h = HEIGHT - 76, 44, 15.0
-    rows_per_col = int((y_top - y_bot) // row_h)
+    rows_per_col = TOC_CAPACITY // 2
     per_page = rows_per_col * 2
     toc_pages = max(1, (len(pages) + per_page - 1) // per_page)
     total_pages = toc_pages + len(pages)
@@ -489,15 +551,16 @@ def build_pdf(pages, doc_title="ICPC Template"):
     pdf = canvas.Canvas(stream, pagesize=A4, invariant=True)
     pdf.setTitle(doc_title)
     toc_pages, total_pages = draw_toc(pdf, pages)
+    numbers = {t: i for i, (t, _) in enumerate(pages, toc_pages + 1)}
     for number, (title, body) in enumerate(pages, 1):
         page_no = toc_pages + number
         try:
             for scale in (1, 0.97, 0.94, 0.91, 0.88):
-                if layout(None, title, body, scale) >= 43:
+                if layout(None, title, body, scale, numbers) >= 43:
                     break
             else:
                 raise ValueError("内容放不进一页，请压缩内容或拆分标题。")
-            layout(pdf, title, body, scale)
+            layout(pdf, title, body, scale, numbers)
         except ValueError as exc:
             raise SystemExit(f"第 {page_no} 页《{title}》：{exc}") from exc
         key = f"page-{page_no}"
@@ -517,7 +580,14 @@ def main():
     parser.add_argument("--config", type=Path, help="JSON 筛选配置文件（按章/专题页筛选）")
     parser.add_argument("-o", "--output", type=Path, help="输出 PDF 路径")
     parser.add_argument("--list", action="store_true", help="列出所有章节与专题页标题")
+    parser.add_argument("--check", action="store_true", help="检查预设、索引与模板依赖")
     args = parser.parse_args()
+    if args.check:
+        profiles = [args.config] if args.config else sorted((ROOT / "profiles").glob("*.json"))
+        for path in profiles:
+            pages = read_pages(json.loads(path.read_text(encoding="utf-8")), strict=True)
+            print(f"{path.name} 通过，正文 {len(pages)} 页")
+        return
     if args.list:
         total = 0
         for ch_name, ch_pages in read_catalog():
@@ -544,4 +614,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc

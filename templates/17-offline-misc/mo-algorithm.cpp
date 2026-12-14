@@ -12,7 +12,10 @@ vector<int> mo_distinct(const vector<int>& a, vector<MoQuery> qs, int max_val) {
         if (bx != by) return bx < by;
         return (bx & 1) ? x.r > y.r : x.r < y.r;
     });
-    vector<int> cnt(max_val + 1), ans(qs.size());
+    constexpr int MO_V = 200005;
+    static int cnt[MO_V];
+    fill_n(cnt, max_val + 1, 0);
+    vector<int> ans(qs.size());
     int cur = 0, L = 1, R = 0;
     auto add = [&](int i) { cur += (++cnt[a[i]] == 1); };
     auto del = [&](int i) { cur -= (--cnt[a[i]] == 0); };

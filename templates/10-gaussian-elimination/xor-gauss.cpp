@@ -2,9 +2,10 @@
 using namespace std;
 constexpr int XOR_N = 1005; // 未知数个数上限
 // 异或高斯消元：返回秩 rank，无解返回 -1；ans 存一组特解
-int xor_gauss(vector<bitset<XOR_N + 1>>& a, int n, bitset<XOR_N>& ans) {
-    int m = (int)a.size(), row = 0;
-    vector<int> where(n, -1);
+int xor_gauss(bitset<XOR_N + 1> a[], int m, int n, bitset<XOR_N>& ans) {
+    int row = 0;
+    static int where[XOR_N];
+    fill_n(where, n, -1);
     for (int col = 0; col < n && row < m; ++col) {
         int piv = row;
         while (piv < m && !a[piv][col]) ++piv;

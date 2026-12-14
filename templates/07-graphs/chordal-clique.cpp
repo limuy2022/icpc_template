@@ -1,41 +1,56 @@
 #include <bits/stdc++.h>
 using namespace std;
+#if __INCLUDE_LEVEL__ == 0 // PDF: hide
+#include "../02-common/forward-star.cpp"
+#endif // PDF: endhide
 // 1) 弦图最大势算法 MCS：判定弦图并求完美消除序列 peo（1-based，非弦图返回 false）
-bool mcs_chordal(int n, const vector<vector<int>>& g, vector<int>& peo) {
-    vector<int> lab(n + 1), vis(n + 1), pos(n + 1);
-    vector<vector<int>> buk(n + 1);
-    for (int i = 1; i <= n; ++i) buk[0].push_back(i);
-    peo.assign(n + 1, 0);
-    int best = 0;
-    for (int i = n; i >= 1; --i) {
-        int u = 0;
-        while (!u) {
-            while (!buk[best].empty() && vis[buk[best].back()]) buk[best].pop_back();
-            if (!buk[best].empty())
-                u = buk[best].back(), buk[best].pop_back();
+bool mcs_chordal(const Graph& g, int peo[]) {
+    static int lab[GN], pos[GN], head[GN], to[GN + GA], nxt[GN + GA];
+    int n = g.n, tot = 0, best = 0;
+    fill_n(head, n + 1, 0), fill_n(pos + 1, n, 0), fill_n(lab + 1, n, 0);
+    // 每条边至多触发一次升桶。旧记录等顶点出队后跳过。
+    auto push = [&](int u) {
+        int k = lab[u];
+        to[++tot] = u, nxt[tot] = head[k], head[k] = tot;
+        best = max(best, k);
+    };
+    for (int u = 1; u <= n; u++) push(u);
+    for (int i = n; i; i--) {
+        while (!head[best] || pos[to[head[best]]]) {
+            if (head[best])
+                head[best] = nxt[head[best]];
             else
                 --best;
         }
-        vis[u] = 1, peo[i] = u, pos[u] = i;
-        for (int v : g[u])
-            if (!vis[v]) buk[++lab[v]].push_back(v), best = max(best, lab[v]);
+        int u = peo[i] = to[head[best]];
+        pos[u] = i;
+        for (int e = g.head[u]; e; e = g.line[e].next) {
+            int v = g.line[e].v;
+            if (!pos[v]) ++lab[v], push(v);
+        }
     }
-    vector<unordered_set<int>> adj(n + 1);
-    for (int u = 1; u <= n; ++u)
-        for (int v : g[u]) adj[u].insert(v);
-    // 消去序中，找出排在 u 后的首个邻点，其余后继邻点须与它相邻。
-    for (int i = 1; i <= n; ++i) {
-        int u = peo[i], first_v = 0;
-        for (int v : g[u])
-            if (pos[v] > i && (!first_v || pos[v] < pos[first_v])) first_v = v;
-        if (!first_v) continue;
-        for (int v : g[u])
-            if (pos[v] > pos[first_v] && !adj[first_v].count(v)) return false;
+    // 按首个后继邻点分组，统一打标检查其余后继，复用桶头与链指针。
+    fill_n(head + 1, n, 0), fill_n(lab + 1, n, 0);
+    for (int u = 1; u <= n; u++) {
+        int p = 0;
+        for (int e = g.head[u]; e; e = g.line[e].next) {
+            int v = g.line[e].v;
+            if (pos[v] > pos[u] && (!p || pos[v] < pos[p])) p = v;
+        }
+        if (p) nxt[u] = head[p], head[p] = u;
+    }
+    for (int p = 1; p <= n; p++) {
+        for (int e = g.head[p]; e; e = g.line[e].next) lab[g.line[e].v] = p;
+        for (int u = head[p]; u; u = nxt[u])
+            for (int e = g.head[u]; e; e = g.line[e].next) {
+                int v = g.line[e].v;
+                if (pos[v] > pos[p] && lab[v] != p) return false;
+            }
     }
     return true;
 }
 // 2) Bron-Kerbosch 最大团大小（0-based，n <= 64，adj[u] 为邻居 bitmask）
-int max_clique_bk(int n, const vector<unsigned long long>& adj) {
+int max_clique_bk(int n, const unsigned long long adj[]) {
     int ans = 0;
     function<void(unsigned long long, unsigned long long, unsigned long long, int)>
         dfs = [&](unsigned long long R, unsigned long long P, unsigned long long X,

@@ -54,7 +54,7 @@ int main() {
 
         int n = 1 + rng() % 7;
         vector<bitset<XOR_N + 1>> equations(1 + rng() % 9);
-        vector<vector<ll>> binary(equations.size(), vector<ll>(n + 1));
+        static ll binary[10][MOD_GN + 1];
         for (size_t i = 0; i < equations.size(); ++i)
             for (int j = 0; j <= n; ++j) equations[i][j] = binary[i][j] = rng() % 2;
         auto valid = [&](int mask) {
@@ -69,9 +69,9 @@ int main() {
         for (int mask = 0; mask < (1 << n); ++mask) solutions += valid(mask);
         auto eq_copy = equations;
         bitset<XOR_N> xans;
-        vector<ll> mans;
-        int xr = xor_gauss(eq_copy, n, xans);
-        int mr = mod_gauss(binary, n, 2, mans);
+        ll mans[8];
+        int xr = xor_gauss(eq_copy.data(), eq_copy.size(), n, xans);
+        int mr = mod_gauss(binary, equations.size(), n, 2, mans);
         assert((xr != -1) == bool(solutions) && (mr != -1) == bool(solutions));
         if (solutions) {
             assert(valid(xans.to_ulong()) && solutions == (1 << (n - xr)));
@@ -87,14 +87,17 @@ int main() {
             row[n] = 0;
             for (int j = 0; j < n; ++j) row[n] += row[j] * (j - 3);
         }
-        vector<long double> rans;
-        int rr = real_gauss(real, n, rans);
+        long double rans[8];
+        static long double mat[8][REAL_GN + 1];
+        for (int i = 0; i < (int)real.size(); i++)
+            copy_n(real[i].data(), n + 1, mat[i]);
+        int rr = real_gauss(mat, real.size(), n, rans);
         assert(rr != -1);
         for (const auto& row : real) {
-            assert(fabsl(inner_product(row.begin(), row.begin() + n, rans.begin(), 0.L) -
+            assert(fabsl(inner_product(row.begin(), row.begin() + n, rans, 0.L) -
                          row[n]) < 1e-7L);
         }
     }
-    vector<long double> tmp;
-    assert(real_gauss({{0, 1}}, 1, tmp) == -1);
+    long double tmp[1], bad[1][REAL_GN + 1] = {{0, 1}};
+    assert(real_gauss(bad, 1, 1, tmp) == -1);
 }

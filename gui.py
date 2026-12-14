@@ -9,6 +9,8 @@ import tempfile
 from urllib.parse import parse_qs, urlparse
 import webbrowser
 
+from catalog import TOC_CAPACITY, metadata
+
 ROOT = Path(__file__).resolve().parent
 CHAPTERS_DIR = ROOT / "chapters"
 PROFILES_DIR = ROOT / "profiles"
@@ -162,7 +164,7 @@ HTML = r"""<!doctype html>
       </div>
     </div>
     <div class="toolbar">
-      <input class="search" id="search" placeholder="搜索章节或算法关键词（如 Dinic、NTT、莫队、SA）…" oninput="applyFilter()">
+      <input class="search" id="search" placeholder="搜索题意或算法（如破墙、不同子串、NTT）" oninput="applyFilter()">
       <div class="bar">
         <button onclick="selectAll(true)">全选</button>
         <button onclick="selectAll(false)">清空</button>
@@ -170,18 +172,25 @@ HTML = r"""<!doctype html>
         <button onclick="toggleAll(true)">全部折叠</button>
       </div>
     </div>
+    <div id="deps" hidden>
+      <span id="missing"></span>
+      <button onclick="addDependencies()">补齐依赖</button>
+    </div>
     <div id="status"></div>
   </div>
   <div id="tree"></div>
 </main>
 <script>
-let catalog = [];
+let catalog = [], keywords = {}, deps = {}, capacity, missing = [];
 let selected = {}; // chapterName -> Set(pageTitles)
 
 async function init() {
   const res = await fetch('/api/catalog');
   const data = await res.json();
   catalog = data.chapters;
+  keywords = data.keywords;
+  deps = data.dependencies;
+  capacity = data.capacity;
   refreshProfileList(data.profiles);
   for (const ch of catalog) selected[ch.name] = new Set(ch.pages);
   renderTree();
@@ -246,7 +255,7 @@ function renderTree() {
     for (const title of ch.pages) {
       const label = document.createElement('label');
       label.className = 'page-item';
-      label.dataset.text = (ch.name + ' ' + title).toLowerCase();
+      label.dataset.text = ([ch.name, title, ...keywords[title]].join(' ')).toLowerCase();
       const pcb = document.createElement('input');
       pcb.type = 'checkbox';
       pcb.dataset.page = title;
@@ -286,10 +295,25 @@ function syncChapterUI(chName) {
 function updateCounter() {
   let content = 0;
   for (const ch of catalog) content += (selected[ch.name] || new Set()).size;
-  const toc = content > 0 ? Math.max(1, Math.ceil(content / 94)) : 0;
+  const toc = content > 0 ? Math.max(1, Math.ceil(content / capacity)) : 0;
   const total = content + toc;
   document.getElementById('counter').textContent =
-    `正文 ${content} 页 + 目录 ${toc} 页 = 共 ${total} 页`;
+    `正文 ${content} 页 + 目录 ${toc} 页 = 共 ${total} 页 · 双面 ${Math.ceil(total / 2)} 张`;
+  const have = new Set(Object.values(selected).flatMap(s => [...s]));
+  const needed = new Set(have);
+  // Set 的迭代会访问新加入的元素，直到依赖全部找齐。
+  for (const title of needed) for (const dep of deps[title]) needed.add(dep);
+  missing = [...needed].filter(title => !have.has(title));
+  document.getElementById('deps').hidden = !missing.length;
+  document.getElementById('missing').textContent = '缺少依赖页 ' + missing.join('、');
+}
+
+function addDependencies() {
+  for (const ch of catalog) {
+    for (const title of ch.pages) if (missing.includes(title)) selected[ch.name].add(title);
+    syncChapterUI(ch.name);
+  }
+  updateCounter();
 }
 
 function selectAll(flag) {
@@ -458,7 +482,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         elif parsed.path == "/api/catalog":
-            self.send_json(200, {"chapters": scan_catalog(), "profiles": list_profiles()})
+            _, dependencies, keywords = metadata()
+            self.send_json(200, {
+                "chapters": scan_catalog(), "profiles": list_profiles(),
+                "dependencies": {k: sorted(v) for k, v in dependencies.items()},
+                "keywords": keywords, "capacity": TOC_CAPACITY,
+            })
         elif parsed.path == "/api/profile":
             name = parse_qs(parsed.query).get("name", [""])[0]
             try:

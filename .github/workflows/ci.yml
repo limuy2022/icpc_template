@@ -46,8 +46,16 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Build PDF
-        run: uv run --frozen build.py
+      - name: Check catalog and profiles
+        run: |
+          uv run --frozen build.py --check
+          uv run --frozen python tests/check_catalog.py
+
+      - name: Build every profile
+        run: |
+          for profile in profiles/*.json; do
+            uv run --frozen build.py --config "$profile"
+          done
 
       - name: Check PDF output
         run: |

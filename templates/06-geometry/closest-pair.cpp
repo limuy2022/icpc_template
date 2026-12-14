@@ -6,8 +6,8 @@ using namespace std;
 ld closest_pair2(vector<Point> p) {
     if (p.size() < 2) return numeric_limits<ld>::infinity();
     sort(p.begin(), p.end(), lex_less);
-    vector<Point> buffer(p.size()), strip;
-    strip.reserve(p.size());
+    constexpr int CLOSE_N = 200005;
+    static Point buffer[CLOSE_N]; // 归并写回后复用同一段空间存条带
     auto by_y = [](Point a, Point b) { return a.y != b.y ? a.y < b.y : a.x < b.x; };
     auto solve = [&](auto&& self, int l, int r) -> ld {
         if (r - l <= 3) {
@@ -21,20 +21,20 @@ ld closest_pair2(vector<Point> p) {
         ld middle_x = p[mid].x; // save before recursion
         ld best = min(self(self, l, mid), self(self, mid, r));
         // 子区间返回时已按 y 排序，归并后只需检查分界线附近的点。
-        merge(p.begin() + l, p.begin() + mid, p.begin() + mid, p.begin() + r,
-              buffer.begin() + l, by_y);
-        copy(buffer.begin() + l, buffer.begin() + r, p.begin() + l);
-        strip.clear();
+        merge(p.begin() + l, p.begin() + mid, p.begin() + mid, p.begin() + r, buffer,
+              by_y);
+        copy_n(buffer, r - l, p.begin() + l);
+        int cnt = 0;
         for (int i = l; i < r; ++i) {
             ld dx = p[i].x - middle_x;
             if (dx * dx >= best) continue;
             // 按 y 倒扫，纵距平方已不小于最优值时可直接停止。
-            for (int j = (int)strip.size() - 1; j >= 0; --j) {
-                ld dy = p[i].y - strip[j].y;
+            for (int j = cnt - 1; j >= 0; --j) {
+                ld dy = p[i].y - buffer[j].y;
                 if (dy * dy >= best) break;
-                best = min(best, norm2(p[i] - strip[j]));
+                best = min(best, norm2(p[i] - buffer[j]));
             }
-            strip.push_back(p[i]);
+            buffer[cnt++] = p[i];
         }
         return best;
     };

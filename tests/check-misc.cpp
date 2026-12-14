@@ -128,8 +128,8 @@ int main() {
                 cur = nxt;
             }
             shuffle(es.begin(), es.end(), rng);
-            auto path = euler_path(n, es, dir);
-            assert((int)path.size() == m + 1);
+            static int path[GA + 1];
+            assert(euler_path(n, es.data(), m, dir, path));
             multiset<pair<int, int>> want, got;
             for (auto [u, v] : es) want.insert(dir ? pair{u, v} : pair{min(u, v), max(u, v)});
             for (int i = 0; i < m; ++i) {
@@ -210,8 +210,11 @@ int main() {
                             reach |= 1 << des[i].v;
                 if (__builtin_popcount(reach) == dn) brute_dmst = min(brute_dmst, cost);
             }
-            ll got_d = dmst(dn, 1, des);
-            assert(got_d == (brute_dmst == LLONG_MAX ? -1 : brute_dmst));
+            ll got_d;
+            assert(dmst(dn, 1, des.data(), em, got_d) == (brute_dmst != LLONG_MAX));
+            if (brute_dmst != LLONG_MAX) assert(got_d == brute_dmst);
+            DEdge single[] = {{1, 2, -1}};
+            assert(dmst(2, 1, single, 1, got_d) && got_d == -1);
         }
 
         // Kruskal reconstruction tree vs Floyd minimax path
@@ -231,7 +234,7 @@ int main() {
             for (int i = 1; i <= kn; ++i)
                 for (int j = 1; j <= kn; ++j)
                     floyd[i][j] = min(floyd[i][j], max(floyd[i][k], floyd[k][j]));
-        int tot = build_kruskal_tree(kn, kes);
+        int tot = build_kruskal_tree(kn, kes.data(), kes.size());
         for (int u = 1; u <= kn; ++u)
             for (int v = u + 1; v <= kn; ++v) {
                 if (floyd[u][v] >= LLONG_MAX / 4) continue;
@@ -303,7 +306,8 @@ int main() {
         assert(lagrange_consecutive(ys, q, P) == eval(q));
     }
     {
-        Mat A = {{1, 1}, {1, 0}};
+        Mat A(2, 2);
+        A[0][0] = A[0][1] = A[1][0] = 1;
         auto R = mat_pow(A, 10, P);
         assert(R[0][0] == 89 && R[0][1] == 55);
     }
@@ -332,14 +336,18 @@ int main() {
     {
         // max 3x + 2y s.t. x + y <= 4, 2x + y <= 5, x,y >= 0 -> optimal at (1, 3), val = 9
         double ans = 0;
-        vector<double> x;
-        int st = simplex({{1, 1}, {2, 1}}, {4, 5}, {3, 2}, ans, x);
+        double x[2], rhs[] = {4, 5}, obj[] = {3, 2};
+        static double mat[10][LP_N] = {{1, 1}, {2, 1}};
+        int st = simplex(2, 2, mat, rhs, obj, ans, x);
         assert(st == 1 && fabs(ans - 9.0) < 1e-7 && fabs(x[0] - 1.0) < 1e-7 &&
                fabs(x[1] - 3.0) < 1e-7);
         // infeasible: x <= -1, x >= 0
-        assert(simplex({{1}}, {-1}, {1}, ans, x) == 0);
+        rhs[0] = -1;
+        assert(simplex(1, 1, mat, rhs, obj, ans, x) == 0);
         // unbounded: max x s.t. -x <= 1, x >= 0
-        assert(simplex({{-1}}, {1}, {1}, ans, x) == -1);
+        mat[0][0] = -1;
+        rhs[0] = 1;
+        assert(simplex(1, 1, mat, rhs, obj, ans, x) == -1);
 
         // Randomized 2D bounded LP vs exact vertex enumeration (feasible & infeasible)
         for (int tc = 0; tc < 80; ++tc) {
@@ -377,8 +385,9 @@ int main() {
                     if (ok) has_feas = true, best = max(best, c[0] * px + c[1] * py);
                 }
             double got_ans = 0;
-            vector<double> got_x;
-            int status = simplex(A, b, c, got_ans, got_x);
+            double got_x[2];
+            for (int i = 0; i < (int)A.size(); i++) copy_n(A[i].data(), 2, mat[i]);
+            int status = simplex(A.size(), 2, mat, b.data(), c.data(), got_ans, got_x);
             assert((status == 1) == has_feas);
             if (has_feas) {
                 assert(fabs(got_ans - best) < 1e-6);

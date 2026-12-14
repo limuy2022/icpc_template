@@ -8,7 +8,8 @@ int timer, top;
 int tin[GN], low[GN], stamp[GN];
 char cut[GN], bridge[GA / 2 + 1];
 int edge_stack[GA / 2 + 1];
-vector<vector<int>> blocks;
+// 圆方森林总关联数小于 2n。第 i 块存于 ver[off[i]..off[i+1])。
+int ver[2 * GN], off[GN + 1], bc;
 int add(Graph& g, int u, int v) {
     if (u == v) return -1;
     return (g.add_undirected(u, v) + 1) / 2;
@@ -29,19 +30,18 @@ void dfs(const Graph& g, int u, int parent_edge) {
             if (low[v] > tin[u]) bridge[id] = true;
             if (low[v] >= tin[u]) {
                 if (parent_edge != -1) cut[u] = true;
-                int block_id = (int)blocks.size();
-                vector<int> vertices;
+                int block_id = bc++;
+                off[bc] = off[block_id];
                 while (true) {
                     int e = edge_stack[--top];
                     int a = g.line[2 * e].v, b = g.line[2 * e - 1].v;
                     for (int x : {a, b})
                         if (stamp[x] != block_id) {
                             stamp[x] = block_id;
-                            vertices.push_back(x);
+                            ver[off[bc]++] = x;
                         }
                     if (e == id) break;
                 }
-                blocks.push_back(vertices);
             }
         } else if (tin[v] < tin[u]) {
             low[u] = min(low[u], tin[v]);
@@ -54,7 +54,7 @@ void dfs(const Graph& g, int u, int parent_edge) {
 void build_cuts(const Graph& g) {
     int n = g.n;
     timer = top = 0;
-    blocks.clear();
+    bc = off[0] = 0;
     fill_n(tin + 1, n, 0);
     fill_n(low + 1, n, 0);
     fill_n(stamp + 1, n, -1);
@@ -62,7 +62,11 @@ void build_cuts(const Graph& g) {
     fill_n(bridge + 1, g.cnt / 2, 0);
     for (int u = 1; u <= n; ++u)
         if (!tin[u]) {
-            if (g.head[u] == 0) blocks.push_back(vector<int>{u});
+            if (!g.head[u]) {
+                ver[off[bc]] = u;
+                off[bc + 1] = off[bc] + 1;
+                ++bc;
+            }
             dfs(g, u, -1);
         }
 }

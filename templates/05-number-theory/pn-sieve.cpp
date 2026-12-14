@@ -7,11 +7,15 @@ long long pn_sieve(long long n, long long mod, function<long long(long long, int
                    function<long long(long long, int)> g_pe,
                    function<long long(long long)> sum_g) {
     int sq = (int)sqrt((long double)n);
-    vector<bool> np(sq + 1);
-    vector<int> pr;
+    constexpr int PN_N = 1000005; // sqrt(n) < PN_N
+    static bool np[PN_N];
+    static int pr[PN_N];
+    fill_n(np, sq + 1, false);
+    int cnt = 0;
     for (int i = 2; i <= sq; ++i) {
-        if (!np[i]) pr.push_back(i);
-        for (int p : pr) {
+        if (!np[i]) pr[cnt++] = i;
+        for (int j = 0; j < cnt; j++) {
+            int p = pr[j];
             if (1LL * i * p > sq) break;
             np[i * p] = true;
             if (i % p == 0) break;
@@ -21,18 +25,19 @@ long long pn_sieve(long long n, long long mod, function<long long(long long, int
     function<void(int, long long, long long)> dfs = [&](int idx, long long d,
                                                         long long hd) {
         ans = (ans + hd * (sum_g(n / d) % mod)) % mod;
-        for (int i = idx; i < (int)pr.size(); ++i) {
+        for (int i = idx; i < cnt; ++i) {
             long long p = pr[i];
             if (d > n / p / p) break;
-            vector<long long> f = {1}, g = {1}, h = {1};
+            // 正 long long 的质因子指数小于 63，递归各层分开保存。
+            long long g[64], h[64];
+            h[0] = 1;
             long long pe = p;
             for (int e = 1; pe <= n / d; ++e) {
-                f.push_back(f_pe(p, e) % mod);
-                g.push_back(g_pe(p, e) % mod);
-                long long he = f[e];
+                g[e] = g_pe(p, e) % mod;
+                long long he = f_pe(p, e) % mod;
                 for (int k = 1; k <= e; ++k)
                     he = (he - g[k] * h[e - k] % mod + mod) % mod;
-                h.push_back(he);
+                h[e] = he;
                 // 一次幂系数已抵消，只递归枚举指数至少为 2 的质因子。
                 if (e >= 2 && he) dfs(i + 1, d * pe, hd * he % mod);
                 if (pe > n / d / p) break;

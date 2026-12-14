@@ -11,22 +11,22 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
         ll x, lo, hi;
         int delta;
     };
-    vector<Event> events;
-    vector<ll> ys;
+    constexpr int RECT_N = 200005;
+    static Event events[RECT_N * 2];
+    static ll ys[RECT_N * 2];
+    int n = 0;
     for (auto r : rectangles) {
         if (r.x1 == r.x2 || r.y1 == r.y2) continue;
-        events.push_back({r.x1, r.y1, r.y2, 1});
-        events.push_back({r.x2, r.y1, r.y2, -1});
-        ys.push_back(r.y1);
-        ys.push_back(r.y2);
+        events[n] = {r.x1, r.y1, r.y2, 1}, ys[n++] = r.y1;
+        events[n] = {r.x2, r.y1, r.y2, -1}, ys[n++] = r.y2;
     }
-    if (events.empty()) return 0;
-    sort(ys.begin(), ys.end());
-    ys.erase(unique(ys.begin(), ys.end()), ys.end());
-    sort(events.begin(), events.end(), [](Event a, Event b) { return a.x < b.x; });
-    int m = (int)ys.size() - 1;
-    vector<int> cover(4 * m + 4);
-    vector<i128> len(4 * m + 4);
+    if (!n) return 0;
+    sort(ys, ys + n);
+    int m = unique(ys, ys + n) - ys - 1;
+    sort(events, events + n, [](Event a, Event b) { return a.x < b.x; });
+    static int cover[RECT_N * 8];
+    static i128 len[RECT_N * 8];
+    fill_n(cover, 4 * m + 4, 0), fill_n(len, 4 * m + 4, 0);
     auto update = [&](auto&& self, int o, int l, int r, int ql, int qr,
                       int delta) -> void {
         if (ql <= l && r <= qr)
@@ -43,16 +43,16 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
             len[o] = l == r ? 0 : len[o * 2] + len[o * 2 + 1];
     };
     i128 area = 0;
-    ll previous = events.front().x;
-    size_t i = 0;
+    ll previous = events[0].x;
+    int i = 0;
     // 先用旧覆盖长度乘横向位移，再一起处理同一横坐标的事件。
-    while (i < events.size()) {
+    while (i < n) {
         ll x = events[i].x;
         area += ((i128)x - previous) * len[1];
-        while (i < events.size() && events[i].x == x) {
+        while (i < n && events[i].x == x) {
             auto e = events[i++];
-            int l = lower_bound(ys.begin(), ys.end(), e.lo) - ys.begin();
-            int r = lower_bound(ys.begin(), ys.end(), e.hi) - ys.begin() - 1;
+            int l = lower_bound(ys, ys + m + 1, e.lo) - ys;
+            int r = lower_bound(ys, ys + m + 1, e.hi) - ys - 1;
             update(update, 1, 0, m - 1, l, r, e.delta);
         }
         previous = x;

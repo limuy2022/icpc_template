@@ -11,23 +11,25 @@ vector<int> convolution_mtt(const vector<int>& a, const vector<int>& b, int mod)
     while (n < need) n <<= 1;
     // 按 15 位拆高低段，分别算低位积、交叉项和高位积再还原。
     const int B = 32768;
-    vector<C> a0(n), a1(n), b0(n), b1(n), c0(n), c1(n), c2(n);
+    constexpr int MTT_N = 1 << 20;
+    static C a0[MTT_N], a1[MTT_N], b0[MTT_N], b1[MTT_N];
+    for (auto a : {a0, a1, b0, b1}) fill_n(a, n, C{});
     for (int i = 0; i < (int)a.size(); ++i)
         a0[i] = {(double)(a[i] & 32767), 0}, a1[i] = {(double)(a[i] >> 15), 0};
     for (int i = 0; i < (int)b.size(); ++i)
         b0[i] = {(double)(b[i] & 32767), 0}, b1[i] = {(double)(b[i] >> 15), 0};
-    fft(a0, 1), fft(a1, 1), fft(b0, 1), fft(b1, 1);
+    for (auto a : {a0, a1, b0, b1}) fft(a, n, 1);
     for (int i = 0; i < n; ++i) {
-        c0[i] = a0[i] * b0[i];
-        c1[i] = a0[i] * b1[i] + a1[i] * b0[i];
-        c2[i] = a1[i] * b1[i];
+        // 先暂存交叉项，再用原频域数组存低位积、高位积和交叉项。
+        C cross = a0[i] * b1[i] + a1[i] * b0[i];
+        a0[i] = a0[i] * b0[i], a1[i] = a1[i] * b1[i], b0[i] = cross;
     }
-    fft(c0, -1), fft(c1, -1), fft(c2, -1);
+    for (auto a : {a0, a1, b0}) fft(a, n, -1);
     vector<int> res(need);
     for (int i = 0; i < need; ++i) {
-        long long x0 = llround(c0[i].x) % mod;
-        long long x1 = llround(c1[i].x) % mod;
-        long long x2 = llround(c2[i].x) % mod;
+        long long x0 = llround(a0[i].x) % mod;
+        long long x1 = llround(b0[i].x) % mod;
+        long long x2 = llround(a1[i].x) % mod;
         res[i] = (int)(((x0 + x1 * B + x2 * B % mod * B) % mod + mod) % mod);
     }
     return res;

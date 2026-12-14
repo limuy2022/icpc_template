@@ -1,5 +1,5 @@
 from concurrent.futures import ProcessPoolExecutor
-import json, subprocess, sys, time
+import math, json, subprocess, sys, time
 from pathlib import Path
 
 BIN, TL = "./main", 2.0
@@ -23,10 +23,18 @@ def run_one(path: Path):
     dt = (time.perf_counter() - t0) * 1000
     if r.returncode != 0:
         return path.name, None, dt, f"RE({r.returncode})"
-    return path.name, calc_score(inp, r.stdout, r.stderr), dt, "OK"
+    try:
+        score = calc_score(inp, r.stdout, r.stderr)
+        if math.isfinite(score):
+            return path.name, score, dt, "OK"
+    except (ValueError, IndexError):
+        pass
+    return path.name, None, dt, "INVALID"
 
 
 if __name__ == "__main__":
+    if not CASES:
+        sys.exit("没有找到 cases/*.in")
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(run_one, CASES))
     ok = [x for x in rows if x[1] is not None]

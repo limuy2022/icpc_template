@@ -1,4 +1,5 @@
 #include <cassert>
+#include "templates/02-common/forward-star.cpp"
 #include "templates/15-data-structures/dsu-rollback.cpp"
 #include "templates/17-offline-misc/cdq-divide.cpp"
 #include "templates/17-offline-misc/parallel-binsearch.cpp"
@@ -14,11 +15,12 @@
 int main() {
     mt19937 rng(1701);
     // 1. CDQ 3D partial order
-    {
-        int n = 40;
+    for (int tc = 0; tc < 50; tc++) {
+        int n = rng() % 41;
         vector<array<int, 3>> pts(n);
         for (auto& p : pts) p = {1 + int(rng() % 8), 1 + int(rng() % 8), 1 + int(rng() % 8)};
-        auto got = cdq_3d(pts, 10);
+        int got[41];
+        cdq_3d(pts.data(), n, 10, got);
         for (int i = 0; i < n; ++i) {
             int exp = 0;
             for (int j = 0; j < n; ++j)
@@ -140,7 +142,11 @@ int main() {
             for (int x = v; x != 0; x = par[x]) s.insert(a[x]);
             exp_t.push_back((int)s.size());
         }
-        assert(mo_tree_distinct(n, adj, a, tqs, V) == exp_t);
+        static MoTree tree;
+        tree.init(n);
+        for (int i = 1; i <= n; i++)
+            for (int v : adj[i]) tree.add(i, v);
+        assert(mo_tree_distinct(tree, a, tqs, V) == exp_t);
     }
     // 5. ODT (randomized assign/add/kth vs brute array)
     {
@@ -193,7 +199,10 @@ int main() {
                                     if (!g[i][j]) ok = false;
                             if (ok) best = max(best, (r2 - r1 + 1) * (c2 - c1 + 1));
                         }
-            assert(maximal_rectangle(g) == best);
+            int grid[16][16];
+            assert(R <= 16 && C <= 16);
+            for (int i = 0; i < R; i++) copy_n(g[i].data(), C, grid[i]);
+            assert(maximal_rectangle(grid, R, C) == best);
         }
         assert(josephus(7, 3) == 3 && josephus(5, 2) == 2);
         for (int n = 1; n <= 30; ++n)

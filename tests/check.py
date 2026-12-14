@@ -118,10 +118,17 @@ def check_python(scratch):
         entry.chmod(0o755)
     trial = scratch / "stress.py"
     trial.write_bytes((stress / "stress.py").read_bytes())
-    assert run([sys.executable, trial], cwd=scratch).endswith("FAIL\n")
+    def failure(reason):
+        result = subprocess.run([sys.executable, trial, "42"], cwd=scratch,
+                                capture_output=True, text=True, timeout=5)
+        assert result.returncode == 1
+        assert result.stdout == f"FAIL {reason} seed=42 case=1\n"
+    failure("WA")
     assert (scratch / "fail.in").read_text() == "42\n"
     (scratch / "brute").write_text("#!/bin/sh\nexit 1\n")
-    assert run([sys.executable, trial], cwd=scratch) == "FAIL\n"
+    failure("RE ./brute (1)")
+    (scratch / "brute").write_text("#!/bin/sh\nexec sleep 3\n")
+    failure("TLE ./brute")
 
     # Verify templates/19-heuristic-opt/bench.py
     bench_dir = scratch / "bench"
@@ -137,7 +144,12 @@ def check_python(scratch):
     assert bench_out.startswith("ok=2/2 avg=20.00 sum=40.0 min=10.00(01.in)"), bench_out
     assert "saved baseline" in bench_out
     bench_cmp = run([sys.executable, bench_script], cwd=bench_dir)
-    assert "vs base: avg +0.00 | W/T/L=0/2/0" in bench_cmp, bench_cmp
+    assert "vs base: avg +0.00 | W/T/L=0/2/0" in bench_cmp
+    (bench_dir / "cases/01.in").write_text("")
+    (bench_dir / "cases/02.in").write_text("NaN")
+    invalid = run([sys.executable, bench_script, "--save"], cwd=bench_dir)
+    assert invalid.count("INVALID") == 2
+    assert "saved baseline" not in invalid, bench_cmp
 
 
 def main():

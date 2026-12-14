@@ -2,7 +2,7 @@
 
 - **适用问题**：大整数乘法、两数组和/差卷积（如统计 $a_i + b_j = k$ 对数）、通配符字符串匹配。
 - **复杂度**：时间 $\mathcal{O}(N \log N)$，空间 $\mathcal{O}(N)$，$N \le 10^6$ 稳过。
-- **用法**：直接调用 `convolution_fft(a, b)` 返回 `vector<long long>`；底层 `fft(a, 1/-1)` 要求长度已是 2 的幂。
+- **用法**：直接调用 `convolution_fft(a, b)` 返回 `vector<long long>`；底层 `fft(a,n,1/-1)` 要求 n 为不超过 FFT_N 的二次幂。
 
 ## 原地迭代 FFT 与整数卷积
 
@@ -47,7 +47,7 @@ $998244353 = 119 \cdot 2^{23} + 1$，原根 $g = 3$，无浮点精度误差，�
 
 - **适用问题**：`convolution_mtt` 解决任意模数（如 `10^9+7` 或合数）下的多项式乘法；`poly_inv` 求模 `998244353` 下 $A(x)^{-1} \bmod x^m$（多项式除法/ln/exp 基础）。
 - **复杂度**：两者均为 $\mathcal{O}(N \log N)$，$N \le 2\cdot 10^5$ 稳过。
-- **用法**：任意模数乘法调 `convolution_mtt(a, b, mod)`（依赖 `fft.cpp`）；多项式求逆调 `poly_inv(a, m)`（要求 `a[0] != 0`，依赖 `ntt.cpp`）。
+- **用法**：任意模数乘法调 `convolution_mtt(a, b, mod)`（补齐长度不超过 MTT_N 和 FFT_N）；多项式求逆调 `poly_inv(a, m)`（要求 `a[0] != 0`，依赖 `ntt.cpp`）。
 
 [C++ 源码](../templates/11-fft/mtt-poly-inv.cpp)
 

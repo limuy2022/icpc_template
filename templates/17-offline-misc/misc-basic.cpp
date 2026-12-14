@@ -1,9 +1,11 @@
 #include <bits/stdc++.h>
 using namespace std;
 // 1) 悬线法：01 矩阵最大全 1 子矩形面积，O(nm)
-int maximal_rectangle(const vector<vector<int>>& g) {
-    int n = (int)g.size(), m = n ? (int)g[0].size() : 0, ans = 0;
-    vector<int> h(m), l(m), r(m, m - 1);
+template <int M> int maximal_rectangle(const int g[][M], int n, int m) {
+    int ans = 0;
+    constexpr int RECT_M = 200005;
+    static int h[RECT_M], l[RECT_M], r[RECT_M];
+    fill_n(h, m, 0), fill_n(l, m, 0), fill_n(r, m, m - 1);
     for (int i = 0; i < n; ++i) {
         int cl = 0, cr = m - 1;
         for (int j = 0; j < m; ++j) {

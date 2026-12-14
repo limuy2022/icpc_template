@@ -23,7 +23,8 @@ bool is_subseq(const string& t) {
 }
 long long count_distinct(long long mod) {
     // 按首字符分类且只取最早匹配，初值 1 代表空串，最后扣除。
-    vector<long long> dp(n + 1, 1);
+    static long long dp[SEQA_N];
+    fill_n(dp, n + 1, 1);
     for (int i = n - 1; i >= 0; --i)
         for (int c = 0; c < 26; ++c)
             if (nx[i][c] != -1) dp[i] = (dp[i] + dp[nx[i][c]]) % mod;

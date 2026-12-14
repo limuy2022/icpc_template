@@ -21,7 +21,7 @@ long long sum(int i) {
 int kth(long long k) {
     int pos = 0;
     // 频数须非负。倍增跳过前缀和仍小于 k 的整块，答案是下一位。
-    for (int pw = 1 << 18; pw; pw >>= 1)
+    for (int pw = 1 << __lg(max(1, N)); pw; pw >>= 1)
         if (pos + pw <= N && tr[pos + pw] < k) k -= tr[pos += pw];
     return pos + 1;
 }
