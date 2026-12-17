@@ -7,6 +7,10 @@
 #include "templates/11-fft/integer-convolution.cpp"
 #include "templates/11-fft/ntt.cpp"
 #include "templates/12-xor-basis/xor-basis.cpp"
+#include "templates/12-xor-basis/prefix-xor-basis.cpp"
+#include "templates/12-xor-basis/xor-basis-intersect.cpp"
+#include "templates/12-xor-basis/xor-basis-recon.cpp"
+#include "templates/12-xor-basis/bitset-xor-basis.cpp"
 
 int main() {
     mt19937 rng(1011);
@@ -51,6 +55,145 @@ int main() {
         index = 0;
         for (u64 value : nonempty) assert(basis.kth(index++, val, true) && val == value);
         assert(!basis.kth(index, val, true));
+
+        // 对拍：PrefixBasis（静态区间 / 在线最大权 / 离线删除）
+        {
+            int m = 1 + rng() % 10;
+            vector<u64> vals(m + 1);
+            vector<PrefixBasis> pre(m + 1);
+            for (int i = 1; i <= m; ++i) {
+                vals[i] = rng() % 128;
+                pre[i] = pre[i - 1];
+                pre[i].insert(vals[i], i);
+            }
+            for (int l = 1; l <= m; ++l) {
+                XorBasis ref;
+                for (int r = l; r <= m; ++r) {
+                    ref.insert(vals[r]);
+                    u64 qx = rng() % 128;
+                    assert(pre[r].rank(l) == ref.rank);
+                    assert(pre[r].max_xor(l, qx) == ref.max_xor(qx));
+                    assert(pre[r].contains(l, qx) == ref.contains(qx));
+                }
+            }
+            // 在线最大权（含负权极大基）与排序贪心对拍
+            PrefixBasis wb;
+            vector<pair<ll, u64>> items;
+            for (int i = 0; i < m; ++i) {
+                u64 x = rng() % 128;
+                ll w = (ll)(int)(rng() % 41) - 20;
+                wb.insert(x, w);
+                items.push_back({w, x});
+            }
+            sort(items.rbegin(), items.rend());
+            XorBasis greed;
+            ll greed_sum = 0;
+            for (auto [w, x] : items)
+                if (greed.insert(x)) greed_sum += w;
+            assert(wb.sum == greed_sum);
+            // 离线删除对拍
+            int T = m + 3;
+            vector<vector<pair<u64, int>>> add(T + 1);
+            vector<tuple<u64, int, int>> segs;
+            for (int i = 0; i < m; ++i) {
+                int s = 1 + rng() % T, e = s + rng() % (T - s + 1);
+                u64 x = rng() % 128;
+                add[s].push_back({x, e});
+                segs.push_back({x, s, e});
+            }
+            PrefixBasis db;
+            for (int t = 1; t <= T; ++t) {
+                for (auto [x, e] : add[t]) db.insert(x, e);
+                XorBasis alive;
+                for (auto [x, s, e] : segs)
+                    if (s <= t && t < e) alive.insert(x);
+                assert(db.rank(t + 1) == alive.rank);
+                assert(db.max_xor(t + 1) == alive.max_xor());
+            }
+        }
+
+        // 对拍：线性基求交 intersect(A, B)
+        {
+            XorBasis A, B;
+            set<u64> sa{0}, sb{0};
+            for (int j = 0, na = rng() % 8; j < na; ++j) {
+                u64 x = rng() % 128;
+                A.insert(x);
+                auto prev = sa;
+                for (u64 y : prev) sa.insert(x ^ y);
+            }
+            for (int j = 0, nb = rng() % 8; j < nb; ++j) {
+                u64 x = rng() % 128;
+                B.insert(x);
+                auto prev = sb;
+                for (u64 y : prev) sb.insert(x ^ y);
+            }
+            set<u64> inter;
+            for (u64 x : sa)
+                if (sb.count(x)) inter.insert(x);
+            XorBasis C = intersect(A, B);
+            assert((1ULL << C.rank) == inter.size());
+            assert(C.max_xor() == *inter.rbegin());
+            for (u64 x = 0; x < 128; ++x)
+                assert(C.contains(x) == bool(inter.count(x)));
+        }
+
+        // 对拍：带方案还原 ReconBasis
+        {
+            ReconBasis rb;
+            XorBasis ref;
+            int m = rng() % 12;
+            vector<u64> arr(m);
+            for (int i = 0; i < m; ++i) {
+                arr[i] = rng() % 128;
+                assert(rb.insert(arr[i], i + 10) == ref.insert(arr[i]));
+            }
+            vector<int> out;
+            for (u64 x = 0; x < 128; ++x) {
+                bool ok = rb.recon(x, out);
+                assert(ok == ref.contains(x));
+                if (ok) {
+                    u64 acc = 0;
+                    set<int> used;
+                    for (int idx : out) {
+                        assert(idx >= 10 && idx < 10 + m && used.insert(idx).second);
+                        acc ^= arr[idx - 10];
+                    }
+                    assert(acc == x);
+                }
+            }
+        }
+
+        // 对拍：大位宽 BitBasis（含高位与多测 clear）
+        if (trial < 40) {
+            static BitBasis bb;
+            bb.clear();
+            int m = rng() % 8;
+            vector<BitBasis::BS> vecs(m);
+            for (int i = 0; i < m; ++i) {
+                for (int k = 0; k < 6; ++k) vecs[i].flip(rng() % BIT_B);
+                bb.insert(vecs[i]);
+            }
+            auto bs_less = [](const BitBasis::BS& u, const BitBasis::BS& v) {
+                for (int b = BIT_B - 1; b >= 0; --b)
+                    if (u[b] != v[b]) return u[b] < v[b];
+                return false;
+            };
+            BitBasis::BS qx;
+            for (int k = 0; k < 6; ++k) qx.flip(rng() % BIT_B);
+            BitBasis::BS best_max = qx, best_min = qx;
+            for (int mask = 0; mask < (1 << m); ++mask) {
+                BitBasis::BS cur;
+                for (int i = 0; i < m; ++i)
+                    if (mask >> i & 1) cur ^= vecs[i];
+                assert(bb.contains(cur));
+                BitBasis::BS cand = cur ^ qx;
+                if (bs_less(best_max, cand)) best_max = cand;
+                if (bs_less(cand, best_min)) best_min = cand;
+            }
+            assert(bb.max_xor(qx) == best_max);
+            assert(bb.min_xor(qx) == best_min);
+        }
 
         int n = 1 + rng() % 7;
         vector<bitset<XOR_N + 1>> equations(1 + rng() % 9);
@@ -100,4 +243,23 @@ int main() {
     }
     long double tmp[1], bad[1][REAL_GN + 1] = {{0, 1}};
     assert(real_gauss(bad, 1, 1, tmp) == -1);
+
+    // 64 位满秩边界测试：ReconBasis 与 intersect
+    ReconBasis full_rb;
+    XorBasis full_a, full_b;
+    for (int b = 0; b < 64; ++b) {
+        u64 v = 1ULL << b;
+        assert(full_rb.insert(v, b));
+        assert(full_a.insert(v));
+        assert(full_b.insert(v));
+    }
+    assert(!full_rb.insert(123456789ULL, 64));
+    vector<int> out;
+    u64 target = 0xDEADBEEFCAFEBABEULL;
+    assert(full_rb.recon(target, out));
+    u64 got = 0;
+    for (int b : out) got ^= (1ULL << b);
+    assert(got == target);
+    XorBasis full_inter = intersect(full_a, full_b);
+    assert(full_inter.rank == 64 && full_inter.contains(target));
 }

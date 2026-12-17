@@ -48,6 +48,7 @@
 - 带修改区间第 k 小，必须在线 → [树状数组套权值线段树](../templates/15-data-structures/bit-segtree.cpp)
 - 区间内选一个数与给定数异或最大 → [可持久化 01-Trie，检查最高位](../templates/15-data-structures/persistent-trie.cpp)
 - 一组数中任选若干数异或最大 → [异或线性基，区别于只选一个数](../templates/12-xor-basis/xor-basis.cpp)
+- 静态区间或离线删除后求最大异或和 → [前缀线性基，按位置或删除时间保留](../templates/12-xor-basis/prefix-xor-basis.cpp)
 - 区间取 min 并维护总和 → [线段树 Beats，维护严格次大值](../templates/15-data-structures/seg-beats.cpp)
 - 反转、剪切、插入一段连续序列 → [按位置分裂的 FHQ Treap](../templates/15-data-structures/fhq-treap.cpp)
 - 一批直线陆续加入，指定横坐标询问最优值 → [李超树，先确定查询值域](../templates/15-data-structures/li-chao.cpp)
