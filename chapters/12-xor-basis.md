@@ -10,7 +10,8 @@
 - `contains(0)` 恒为 `true`（允许空集）；`max_xor(x)` / `min_xor(x)` 求 `x` 与任意子集异或的最值。
 - 插入 n 个数得秩 r：允许空集有 $2^r$ 个不同值（每个对应 $2^{n-r}$ 个子集）；非空子集有 $2^r$（`zero == true`）或 $2^r - 1$ 个不同值。`r = 64` 时计数用 `u128`，禁止 `1ULL << 64`。
 - 查询 `kth` 前先调一次 `build()`（$\mathcal{O}(64^2)$ 消去低位主元），此后每次 `kth` 为 $\mathcal{O}(64)$。
-- `kth(k, res, nonempty)` 为 0-based，越界返回 `false`。`nonempty = true` 且 `zero == false` 时自动跳过 0。
+- `kth(k, res, nonempty)` 为 0-based 去重第 $k$ 小，越界返回 `false`；`nonempty = true` 且 `zero == false` 时自动跳过 0。
+- `kth_max_all(n, k, res, nonempty)` 为原 $n$ 个元素所有子集（含重复）的 0-based 第 $k$ 大（同样需先调 `build()`）；已处理 $n \ge 128$ 的移位越界。若需含重复第 $k$ 小，判越界后调 `kth(n - cnt >= 128 ? 0 : (k + nonempty) >> (n - cnt), res)`。
 
 # 线性代数 · 前缀线性基与求交
 

@@ -36,8 +36,10 @@ int main() {
 
         XorBasis basis, other;
         set<u64> nonempty;
-        for (int j = 0, n = rng() % 12; j < n; ++j) {
+        vector<u64> raw;
+        for (int j = 0, n = rng() % 11; j < n; ++j) {
             u64 x = rng() % 128;
+            raw.push_back(x);
             (j % 2 ? basis : other).insert(x);
             auto previous = nonempty;
             nonempty.insert(x);
@@ -55,6 +57,27 @@ int main() {
         index = 0;
         for (u64 value : nonempty) assert(basis.kth(index++, val, true) && val == value);
         assert(!basis.kth(index, val, true));
+
+        // 对拍：原 n 个元素所有子集（含重复）的第 k 大
+        {
+            int rn = (int)raw.size();
+            vector<u64> all_desc, ne_desc;
+            for (int mask = 0; mask < (1 << rn); ++mask) {
+                u64 s = 0;
+                for (int i = 0; i < rn; ++i)
+                    if (mask >> i & 1) s ^= raw[i];
+                all_desc.push_back(s);
+                if (mask) ne_desc.push_back(s);
+            }
+            sort(all_desc.rbegin(), all_desc.rend());
+            sort(ne_desc.rbegin(), ne_desc.rend());
+            for (int k = 0; k < (int)all_desc.size(); ++k)
+                assert(basis.kth_max_all(rn, k, val, false) && val == all_desc[k]);
+            assert(!basis.kth_max_all(rn, all_desc.size(), val, false));
+            for (int k = 0; k < (int)ne_desc.size(); ++k)
+                assert(basis.kth_max_all(rn, k, val, true) && val == ne_desc[k]);
+            assert(!basis.kth_max_all(rn, ne_desc.size(), val, true));
+        }
 
         // 对拍：PrefixBasis（静态区间 / 在线最大权 / 离线删除）
         {
@@ -262,4 +285,19 @@ int main() {
     assert(got == target);
     XorBasis full_inter = intersect(full_a, full_b);
     assert(full_inter.rank == 64 && full_inter.contains(target));
+
+    // kth_max_all 边界测试：n=0、n=64 满秩、n=128、大 n (n-cnt >= 128)
+    XorBasis empty_b;
+    empty_b.build();
+    u64 kv = 123;
+    assert(empty_b.kth_max_all(0, 0, kv, false) && kv == 0);
+    assert(!empty_b.kth_max_all(0, 1, kv, false));
+    assert(!empty_b.kth_max_all(0, 0, kv, true));
+    full_a.build();
+    assert(full_a.kth_max_all(64, 0, kv, false) && kv == ~0ULL);
+    assert(full_a.kth_max_all(64, ~0ULL, kv, false) && kv == 0);
+    assert(!full_a.kth_max_all(64, ~0ULL, kv, true));
+    assert(full_a.kth_max_all(128, ~(u128)0, kv, false) && kv == 0);
+    assert(!full_a.kth_max_all(128, ~(u128)0, kv, true));
+    assert(full_a.kth_max_all(100000, 1000000000000000000ULL, kv, true) && kv == ~0ULL);
 }

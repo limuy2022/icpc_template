@@ -58,6 +58,14 @@ struct XorBasis {
             if ((k >> i) & 1) res ^= d[i];
         return true;
     }
+    // 原 n 个元素所有子集（允许重复）中 0-based 第 k 大；越界返回 false
+    bool kth_max_all(int n, u128 k, u64& res, bool nonempty = false) const {
+        if (n < 128 && k >= ((u128)1 << n) - nonempty) return false;
+        if (n == 128 && nonempty && k == ~(u128)0) return false;
+        // 每个可达值均出现 2^(n-cnt) 次；仅非空只少最小的 0，不影响从大到小排名。
+        u128 t = n - cnt >= 128 ? 0 : (k >> (n - cnt));
+        return kth((((u128)1 << cnt) - 1) - t, res, false);
+    }
 };
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
