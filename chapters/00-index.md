@@ -90,6 +90,8 @@
 - 给定各点度数，问有标号树数量 → [Prüfer 序列，出现次数为度数减一](../templates/08-counting/prufer.cpp)
 - 给定图，问生成树数量 → [矩阵树定理，删对应行列求行列式](../templates/08-counting/matrix-tree.cpp)
 - 旋转或翻转视为同一种染色 → [Burnside，枚举群元素的不动点](../templates/08-counting/burnside.cpp)
+- 排列字典序排名、第 k 个排列或排列阶乘进制加减 → [康托展开与阶乘进制，0-based 排名](../templates/08-counting/cantor.cpp)
+- 含重复元素序列的字典序排名或第 k 小重排 → [多重集康托展开，区分质数/合数模](../templates/08-counting/cantor-multiset.cpp)
 - 反复合并若干堆，总代价为每次合并之和 → [霍夫曼树，多叉时先补零权叶子](../templates/04-huffman/huffman.cpp)
 ## 代数、优化与博弈
 - 两组下标之和给出目标下标，求乘积和 → [NTT，长度补到足够的二次幂](../templates/11-fft/ntt.cpp)
