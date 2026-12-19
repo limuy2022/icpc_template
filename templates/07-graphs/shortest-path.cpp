@@ -11,16 +11,17 @@ int cnt[GN];
 bool inq[GN];
 void dijkstra(const WG& g, int s, bool reweight = false) {
     fill_n(dis + 1, g.n, INF);
-    priority_queue<pair<long long, int>> q;
+    using P = pair<long long, int>;
+    priority_queue<P, vector<P>, greater<P>> q;
     dis[s] = 0, q.push({0, s});
     while (!q.empty()) {
-        auto [neg, u] = q.top();
+        auto [d, u] = q.top();
         q.pop();
-        if (-neg != dis[u]) continue; // 大根堆存负距离，跳过过期项
+        if (d != dis[u]) continue; // 跳过堆中过期旧距离
         for (int i = g.head[u]; i; i = g.line[i].next) {
             auto [v, nxt, w] = g.line[i];
             if (reweight) w += h[u] - h[v];
-            if (dis[u] + w < dis[v]) dis[v] = dis[u] + w, q.push({-dis[v], v});
+            if (dis[u] + w < dis[v]) dis[v] = dis[u] + w, q.push({dis[v], v});
         }
     }
 }

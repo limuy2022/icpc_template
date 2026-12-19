@@ -16,17 +16,18 @@ long long kth_shortest_path(const SP::WG& g, int s, int t, int k) {
     SP::dijkstra(rg, t);
     auto h = SP::dis;
     if (h[s] == SP::INF) return -1;
-    priority_queue<pair<long long, int>> q;
-    q.push({-h[s], s});
+    using P = pair<long long, int>;
+    priority_queue<P, vector<P>, greater<P>> q;
+    q.push({h[s], s});
     while (!q.empty()) {
-        auto [neg, u] = q.top();
+        auto [f, u] = q.top();
         q.pop();
-        long long d = -neg - h[u]; // 堆中按已走距离加反图最短距离排序
+        long long d = f - h[u]; // 堆中按已走距离加反图最短距离排序
         if (++cnt[u] > k) continue;
         if (u == t && cnt[t] == k) return d;
         for (int i = g.head[u]; i; i = g.line[i].next) {
             auto [v, nxt, w] = g.line[i];
-            if (h[v] < SP::INF) q.push({-(d + w + h[v]), v});
+            if (h[v] < SP::INF) q.push({d + w + h[v], v});
         }
     }
     return -1;
@@ -37,15 +38,16 @@ long long mod_shortest_path_count(const int a[], int n, long long L) {
     int m = *min_element(a, a + n);
     static long long d[MOD_SP_N];
     fill_n(d, m, SP::INF);
-    priority_queue<pair<long long, int>> q;
+    using P = pair<long long, int>;
+    priority_queue<P, vector<P>, greater<P>> q;
     d[0] = 0, q.push({0, 0});
     while (!q.empty()) {
-        auto [neg, u] = q.top();
+        auto [du, u] = q.top();
         q.pop();
-        if (-neg != d[u]) continue;
+        if (du != d[u]) continue;
         for (int i = 0; i < n; ++i) {
             int v = (u + 1LL * a[i]) % m;
-            if (d[u] + a[i] < d[v]) d[v] = d[u] + a[i], q.push({-d[v], v});
+            if (d[u] + a[i] < d[v]) d[v] = d[u] + a[i], q.push({d[v], v});
         }
     }
     long long ans = 0;
