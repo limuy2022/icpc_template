@@ -6,6 +6,7 @@
 #include "templates/06-geometry/convex-hull.cpp"
 #include "templates/06-geometry/closest-pair.cpp"
 #include "templates/06-geometry/rotating-calipers.cpp"
+#include "templates/06-geometry/convex-distance.cpp"
 #include "templates/06-geometry/minimum-enclosing-circle.cpp"
 #include "templates/06-geometry/rectangle-union.cpp"
 #include "templates/06-geometry/half-plane-clip.cpp"
@@ -159,5 +160,117 @@ int main() {
         assert(fabsl(to_ld(r1 * r2) - (to_ld(r1) * to_ld(r2))) < 1e-12L);
         if (c != 0) assert(fabsl(to_ld(r1 / r2) - (to_ld(r1) / to_ld(r2))) < 1e-12L);
         assert((r1 < r2) == ((__int128)r1.p * r2.q < (__int128)r2.p * r1.q));
+    }
+
+    // Two-convex-hull rotating calipers: max distance^2 & min distance
+    auto brute_max2 = [](const vector<Point>& A, const vector<Point>& B) -> ld {
+        if (A.empty() || B.empty()) return -1;
+        ld best = 0;
+        for (Point p : A)
+            for (Point q : B) best = max(best, norm2(p - q));
+        return best;
+    };
+    auto brute_min = [](const vector<Point>& A, const vector<Point>& B) -> ld {
+        if (A.empty() || B.empty()) return -1;
+        if (A.size() >= 3)
+            for (Point q : B)
+                if (point_in_polygon(q, A) >= 0) return 0;
+        if (B.size() >= 3)
+            for (Point p : A)
+                if (point_in_polygon(p, B) >= 0) return 0;
+        ld best = numeric_limits<ld>::infinity();
+        int na = (int)A.size(), nb = (int)B.size();
+        for (int i = 0; i < na; ++i)
+            for (int j = 0; j < nb; ++j)
+                best = min(best, seg_dist(A[i], A[(i + 1) % na], B[j], B[(j + 1) % nb]));
+        return best;
+    };
+
+    // Empty & degenerate cases
+    assert(convex_max_dist2({}, square) == -1 && convex_min_dist({}, square) == -1);
+    assert(convex_max_dist2(square, {}) == -1 && convex_min_dist(square, {}) == -1);
+    // Identical convex hulls: min = 0, max2 = diameter2
+    assert(fabsl(convex_min_dist(square, square)) < 1e-11L);
+    assert(fabsl(convex_max_dist2(square, square) - convex_diameter2(square)) < 1e-11L);
+    // Strictly nested squares (boundaries disjoint, must return 0)
+    vector<Point> inner_sq = {{1, 1}, {3, 1}, {3, 3}, {1, 3}};
+    assert(fabsl(convex_min_dist(square, inner_sq)) < 1e-11L);
+    assert(fabsl(convex_max_dist2(square, inner_sq) - 18.0L) < 1e-11L);
+    // Crossed thin rectangles (no vertex inside the other, boundaries intersect -> 0)
+    vector<Point> hbar = {{-3, -0.5L}, {3, -0.5L}, {3, 0.5L}, {-3, 0.5L}};
+    vector<Point> vbar = {{-0.5L, -3}, {0.5L, -3}, {0.5L, 3}, {-0.5L, 3}};
+    assert(fabsl(convex_min_dist(hbar, vbar)) < 1e-11L);
+    assert(fabsl(convex_max_dist2(hbar, vbar) - brute_max2(hbar, vbar)) < 1e-11L);
+    // Tip-to-tip triangles with different opening angles
+    vector<Point> tri1 = {{-1, -1}, {0, 0}, {-1, 1}};
+    vector<Point> tri2 = {{0.1L, 0}, {1, -2}, {1, 2}};
+    assert(fabsl(convex_min_dist(tri1, tri2) - 0.1L) < 1e-11L);
+    assert(fabsl(convex_max_dist2(tri1, tri2) - brute_max2(tri1, tri2)) < 1e-11L);
+    // Parallel edges & boundary-touching rectangles
+    vector<Point> r_left = {{0, 0}, {2, 0}, {2, 3}, {0, 3}};
+    vector<Point> r_touch = {{2, 1}, {4, 1}, {4, 4}, {2, 4}};
+    vector<Point> r_far = {{5, 1}, {7, 1}, {7, 4}, {5, 4}};
+    assert(fabsl(convex_min_dist(r_left, r_touch)) < 1e-11L);
+    assert(fabsl(convex_min_dist(r_left, r_far) - 3.0L) < 1e-11L);
+    assert(fabsl(convex_max_dist2(r_left, r_far) - brute_max2(r_left, r_far)) < 1e-11L);
+
+    // Randomized stress test: separated, overlapping, nested, and degenerate hulls
+    for (int tc = 0; tc < 600; ++tc) {
+        auto make_hull = [&](int ox, int oy, int max_n) {
+            int k = 1 + int(rng() % max_n);
+            vector<Point> pts(k);
+            for (auto& p : pts)
+                p = {ld(ox + int(rng() % 11) - 5), ld(oy + int(rng() % 11) - 5)};
+            return convex_hull(pts);
+        };
+        int ox = (tc % 3 == 0) ? int(rng() % 17) - 8 : 0;
+        int oy = (tc % 3 == 0) ? int(rng() % 17) - 8 : 0;
+        auto A = make_hull(0, 0, tc < 150 ? 4 : 18);
+        auto B = make_hull(ox, oy, tc < 150 ? 4 : 18);
+        ld got_max2 = convex_max_dist2(A, B), exp_max2 = brute_max2(A, B);
+        ld got_min = convex_min_dist(A, B), exp_min = brute_min(A, B);
+        assert(fabsl(got_max2 - exp_max2) < 1e-9L);
+        assert(fabsl(got_min - exp_min) < 1e-9L);
+    }
+
+    // clean_convex: empty, single, duplicates, collinear, CW/CCW + collinear edge points
+    assert(clean_convex({}).empty());
+    assert(clean_convex({{2, 3}}).size() == 1);
+    assert(clean_convex({{2, 3}, {2, 3}, {2, 3}}).size() == 1);
+    {
+        auto seg = clean_convex({{0, 0}, {1, 1}, {3, 3}, {2, 2}, {0, 0}});
+        assert(seg.size() == 2 && seg[0].x == 0 && seg[1].x == 3);
+    }
+    for (int tc = 0; tc < 300; ++tc) {
+        int k = 1 + int(rng() % 14);
+        vector<Point> pts(k);
+        for (auto& p : pts) p = {ld(int(rng() % 13) - 6), ld(int(rng() % 13) - 6)};
+        auto exp = convex_hull(pts);
+        vector<Point> dirty;
+        int m = (int)exp.size();
+        for (int i = 0; i < m; ++i) {
+            Point u = exp[i], v = exp[(i + 1) % m];
+            int rep = 1 + int(rng() % 2);
+            for (int r = 0; r < rep; ++r) dirty.push_back(u);
+            if (m >= 2) {
+                int mid_cnt = int(rng() % 3);
+                for (int c = 1; c <= mid_cnt; ++c)
+                    dirty.push_back(u + (v - u) * (ld(c) / ld(mid_cnt + 1)));
+            }
+        }
+        if (rng() % 2) reverse(dirty.begin(), dirty.end());
+        if (!dirty.empty()) {
+            int shift = int(rng() % dirty.size());
+            rotate(dirty.begin(), dirty.begin() + shift, dirty.end());
+            if (rng() % 2) dirty.push_back(dirty.front()); // closed ring
+        }
+        auto got = clean_convex(dirty);
+        assert(got.size() == exp.size());
+        if (!got.empty()) {
+            auto it = min_element(got.begin(), got.end(), lex_less);
+            rotate(got.begin(), it, got.end());
+            for (size_t i = 0; i < got.size(); ++i)
+                assert(sgn(got[i].x - exp[i].x) == 0 && sgn(got[i].y - exp[i].y) == 0);
+        }
     }
 }

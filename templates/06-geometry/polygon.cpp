@@ -4,6 +4,22 @@ using namespace std;
 #include "point.cpp"
 #include "segment.cpp"
 #endif // PDF: endhide
+ld polygon_area(const vector<Point>& p) {
+    ld s = 0;
+    int n = (int)p.size();
+    for (int i = 0; i < n; ++i) s += cross(p[i], p[(i + 1) % n]);
+    return fabsl(s) * 0.5L;
+}
+Point polygon_centroid(const vector<Point>& p) {
+    Point c{0, 0};
+    ld s = 0;
+    int n = (int)p.size();
+    for (int i = 0; i < n; ++i) {
+        ld cr = cross(p[i], p[(i + 1) % n]);
+        c = c + (p[i] + p[(i + 1) % n]) * cr, s += cr;
+    }
+    return c / (3 * s); // 需面积非零
+}
 int point_in_polygon(Point q, const vector<Point>& p) {
     int winding = 0, n = (int)p.size();
     for (int i = 0; i < n; ++i) {

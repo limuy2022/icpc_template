@@ -68,7 +68,7 @@
 
 - **适用问题**：点集最小周长/面积包围盒、凸包直径与宽度前置、凸包上二分/切线查询、两凸包 Minkowski 和。
 - **复杂度**：Andrew 单调链 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：调用 `auto h = convex_hull(pts);` 返回逆时针严格凸包顶点（自动去重且去掉共线边点）。
+- **用法**：乱序点集调 `convex_hull(pts)`；题目已按顺/逆时针给出的非严格凸包，常规规模直接过 `convex_hull(pts)` 最省心，卡 $\mathcal{O}(n)$ 时调 `clean_convex(pts)`。
 
 ## Andrew 单调链（只留极点，逆时针）
 
@@ -84,9 +84,25 @@
 - A+B={a+b}，凸集的和仍凸。两凸多边形均逆时针，边向量按极角归并，可$\mathcal{O}(n+m)$构造和的边界。
 - 先去连续共线冗余点，将各自最低 y、再最低 x 的顶点旋转到首位。初始点为两个首点之和。
 - 比较下一条边方向，较小者推进；同向则两条边相加并同时推进。走完所有边后删除重复尾点。
-- 点或线段输入单独处理。反射 -B 后的 A+(-B) 可把两凸多边形相交化为“原点在差集内”。
+- 反射 -B 后的 A+(-B) 可把两凸多边形相交化为“原点在差集内”。
 - 凸多边形间最短距离也等于原点到 A+(-B) 的距离，若原点在差集内则为 0。
 - 用边归并时必须有完整极角序（半平面加叉积），单独看叉积不能全局比较相反方向。
+
+# 计算几何 · 凸多边形 $O(\log n)$ 查询与切线
+
+- **适用问题**：大量询问判点是否在凸包内、沿给定方向求凸包极值点、从凸包外一点求两条切线。
+- **复杂度**：单次查询 $\mathcal{O}(\log n)$，空间 $\mathcal{O}(1)$，$n, q \le 2\cdot 10^5$ 稳过。
+- **用法**：先由 `convex_hull` 得到逆时针严格凸包 `p`；`point_in_convex(q, p)` 返回 `1/0/-1`（内/边/外），`convex_extreme(p, dir)` 返回最大点积下标，`convex_tangents(p, q)` 返回 `{右切点, 左切点}`（非严格外部返回 `{-1, -1}`）。
+
+[C++ 源码](../templates/06-geometry/convex-query.cpp)
+
+# 计算几何 · 动态凸包（在线整数插点）
+
+- **适用问题**：在线逐个加点，同时实时查询某点是否在当前凸包内或查询当前凸包面积。
+- **复杂度**：单次插点均摊 $\mathcal{O}(\log n)$，单次查询 $\mathcal{O}(\log n)$，查两倍面积 $\mathcal{O}(1)$；支持 $n \le 2\cdot 10^5$。
+- **用法**：多测先调 `DynHull::init()`，插点 `DynHull::add(x, y)`，判包含 `DynHull::inside(x, y)`（含边界），读两倍面积 `DynHull::area2()`（`i128` 精确值）。
+
+[C++ 源码](../templates/06-geometry/dynamic-hull.cpp)
 
 # 计算几何 · Minkowski 和与多边形三角剖分
 
@@ -140,6 +156,14 @@ Divide and conquer:
 - 与 DT 对偶：Delaunay 三角形外心是 Voronoi 顶点，相邻三角形外心相连得 Voronoi 边，凸包外侧对应无界射线。
 - 有界窗口内可按各对站点的“更近一侧”半平面裁剪。全部单元共$\mathcal{O}(n^{2})$个约束，逐次裁剪的总时间还取决于中间顶点数。
 
+# 计算几何 · Delaunay 三角剖分（Bowyer-Watson）
+
+- **适用问题**：满足空圆性质的平面点集三角剖分，可用于求欧氏 MST 候选边、对偶 Voronoi 图或最大空圆。
+- **复杂度**：朴素 Bowyer-Watson 最坏 $\mathcal{O}(n^2)$，空间 $\mathcal{O}(n)$，适合 $n \le 2000$。
+- **用法**：输入已去重点集 `pts`（$n \ge 3$），调用 `delaunay(pts)` 返回逆时针三角形顶点下标 `{a, b, c}`；共圆点按 `sgn(incircle) > 0` 规则自动破平局。
+
+[C++ 源码](../templates/06-geometry/delaunay.cpp)
+
 # 计算几何 · 旋转卡壳
 
 - **适用问题**：点集最远点对（凸包直径）、最小面积/周长外接矩形、两凸包最小/最大距离。
@@ -167,8 +191,27 @@ Divide and conquer:
 ## 平行支撑与凸集距离
 
 - 一条边及其最远对点构成平行支撑，得到该方向的宽。最小宽度枚举凸包边即可。
-- 两凸多边形距离可用卡壳，也可转成 Minkowski 差后求原点到边界的最短距离。
+- 两凸多边形最远/最近距离均满足反平行支撑，卡壳实现见下一页；最近距离也可转成 Minkowski 差后求原点到边界的最短距离。
 - 卡壳依赖凸性与有序边界。先对任意点集求凸包，再应用上述单调性。
+
+# 计算几何 · 最小面积与周长外接矩形
+
+- **适用问题**：求包含平面点集的最小面积或最小周长任意朝向外接矩形。
+- **复杂度**：求凸包 $\mathcal{O}(n \log n)$，四指针旋转卡壳 $\mathcal{O}(h)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：先由 `convex_hull(pts)` 得逆时针严格凸包 `h`，调用 `auto [area, perim] = min_bounding_box(h);`；点集退化为点或线段时面积返回 `0`。
+
+[C++ 源码](../templates/06-geometry/min-bounding-box.cpp)
+
+# 计算几何 · 旋转卡壳（两凸包最远/最近距离）
+
+- **适用问题**：给定两凸包（或两点集先求凸包），求两凸包间最远点对距离与最近距离（支持相交、相切、包含及点/线段退化）。
+- **复杂度**：求凸包 $\mathcal{O}(n \log n + m \log m)$，卡壳本身 $\mathcal{O}(n + m)$，$n, m \le 2\cdot 10^5$ 稳过。
+- **用法**：输入逆时针严格凸包 `a, b`（若题目直接给非严格凸包，先过 `convex_hull` 或 $\mathcal{O}(n)$ 的 `clean_convex`）；`convex_max_dist2(a, b)` 返回最远距离**平方**，`convex_min_dist(a, b)` 返回最近距离（相交/包含返回 `0`，任一为空均返回 `-1`）。
+
+[C++ 源码](../templates/06-geometry/convex-distance.cpp)
+
+- 无论最远距离还是不相交时的最近距离，最优对均落在反平行支撑线上；对称扫描 `(a, b)` 与 `(b, a)` 可覆盖全部点-点、点-边与平行边对踵关系。
+- 最近距离结合分离轴定理（SAT）：存在某条边使另一凸包全部点位于其严格外侧（最大叉积 $< 0$）当且仅当两凸包严格不相交；否则必然相交或包含，直接返回 `0`。
 
 # 计算几何 · 半平面交
 
@@ -225,6 +268,22 @@ intersect each pair of adjacent deque lines, including last with first
 - $\mathcal{O}(n \log  n)$时间、$\mathcal{O}(n)$空间。面积贡献先用旧覆盖长度乘横向位移，再处理本 x 的全部事件。
 - 周长并还需维护覆盖段数与端点覆盖标记。竖向贡献要处理同 x 的增删重合，不能只用组前后总长度差。
 - 二维离线数点按 x 排序，将 y 压缩，用区间计数结构维护。矩形查询拆为四个前缀，边界统一$\leq $或 <。
+
+# 计算几何 · 扫描线判线段集相交
+
+- **适用问题**：判定给定 $n$ 条线段中是否存在任意两条相交（含端点接触与共线重叠），常与二分答案结合。
+- **复杂度**：Shamos-Hoey 扫描线 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
+- **用法**：传入 `vector<pair<Point, Point>> segs`，调用 `any_segments_intersect(segs)`；无交返回 `{-1, -1}`，否则返回一对相交线段下标 `{i, j}`。
+
+[C++ 源码](../templates/06-geometry/segments-any-intersect.cpp)
+
+# 计算几何 · 平面图转对偶图
+
+- **适用问题**：给定平面嵌入的顶点坐标与互不相交的无向边，提取所有最小闭合面与无界外面，建对偶图（如平面图最小割转最短路、区域面积统计）。
+- **复杂度**：极角排序 $\mathcal{O}(m \log m)$，半边追踪 $\mathcal{O}(m)$，$n, m \le 10^5$ 稳过。
+- **用法**：1-based 顶点；调 `PlanarDual::init(n)`，填坐标 `p[1..n]`，加无向边 `add_edge(u, v)`，调 `build(n)` 后读 `face[2*i]` 与 `face[2*i+1]` 即原边两侧面号，`area2[f] < 0` 为无界外面。
+
+[C++ 源码](../templates/06-geometry/planar-dual.cpp)
 
 # 计算几何 · 平面最近点对
 
@@ -288,6 +347,22 @@ intersect each pair of adjacent deque lines, including last with first
 - **用法**：复用 `Point` 与 `Circle`，直接调用 `circle_line_inter` / `circle_circle_inter` / `point_circle_tangents`，返回 0、1 或 2 个交点/切点。
 
 [C++ 源码](../templates/06-geometry/circle-ops.cpp)
+
+# 计算几何 · 两圆公切线、圆面积交与多边形面积交
+
+- **适用问题**：两圆面积交、两圆全部外/内公切线、圆与任意简单多边形（可凹）的面积交。
+- **复杂度**：两圆操作 $\mathcal{O}(1)$，圆与 $n$ 边形面积交 $\mathcal{O}(n)$。
+- **用法**：`circle_circle_area(a, b)` 返交面积；`circle_circle_tangents(a, b)` 返切点对 `{pa, pb}`；`circle_polygon_area(c, poly)` 返非负交面积。
+
+[C++ 源码](../templates/06-geometry/circle-area-tangents.cpp)
+
+# 计算几何 · 多圆面积并（格林公式）
+
+- **适用问题**：求平面上 $n$ 个圆并集的总面积（可含重合、内含与零半径圆）。
+- **复杂度**：$\mathcal{O}(n^2 \log n)$，空间 $\mathcal{O}(n)$，$n \le 2000$ 稳过（精度高于自适应辛普森）。
+- **用法**：直接调用 `circle_union_area(circles)` 返回并集总面积；若只求曲线/一般图形面积并也可配合数学杂项章的自适应辛普森积分。
+
+[C++ 源码](../templates/06-geometry/circle-union.cpp)
 
 # 计算几何 · 随机增量与最小圆覆盖
 
@@ -384,6 +459,14 @@ for each remaining point P:
 
 [C++ 源码](../templates/06-geometry/geometry-3d.cpp)
 
+# 计算几何 · 三维进阶操作与球面几何
+
+- **适用问题**：绕任意轴三维旋转、线面交、两平面交线、异面直线/空间线段最短距离、球面经纬度坐标、大圆距离与球面三角形面积。
+- **复杂度**：全部单次 $\mathcal{O}(1)$。
+- **用法**：复用 `P3` 与 `dot3`/`cross3`/`len3`；线面交、面面交平行或重合时返回 `nullopt`；球面函数默认球心在原点、半径 `r`，经纬度均为弧度。
+
+[C++ 源码](../templates/06-geometry/geometry-3d-ops.cpp)
+
 # 计算几何 · 手写有理数
 
 分数始终约为最简形式，分母为正，零统一为 0/1。分子和分母存 ll，中间运算用 i128，约分用 GNU 的 std::__gcd，传入同类型非负整数（类型别名见数论章）。
@@ -394,3 +477,11 @@ for each remaining point P:
 - 直线 $y=x$ 与 $x+2y=1$ 的交点为 x=y=Rat(1,3)。一般直线交点可用克拉默法则，行列式为 0 时先判平行或重合。
 - 构造时传 ll 范围内的分子和非零分母，除数须非零。每一步约分后的分子和正分母都须能用 ll 表示。
 - 输入十进制坐标时，从字符构造分子和 10 的幂作为分母，避免先转浮点。输出读 p 和 q。
+
+# 计算几何 · 纯整数二维几何
+
+- **适用问题**：坐标为大整数（如 $|x|, |y| \le 10^9$）且需严格零浮点误差的叉积判向、极角排序、线段判交与二维凸包。
+- **复杂度**：基础运算 $\mathcal{O}(1)$，凸包 $\mathcal{O}(n \log n)$，全过程使用 `i128` 防止乘积溢出。
+- **用法**：复用数论章的 `ll` 与 `i128`；用 `Pt{x, y}` 存整点，`polar_cmp` 做严格弱序极角排序，`seg_inter` 判线段相交，`int_convex_hull` 求逆时针严格凸包。
+
+[C++ 源码](../templates/06-geometry/int-point.cpp)

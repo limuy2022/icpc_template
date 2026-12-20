@@ -107,9 +107,12 @@
 - 平面点集中距离最近的一对 → [最近点对分治，重复点距离为零](../templates/06-geometry/closest-pair.cpp)
 - 最小圆包含所有点 → [随机增量，注意共线与重复](../templates/06-geometry/minimum-enclosing-circle.cpp)
 - 多个轴对齐矩形覆盖的总面积 → [扫描线，维护真实坐标长度](../templates/06-geometry/rectangle-union.cpp)
-- 凸多边形的最远点对 → [旋转卡壳，先处理退化凸包](../templates/06-geometry/rotating-calipers.cpp)
+- 凸多边形的最远点对或最小外接矩形 → [旋转卡壳与四指针外接矩形](../templates/06-geometry/min-bounding-box.cpp)
+- 两个凸包的最远与最近距离 → [两凸包旋转卡壳，分离轴判相交](../templates/06-geometry/convex-distance.cpp)
 - 格点简单多边形的内部格点数 → [Pick，边界点用坐标差的 gcd](../templates/06-geometry/pick.cpp)
 - 若干直线一侧的公共可行区域 → [半平面交，先确认是否有界](../templates/06-geometry/half-plane-inter.cpp)
+- 凸包点包含/切线二分，或在线插点 → [凸包查询与整数动态凸包](../templates/06-geometry/convex-query.cpp)
+- 线段集判交、平面图转对偶、多圆面积并 → [扫描线、对偶图与圆面积并](../templates/06-geometry/circle-union.cpp)
 ## 搜索与动态规划
 - 从候选行中选若干行，每列恰覆盖一次 → [精确覆盖 DLX，优先分支少的列](../templates/20-search-dp/dlx.cpp)
 - 约四十个物品，枚举所有子集太慢 → [折半搜索，两半排序或二分合并](../templates/20-search-dp/search-tricks.cpp)

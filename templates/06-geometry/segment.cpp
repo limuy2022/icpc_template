@@ -23,6 +23,12 @@ Point projection(Point p, Point a, Point b) { // a != b
     Point v = b - a;
     return a + v * (dot(p - a, v) / norm2(v));
 }
+Point reflect(Point p, Point a, Point b) { // 点 p 关于直线 ab 的对称点
+    return projection(p, a, b) * 2 - p;
+}
+ld point_line_distance(Point p, Point a, Point b) {
+    return fabsl(cross(b - a, p - a)) / length(b - a);
+}
 ld point_segment_distance(Point p, Point a, Point b) {
     Point v = b - a;
     if (sgn(norm2(v)) == 0) return length(p - a);
