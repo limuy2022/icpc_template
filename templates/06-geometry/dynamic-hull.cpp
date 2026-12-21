@@ -9,11 +9,11 @@ struct Half {
     map<ll, ll> m;
     i128 area2 = 0;
     static i128 trap(pair<ll, ll> a, pair<ll, ll> b) {
-        return i128(b.first - a.first) * (a.second + b.second);
+        return (i128(b.first) - a.first) * (i128(a.second) + b.second);
     }
     static bool bad_mid(pair<ll, ll> a, pair<ll, ll> b, pair<ll, ll> c) {
-        return i128(b.first - a.first) * (c.second - a.second) -
-                   i128(b.second - a.second) * (c.first - a.first) >=
+        return (i128(b.first) - a.first) * (i128(c.second) - a.second) -
+                   (i128(b.second) - a.second) * (i128(c.first) - a.first) >=
                0;
     }
     void erase_it(map<ll, ll>::iterator it) {
@@ -28,8 +28,8 @@ struct Half {
         if (it != m.end() && it->first == x) return y <= it->second;
         if (it == m.end() || it == m.begin()) return false;
         auto a = *prev(it), b = *it;
-        return i128(b.first - a.first) * (y - a.second) -
-                   i128(b.second - a.second) * (x - a.first) <=
+        return (i128(b.first) - a.first) * (i128(y) - a.second) -
+                   (i128(b.second) - a.second) * (i128(x) - a.first) <=
                0;
     }
     void add(ll x, ll y) {

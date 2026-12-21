@@ -11,32 +11,38 @@ void reorder_ccw(vector<Point>& p) {
     rotate(p.begin(), p.begin() + pos, p.end());
 }
 vector<Point> minkowski_sum(vector<Point> a, vector<Point> b) {
+    if (a.empty() || b.empty()) return {};
+    if (a.size() == 1 || b.size() == 1) {
+        if (b.size() == 1) swap(a, b);
+        for (auto& p : b) p = p + a[0];
+        return b;
+    }
     reorder_ccw(a), reorder_ccw(b);
-    int n = (int)a.size(), m = (int)b.size();
-    vector<Point> ea(n), eb(m);
-    for (int i = 0; i < n; ++i) ea[i] = a[(i + 1) % n] - a[i];
-    for (int i = 0; i < m; ++i) eb[i] = b[(i + 1) % m] - b[i];
-    vector<Point> res = {a[0] + b[0]};
-    int i = 0, j = 0;
-    // 两个凸包的边已按极角排列，像归并排序一样合并，同向则相加。
+    int n = (int)a.size(), m = (int)b.size(), i = 0, j = 0;
+    vector<Point> ea(n), eb(m), res = {a[0] + b[0]};
+    for (int k = 0; k < n; ++k) ea[k] = a[(k + 1) % n] - a[k];
+    for (int k = 0; k < m; ++k) eb[k] = b[(k + 1) % m] - b[k];
+    auto same_dir = [](Point u, Point v) {
+        return dot(u, v) > 0 && fabsl(cross(u, v)) <= EPS * length(u) * length(v);
+    };
+    auto lt = [](Point u, Point v) {
+        bool hu = u.y < 0 || (u.y == 0 && u.x < 0),
+             hv = v.y < 0 || (v.y == 0 && v.x < 0);
+        return hu != hv ? hu < hv : cross(u, v) > 0;
+    };
+    // 按完整极角序归并，仅同向（dot > 0）才合并边，防反向边抵消。
     while (i < n || j < m) {
-        Point d;
-        if (i == n)
-            d = eb[j++];
-        else if (j == m)
-            d = ea[i++];
-        else {
-            int s = sgn(cross(ea[i], eb[j]));
-            if (s > 0)
-                d = ea[i++];
-            else if (s < 0)
-                d = eb[j++];
-            else
-                d = ea[i++] + eb[j++];
-        }
+        Point d = (i < n && j < m && same_dir(ea[i], eb[j]))
+                      ? ea[i++] + eb[j++]
+                      : (j == m || (i < n && lt(ea[i], eb[j])) ? ea[i++] : eb[j++]);
         res.push_back(res.back() + d);
     }
     if (res.size() > 1) res.pop_back();
+    if (res.size() >= 3 && same_dir(res[0] - res.back(), res[1] - res[0]))
+        res.erase(res.begin());
+    if (res.size() >= 3 &&
+        same_dir(res.back() - res[res.size() - 2], res[0] - res.back()))
+        res.pop_back();
     return res;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

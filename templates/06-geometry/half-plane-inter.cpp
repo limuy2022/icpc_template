@@ -7,7 +7,11 @@ using namespace std;
 struct HLine {
     Point p, v;
     ld ang;
-    HLine(Point a = {}, Point b = {}) : p(a), v(b - a), ang(atan2l(v.y, v.x)) {}
+    HLine(Point a = {}, Point b = {}) : p(a), v(b - a), ang(0) {
+        // 单位化方向向量，使叉积/点积与距离判定摆脱两点间距尺度影响。
+        ld l = length(v);
+        if (l > 0) v = v / l, ang = atan2l(v.y, v.x);
+    }
 };
 Point hline_inter(HLine a, HLine b) {
     return a.p + a.v * (cross(b.p - a.p, b.v) / cross(a.v, b.v));
@@ -16,11 +20,12 @@ bool on_right(HLine l, Point p) {
     return sgn(cross(l.v, p - l.p)) < 0;
 }
 vector<Point> half_plane_intersection(vector<HLine> lines) {
+    for (const auto& l : lines)
+        if (length(l.v) == 0) return {};
     sort(lines.begin(), lines.end(),
          [](const HLine& a, const HLine& b) { return a.ang < b.ang; });
-    // 同向平行线只保留最靠左的一条
+    // 同向平行线只保留最靠左的一条，否则相邻直线无法求交。
     vector<HLine> u;
-    // 同向平行时只留约束更紧的一条，否则相邻直线无法求交。
     for (const auto& l : lines) {
         if (!u.empty() && sgn(cross(u.back().v, l.v)) == 0 &&
             sgn(dot(u.back().v, l.v)) > 0) {
@@ -50,8 +55,12 @@ vector<Point> half_plane_intersection(vector<HLine> lines) {
     for (int i = h; i <= t; ++i) {
         int j = (i == t ? h : i + 1);
         if (sgn(cross(q[i].v, q[j].v)) <= 0) return {};
-        poly.push_back(hline_inter(q[i], q[j]));
+        Point pt = hline_inter(q[i], q[j]);
+        // 合并三线共点与退化点/线段产生的重复交点。
+        if (poly.empty() || sgn(length(poly.back() - pt)) > 0) poly.push_back(pt);
     }
+    while (poly.size() > 1 && sgn(length(poly.front() - poly.back())) == 0)
+        poly.pop_back();
     return poly;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

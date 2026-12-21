@@ -5,11 +5,11 @@ using namespace std;
 #endif // PDF: endhide
 // 平面图转对偶图（极角排序拆半边，追踪所有闭合面，1-based 顶点）
 namespace PlanarDual {
-constexpr int DUAL_N = 100005, DUAL_M = 200005;
+constexpr int DUAL_N = 100005, DUAL_M = DUAL_N * 3;
 Point p[DUAL_N];
 int to[DUAL_M * 2], nxt[DUAL_M * 2], face[DUAL_M * 2];
 vector<int> out[DUAL_N];
-ld area2[DUAL_M]; // 各面有向两倍面积（内面 > 0，无界外面 < 0）
+ld area2[DUAL_M]; // 各面有向两倍面积（内面 > 0，树/桥为 0，各连通块外环 < 0）
 int ecnt, fcnt;
 void init(int n) {
     for (int i = 1; i <= n; ++i) out[i].clear();

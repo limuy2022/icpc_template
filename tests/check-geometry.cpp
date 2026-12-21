@@ -273,4 +273,69 @@ int main() {
                 assert(sgn(got[i].x - exp[i].x) == 0 && sgn(got[i].y - exp[i].y) == 0);
         }
     }
+
+    // Minimal regression counterexamples for geometry edge cases
+    {
+        // segment.cpp: linear EPS for degenerate/short segments & line ops
+        assert(!on_segment({5e-7L, 0}, {0, 0}, {0, 0}));
+        assert(!on_segment({1e-7L, 1e-7L}, {0, 0}, {1e-7L, 0}));
+        assert(fabsl(point_segment_distance({5e-7L, 0}, {0, 0}, {5e-7L, 0})) < EPS);
+        assert(fabsl(point_line_distance({3, 4}, {0, 0}, {0, 0}) - 5.0L) < EPS);
+        assert(fabsl(seg_dist({0, 0}, {0, 0}, {5e-7L, 0}, {5e-7L, 0}) - 5e-7L) < EPS);
+        auto li_sm = line_intersection({0, 0}, {1e-7L, 0}, {1, 0}, {0, 1e-7L});
+        assert(li_sm && fabsl(li_sm->x - 1) < EPS && fabsl(li_sm->y) < EPS);
+
+        // polygon.cpp: near-horizontal edge winding consistency & large-offset centroid
+        vector<Point> tri_nh = {{0, 0}, {1, 1e-13L}, {0, 1}};
+        assert(point_in_polygon({-1, 0}, tri_nh) == -1);
+        ld off = 1e8L;
+        Point big_cen = polygon_centroid({{off, off}, {off + 2, off}, {off + 2, off + 2}, {off, off + 2}});
+        assert(fabsl(big_cen.x - (off + 1)) < 1e-8L && fabsl(big_cen.y - (off + 1)) < 1e-8L);
+
+        // convex-hull.cpp: non-adjacent near-duplicate & clean_convex short collinear sides
+        auto h_nd = convex_hull({{0, 0}, {0, 10}, {1e-14L, 0}});
+        assert(h_nd.size() == 2 && fabsl(h_nd[1].y - 10.0L) < EPS);
+        ld d = 1e-7L;
+        vector<Point> sq_col = {
+            {0, 0}, {d, 0}, {1 - d, 0}, {1, 0}, {1, d}, {1, 1 - d},
+            {1, 1}, {1 - d, 1}, {d, 1}, {0, 1}, {0, 1 - d}, {0, d},
+        };
+        assert(clean_convex(sq_col).size() == 4);
+
+        // rotating-calipers & convex-distance: no EPS stalling on short edges / small hulls
+        vector<Point> sm_ell(1000);
+        for (int i = 0; i < 1000; ++i) {
+            ld ang = PI / 2 + 2 * PI * i / 1000;
+            sm_ell[i] = {1e-3L * cosl(ang), 1e-4L * sinl(ang)};
+        }
+        assert(fabsl(convex_diameter2(sm_ell) - 4e-6L) < 1e-11L);
+        assert(fabsl(convex_max_dist2(sm_ell, sm_ell) - 4e-6L) < 1e-11L);
+        auto B_ov = convex_hull({{0, 0}, {1, 0}, {1, 1}, {1 - 1e-10L, 1 + 5e-9L}, {0, 10}});
+        auto A_ov = convex_hull({{-2, 12}, {-2, 2}, {-2 + 1e-4L, 2}, {2, 12}});
+        rotate(A_ov.begin(), A_ov.begin() + 2, A_ov.end());
+        assert(fabsl(convex_min_dist(A_ov, B_ov)) < EPS);
+
+        // minimum-enclosing-circle.cpp: small/skinny acute triangles must not return +inf
+        Circle c_eq = smallest_circle({{0, 0}, {5e-7L, 0}, {2.5e-7L, 2.5e-7L * sqrtl(3.0L)}});
+        assert(isfinite(c_eq.r) && fabsl(c_eq.r - 5e-7L / sqrtl(3.0L)) < 1e-11L);
+        Circle c_iso = smallest_circle({{0, 0}, {1e-7L, 0}, {0.5e-7L, 4e-6L}});
+        assert(isfinite(c_iso.r) && c_iso.r < 3e-6L);
+
+        // half-plane-clip.cpp: clipping 2-point segment deduplicates vertices
+        auto cl_seg = clip_left({{0, 0}, {2, 0}}, {1, -1}, {1, 1});
+        assert(cl_seg.size() == 2);
+
+        // pick.cpp: degenerate n <= 2 / collinear & large coordinate difference without ll overflow
+        auto [i0, b0] = lattice_polygon({});
+        auto [i1, b1] = lattice_polygon({{0, 0}});
+        auto [i2, b2] = lattice_polygon({{0, 0}, {4, 0}});
+        auto [i3, b3] = lattice_polygon({{0, 0}, {2, 0}, {4, 0}});
+        assert(i0 == 0 && b0 == 0 && i1 == 0 && b1 == 0 && i2 == 0 && b2 == 0 && i3 == 0 && b3 == 0);
+        auto [ibig, bbig] = lattice_polygon({{-5000000000000000000LL, 0}, {5000000000000000000LL, 0}, {0, 2}});
+        assert(bbig == i128(10000000000000000000ULL) + 4);
+        assert(ibig == i128(5000000000000000000ULL) - 1);
+
+        // rectangle-union.cpp: reversed/degenerate rectangles skipped
+        assert(rectangle_union({{5, 0, 2, 3}, {0, 5, 3, 2}, {0, 0, 2, 3}}) == 6);
+    }
 }

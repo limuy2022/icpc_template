@@ -27,7 +27,8 @@ pair<int, int> any_segments_intersect(vector<pair<Point, Point>> segs) {
     ld cur_x = 0;
     auto eval_y = [&](int i) {
         auto [a, b] = segs[i];
-        if (sgn(b.x - a.x) == 0) return a.y;
+        // 仅精确竖直才定为 a.y，防止近竖直线段与精确事件序不一致而漏交。
+        if (b.x == a.x) return a.y;
         return a.y + (b.y - a.y) * ((cur_x - a.x) / (b.x - a.x));
     };
     auto cmp = [&](int i, int j) {

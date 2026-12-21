@@ -93,4 +93,61 @@ int main() {
             assert(fabsl(sum_a - poly_area(poly)) < 1e-7L);
         }
     }
+
+    // 4. Regression tests: Minkowski degenerate/near-antiparallel, 3D hull coplanar/scale, O(n^2) ear-clip
+    {
+        assert(minkowski_sum({}, {{0, 0}}).empty());
+        auto ms1 = minkowski_sum({{1, 2}}, {{0, 0}, {2, 0}});
+        assert(ms1.size() == 2 && fabsl(ms1[0].x - 1) < EPS && fabsl(ms1[1].x - 3) < EPS);
+        vector<Point> ta = {{0, 0}, {1, 0}, {0, 1}};
+        vector<Point> tb = {{0, 0}, {-1, 1e-13L}, {-100, 5e-12L}};
+        assert(fabsl(poly_area(minkowski_sum(ta, tb)) - 100.5L) < 1e-6L);
+        auto ms_sq = minkowski_sum({{0, 0}, {1, -1e-16L}, {1, 1}, {0, 1}},
+                                   {{0, 0}, {1, 0}, {1, 1}, {0, 1}});
+        assert(ms_sq.size() == 4);
+
+        // 3D hull: small cube (0.01), duplicate/collinear prefixes, dense coplanar face grid, coplanar-only
+        vector<P3> cube_sm;
+        for (int z : {0, 1})
+            for (int x : {0, 1})
+                for (int y : {0, 1}) cube_sm.push_back({x * 0.01L, y * 0.01L, z * 0.01L});
+        auto [a_sm, v_sm] = hull3d_area_vol(cube_sm, convex_hull_3d(cube_sm));
+        assert(fabsl(a_sm - 6e-4L) < 1e-9L && fabsl(v_sm - 1e-6L) < 1e-11L);
+
+        vector<P3> dup3 = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        auto [a_d3, v_d3] = hull3d_area_vol(dup3, convex_hull_3d(dup3));
+        assert(fabsl(v_d3 - 1.0L / 6.0L) < 1e-6L);
+
+        vector<P3> col4 = {{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {10, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        auto [a_c4, v_c4] = hull3d_area_vol(col4, convex_hull_3d(col4));
+        assert(fabsl(v_c4 - 10.0L / 6.0L) < 1e-6L);
+
+        vector<P3> flat = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0.5L, 0.5L, 0}};
+        assert(convex_hull_3d(flat).empty());
+        assert(isfinite(dist_point_plane({1, 2, 3}, {0, 0, 0}, {1, 0, 0}, {2, 0, 0})));
+
+        vector<P3> grid_cube;
+        for (int i = 0; i <= 4; ++i)
+            for (int j = 0; j <= 4; ++j) {
+                ld u = i * 0.25L, v = j * 0.25L;
+                grid_cube.push_back({u, v, 0});
+                grid_cube.push_back({u, v, 1});
+            }
+        auto [ag, vg] = hull3d_area_vol(grid_cube, convex_hull_3d(grid_cube));
+        assert(fabsl(ag - 6.0L) < 1e-5L && fabsl(vg - 1.0L) < 1e-5L);
+
+        // Ear clipping: 3 collinear -> 0 tris, and O(n^2) thin annulus-arc (N = 500)
+        assert(ear_clip_triangulate({{0, 0}, {1, 0}, {2, 0}}).empty());
+        int k = 250;
+        ld R = 1000.0L, dt = PI / k, rin = R * 0.5L * (1 + cosl(dt));
+        vector<Point> ann;
+        for (int i = 0; i < k; ++i) ann.push_back({R * cosl(i * dt), R * sinl(i * dt)});
+        for (int i = k - 1; i >= 0; --i) ann.push_back({rin * cosl(i * dt), rin * sinl(i * dt)});
+        rotate(ann.begin(), ann.begin() + 1, ann.end());
+        auto tann = ear_clip_triangulate(ann);
+        assert((int)tann.size() == (int)ann.size() - 2);
+        ld sa = 0;
+        for (auto [a, b, c] : tann) sa += cross(ann[b] - ann[a], ann[c] - ann[a]) * 0.5L;
+        assert(fabsl(sa - poly_area(ann)) < 1e-4L);
+    }
 }

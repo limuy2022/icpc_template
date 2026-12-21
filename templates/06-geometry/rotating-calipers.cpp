@@ -11,8 +11,9 @@ ld convex_diameter2(const vector<Point>& p) {
     for (int i = 0; i < n; ++i) {
         int ni = (i + 1) % n;
         Point edge = p[ni] - p[i];
-        // 对边固定时叉积正比于高，凸包逆时针扫描使对踵点只向前走。
-        while (sgn(cross(edge, p[(j + 1) % n] - p[j])) > 0) j = (j + 1) % n;
+        // 用原始叉积推进并限步数，防止短边或高边数凸包在 EPS 处卡死。
+        for (int s = 0; s < n && cross(edge, p[(j + 1) % n] - p[j]) > 0; ++s)
+            j = (j + 1) % n;
         for (int v : {j, (j + 1) % n})
             best = max({best, norm2(p[v] - p[i]), norm2(p[v] - p[ni])});
     }

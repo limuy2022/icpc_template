@@ -11,18 +11,17 @@ Circle diameter_circle(Point a, Point b) {
     return {(a + b) / 2, length(a - b) / 2};
 }
 bool outside(Circle c, Point p) {
-    return c.r < 0 || norm2(p - c.o) > (c.r + EPS) * (c.r + EPS);
+    ld tol = max(EPS, c.r * 1e-15L);
+    return c.r < 0 || length(p - c.o) > c.r + tol;
 }
 Circle through_three(Point a, Point b, Point c) {
     Point u = b - a, v = c - a;
     ld den = 2 * cross(u, v);
-    // 三点共线时没有有限外接圆，改试以两点为直径的圆。
-    if (sgn(den) == 0) {
-        Circle best{{0, 0}, numeric_limits<ld>::infinity()};
-        for (Circle q :
-             {diameter_circle(a, b), diameter_circle(a, c), diameter_circle(b, c)})
-            if (!outside(q, a) && !outside(q, b) && !outside(q, c) && q.r < best.r)
-                best = q;
+    // 按归一化叉积判共线，避免小/细长锐角三角形退化返回 +inf。
+    if (fabsl(den) <= EPS * length(u) * length(v)) {
+        Circle best = diameter_circle(a, b);
+        for (Circle q : {diameter_circle(a, c), diameter_circle(b, c)})
+            if (q.r > best.r) best = q;
         return best;
     }
     Point o = a + (perp(u) * norm2(v) - perp(v) * norm2(u)) / den;

@@ -160,7 +160,7 @@ Divide and conquer:
 
 - **适用问题**：满足空圆性质的平面点集三角剖分，可用于求欧氏 MST 候选边、对偶 Voronoi 图或最大空圆。
 - **复杂度**：朴素 Bowyer-Watson 最坏 $\mathcal{O}(n^2)$，空间 $\mathcal{O}(n)$，适合 $n \le 2000$。
-- **用法**：输入已去重点集 `pts`（$n \ge 3$），调用 `delaunay(pts)` 返回逆时针三角形顶点下标 `{a, b, c}`；共圆点按 `sgn(incircle) > 0` 规则自动破平局。
+- **用法**：输入已去重点集 `pts`（$n \ge 3$），调用 `delaunay(pts)` 返回逆时针三角形顶点下标 `{a, b, c}`；内置坐标归一化与符号无穷远超三角形，不吞扁平凸包边。
 
 [C++ 源码](../templates/06-geometry/delaunay.cpp)
 
@@ -221,7 +221,7 @@ Divide and conquer:
 
 [C++ 源码](../templates/06-geometry/half-plane-clip.cpp)
 
-- 此模板用原始符号判断边界，确保交点参数在 [0,1]。浮点噪声较大时，按题意将边界统一平移一个容差后再裁剪。
+- 此模板先将方向向量单位化，再用 `sgn` 判边界并对退化线段去重，确保交点参数在 [0,1]。浮点噪声较大时，按题意将边界统一平移一个容差后再裁剪。
 - 从题目给定的固定顶点数外框开始，每条半平面裁剪一次，最坏$\mathcal{O}(k^{2})$。初始有 h 个顶点时为$\mathcal{O}(k(h+k))$，结果可能为空、点或线段。
 - 用人工大矩形框住无界解，会改变问题。只有已知所有合法答案都在框内，才可把框当作真正约束。
 
@@ -253,7 +253,7 @@ intersect each pair of adjacent deque lines, including last with first
 
 - **适用问题**：多边形核、大量半平面公共可行域、凸多边形交集、线性约束二维可行域。
 - **复杂度**：极角排序 + 双端队列 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：每个半平面构造 `HLine(a, b)`（保留 `a -> b` 左侧），传入 `half_plane_intersection(lines)` 返回逆时针凸多边形顶点（无界时可先加一个超大包围盒）。
+- **用法**：每个半平面构造 `HLine(a, b)`（自动单位化方向，保留 `a -> b` 左侧），传入 `half_plane_intersection(lines)` 返回去重后的逆时针凸多边形顶点（空/无界返回空，退化为点或线段返回 1/2 点；无界时可先加超大包围盒）。
 
 [C++ 源码](../templates/06-geometry/half-plane-inter.cpp)
 
@@ -281,7 +281,7 @@ intersect each pair of adjacent deque lines, including last with first
 
 - **适用问题**：给定平面嵌入的顶点坐标与互不相交的无向边，提取所有最小闭合面与无界外面，建对偶图（如平面图最小割转最短路、区域面积统计）。
 - **复杂度**：极角排序 $\mathcal{O}(m \log m)$，半边追踪 $\mathcal{O}(m)$，$n, m \le 10^5$ 稳过。
-- **用法**：1-based 顶点；调 `PlanarDual::init(n)`，填坐标 `p[1..n]`，加无向边 `add_edge(u, v)`，调 `build(n)` 后读 `face[2*i]` 与 `face[2*i+1]` 即原边两侧面号，`area2[f] < 0` 为无界外面。
+- **用法**：1-based 顶点；调 `PlanarDual::init(n)`，填坐标 `p[1..n]`，加无向边 `add_edge(u, v)`，调 `build(n)` 后读 `face[2*i]` 与 `face[2*i+1]` 即原边两侧面号；连通含环图 `area2[f] < 0` 为无界外面（树退化为 `0`，多连通块各自有负面积外环）。
 
 [C++ 源码](../templates/06-geometry/planar-dual.cpp)
 
@@ -352,7 +352,7 @@ intersect each pair of adjacent deque lines, including last with first
 
 - **适用问题**：两圆面积交、两圆全部外/内公切线、圆与任意简单多边形（可凹）的面积交。
 - **复杂度**：两圆操作 $\mathcal{O}(1)$，圆与 $n$ 边形面积交 $\mathcal{O}(n)$。
-- **用法**：`circle_circle_area(a, b)` 返交面积；`circle_circle_tangents(a, b)` 返切点对 `{pa, pb}`；`circle_polygon_area(c, poly)` 返非负交面积。
+- **用法**：`circle_circle_area(a, b)` 返交面积；`circle_circle_tangents(a, b)` 返切点对 `{pa, pb}`（相切时 `pa == pb`）；`circle_polygon_area(c, poly)` 返非负交面积。
 
 [C++ 源码](../templates/06-geometry/circle-area-tangents.cpp)
 

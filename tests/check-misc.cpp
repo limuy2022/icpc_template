@@ -113,6 +113,38 @@ int main() {
             assert(fabsl(length(t - c1.o) - c1.r) < 1e-9L);
             assert(fabsl(dot(t - c1.o, t - Point{10, 0})) < 1e-9L);
         }
+        // Regression tests for HPI & circle_ops edge cases
+        auto poly_smv = half_plane_intersection({
+            HLine({0, 0}, {1e-7L, 0}), HLine({1, 0}, {1, 1e-7L}),
+            HLine({1, 1}, {1 - 1e-7L, 1}), HLine({0, 1}, {0, 1 - 1e-7L}),
+        });
+        assert(poly_smv.size() == 4);
+        auto poly_sl = half_plane_intersection({
+            HLine({0, 0}, {1e-5L, 0}), HLine({0, 0}, {1e-5L, 1e-7L}),
+            HLine({10, 0}, {10, 1}), HLine({10, 10}, {0, 10}), HLine({0, 10}, {0, 0}),
+        });
+        ld sl_a = 0;
+        for (size_t i = 0; i < poly_sl.size(); ++i)
+            sl_a += cross(poly_sl[i], poly_sl[(i + 1) % poly_sl.size()]);
+        assert(fabsl(fabsl(sl_a) * 0.5L - 99.5L) < 1e-6L);
+        assert(half_plane_intersection({
+                   HLine({0, 1}, {0, 0}), HLine({0, 0}, {1, -1}), HLine({0, 0}, {1, 0}),
+                   HLine({1, 0}, {1, 1}), HLine({1, 1}, {0, 1}),
+               }).size() == 4);
+        assert(half_plane_intersection({
+                   HLine({0, 1}, {0, 0}), HLine({0, 0}, {1, 0}),
+                   HLine({0, 0}, {0, 1}), HLine({1, 0}, {0, 0}),
+               }).size() == 1);
+        assert(half_plane_intersection({
+                   HLine({0, 1}, {0, 0}), HLine({0, 0}, {1, 0}),
+                   HLine({1, 0}, {1, 1}), HLine({1, 0}, {0, 0}),
+               }).size() == 2);
+        assert(half_plane_intersection({HLine({0, 0}, {0, 0})}).empty());
+
+        assert(circle_line_inter({{0, 0}, 1000}, {-10, 1000 + 1e-14L}, {10, 1000 + 1e-14L}).size() == 1);
+        assert(circle_line_inter({{0, 0}, 1e-7L}, {-1, 5e-7L}, {1, 5e-7L}).empty());
+        assert(point_circle_tangents({1, 0}, {{0, 0}, 0}).size() == 1);
+        assert(point_circle_tangents({1000 - 1e-14L, 0}, {{0, 0}, 1000}).size() == 1);
     }
 
     // 3. Graphs: Euler path, Virtual Tree, Blossom, DMST, Kruskal tree

@@ -16,7 +16,7 @@ i128 rectangle_union(const vector<Rect>& rectangles) {
     static ll ys[RECT_N * 2];
     int n = 0;
     for (auto r : rectangles) {
-        if (r.x1 == r.x2 || r.y1 == r.y2) continue;
+        if (r.x1 >= r.x2 || r.y1 >= r.y2) continue;
         events[n] = {r.x1, r.y1, r.y2, 1}, ys[n++] = r.y1;
         events[n] = {r.x2, r.y1, r.y2, -1}, ys[n++] = r.y2;
     }

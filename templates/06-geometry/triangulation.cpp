@@ -3,39 +3,35 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "point.cpp"
 #endif // PDF: endhide
-// 简单多边形耳切法三角剖分（输入逆时针简单多边形 p，O(n^2)，返回 n-2 个三角形顶点下标）
-bool pt_in_tri(Point p, Point a, Point b, Point c) {
-    return sgn(cross(b - a, p - a)) >= 0 && sgn(cross(c - b, p - b)) >= 0 &&
-           sgn(cross(a - c, p - c)) >= 0;
-}
+// 简单多边形耳切法三角剖分（输入逆时针简单多边形 p，O(n^2)，返回三角形下标）
 vector<array<int, 3>> ear_clip_triangulate(const vector<Point>& p) {
-    int n = (int)p.size();
-    vector<int> idx(n);
-    iota(idx.begin(), idx.end(), 0);
+    int n = (int)p.size(), rem = n, cur = 0;
+    if (n < 3) return {};
+    vector<int> prv(n), nxt(n), ear(n);
+    for (int i = 0; i < n; ++i) prv[i] = (i + n - 1) % n, nxt[i] = (i + 1) % n;
+    auto is_ear = [&](int b) {
+        int a = prv[b], c = nxt[b];
+        if (cross(p[b] - p[a], p[c] - p[b]) <= 0) return 0;
+        for (int d = nxt[c]; d != a; d = nxt[d])
+            if (cross(p[b] - p[a], p[d] - p[a]) >= 0 &&
+                cross(p[c] - p[b], p[d] - p[b]) >= 0 &&
+                cross(p[a] - p[c], p[d] - p[c]) >= 0)
+                return 0;
+        return 1;
+    };
+    for (int i = 0; i < n; ++i) ear[i] = is_ear(i);
     vector<array<int, 3>> tris;
-    while ((int)idx.size() > 3) {
-        int m = (int)idx.size(), cut = -1;
-        for (int i = 0; i < m; ++i) {
-            int a = idx[(i + m - 1) % m], b = idx[i], c = idx[(i + 1) % m];
-            // 逆时针多边形只剪凸角，还要排除三角形内含其他顶点的情形。
-            if (sgn(cross(p[b] - p[a], p[c] - p[b])) <= 0) continue;
-            bool ok = true;
-            for (int j = 0; j < m; ++j) {
-                int d = idx[j];
-                if (d != a && d != b && d != c && pt_in_tri(p[d], p[a], p[b], p[c])) {
-                    ok = false;
-                    break;
-                }
-            }
-            if (ok) {
-                tris.push_back({a, b, c}), cut = i;
-                break;
-            }
-        }
-        if (cut == -1) break;
-        idx.erase(idx.begin() + cut);
+    // 每次剪耳仅影响相邻两点，局部重判 ear[a], ear[c] 保持 O(n^2)。
+    while (rem > 3) {
+        int b = cur;
+        for (int s = 0; s < rem && !ear[b]; ++s) b = nxt[b];
+        if (!ear[b]) break;
+        int a = prv[b], c = nxt[b];
+        tris.push_back({a, b, c}), nxt[a] = c, prv[c] = a, --rem, cur = c;
+        ear[a] = is_ear(a), ear[c] = is_ear(c);
     }
-    if (idx.size() == 3) tris.push_back({idx[0], idx[1], idx[2]});
+    if (rem == 3 && cross(p[nxt[cur]] - p[cur], p[nxt[nxt[cur]]] - p[nxt[cur]]) > 0)
+        tris.push_back({cur, nxt[cur], nxt[nxt[cur]]});
     return tris;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

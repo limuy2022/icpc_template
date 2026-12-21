@@ -333,4 +333,102 @@ int main() {
         ld oct_area = sphere_tri_area({1, 0, 0}, {0, 1, 0}, {0, 0, 1}, 2);
         assert(fabsl(oct_area - 2 * PI) < 1e-10L);
     }
+
+    // 10. Regression counterexamples across advanced geometry templates
+    {
+        // int-point.cpp: large coordinates without ll subtraction overflow
+        ll M = 4500000000000000000LL;
+        assert(IntGeo::seg_inter({-M, 0}, {M, 0}, {0, -M}, {0, M}));
+        assert(IntGeo::int_convex_hull({{-M, 0}, {M, 0}, {0, M}, {0, 0}}).size() == 3);
+
+        // convex-query.cpp & min-bounding-box.cpp
+        vector<Point> sq1 = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        int ex = convex_extreme(sq1, {0, 1e-13L});
+        assert(ex == 2 || ex == 3);
+        vector<Point> sq_sm = {{0, 0}, {1e-7L, 0}, {1e-7L, 1e-7L}, {0, 1e-7L}};
+        auto [rt_sm, lt_sm] = convex_tangents(sq_sm, {-1e-7L, 0.5e-7L});
+        assert(rt_sm == 0 && lt_sm == 3);
+        auto h5 = convex_hull({{0, 0}, {1e-4L, 0}, {1, 1e-6L}, {1 + 1e-9L, 1e-6L + 5e-9L}, {0, 10}});
+        auto [a5, p5] = min_bounding_box(h5);
+        assert(a5 >= 9.99L);
+        int Nc = 20000;
+        vector<Point> circ(Nc);
+        for (int i = 0; i < Nc; ++i) circ[i] = {cosl(2 * PI * i / Nc), sinl(2 * PI * i / Nc)};
+        auto [ca, cp] = min_bounding_box(circ);
+        assert(fabsl(ca - 4.0L) < 1e-4L && fabsl(cp - 8.0L) < 1e-4L);
+
+        // dynamic-hull.cpp: large y without ll addition overflow
+        DynHull::init();
+        ll Y = 5000000000000000000LL;
+        DynHull::add(0, 0);
+        DynHull::add(1, 0);
+        DynHull::add(0, Y);
+        DynHull::add(1, Y);
+        assert(DynHull::area2() == i128(Y) * 2);
+
+        // circle-area-tangents.cpp: zero radius, small d, nested small, large tangent, small circle-poly
+        assert(circle_circle_tangents({{0, 0}, 1}, {{2, 0}, 0}).size() == 2);
+        assert(circle_circle_tangents({{0, 0}, 0}, {{2, 0}, 0}).size() == 1);
+        assert(circle_circle_tangents({{0, 0}, 1}, {{5e-7L, 0}, 1}).size() == 2);
+        assert(circle_circle_tangents({{0, 0}, 1e-6L}, {{2e-6L, 0}, 3.1e-6L}).empty());
+        assert(circle_circle_tangents({{0, 0}, 1000}, {{2000 - 1e-14L, 0}, 1000}).size() == 3);
+        vector<Point> sq_m = {{-5e-4L, -5e-4L}, {5e-4L, -5e-4L}, {5e-4L, 5e-4L}, {-5e-4L, 5e-4L}};
+        ld cpa = circle_polygon_area({{0, 0}, 6e-4L}, sq_m);
+        assert(cpa > 9e-7L && cpa < 9.7e-7L);
+        ld cpa_sm = circle_polygon_area({{0, 0}, 1e-7L}, {{-2, 1e-10L}, {2, 1e-10L}, {0, 2}});
+        assert(cpa_sm <= PI * 1e-14L + 1e-20L);
+
+        // segments-any-intersect.cpp: near-vertical segment
+        auto nv = any_segments_intersect(
+            {{{0, 0}, {1e-13L, 1000}}, {{0.5e-13L, 800}, {1, 800}}, {{0.4e-13L, 100}, {1, 100}}});
+        assert(nv.first != -1 && nv.second != -1);
+
+        // planar-dual.cpp: tree/path face has area2 == 0
+        PlanarDual::init(3);
+        PlanarDual::p[1] = {0, 0}, PlanarDual::p[2] = {1, 0}, PlanarDual::p[3] = {2, 0};
+        PlanarDual::add_edge(1, 2), PlanarDual::add_edge(2, 3);
+        PlanarDual::build(3);
+        assert(PlanarDual::fcnt == 1 && fabsl(PlanarDual::area2[0]) < EPS);
+
+        // delaunay.cpp: skinny hull triangles, cocircular R=100/1e4, small 1e-4 quad, collinear
+        for (vector<Point> dp : vector<vector<Point>>{
+                 {{0, 0}, {200, 0}, {100, 1}, {100, 200}},
+                 {{0, 0}, {10000, 0}, {5000, 1}, {5000, 10000}},
+                 {{0, 0}, {2e-4L, 0}, {1e-4L, 2e-4L}, {1e-4L, 0.5e-4L}},
+             }) {
+            auto dt = delaunay(dp);
+            ld sa = 0;
+            for (auto [a, b, c] : dt) {
+                ld cr = cross(dp[b] - dp[a], dp[c] - dp[a]);
+                assert(cr > 0);
+                sa += cr * 0.5L;
+            }
+            assert(fabsl(sa - polygon_area(convex_hull(dp))) < 1e-6L * max(1.0L, sa));
+        }
+        assert(delaunay({{0, 0}, {1, 0}, {2, 0}, {3, 0}}).empty());
+        for (ld R : {100.0L, 10000.0L}) {
+            vector<Point> pc(20);
+            for (int i = 0; i < 20; ++i) pc[i] = {R * cosl(2 * PI * i / 20), R * sinl(2 * PI * i / 20)};
+            auto dt = delaunay(pc);
+            assert(dt.size() == 18);
+            ld sa = 0;
+            for (auto [a, b, c] : dt) {
+                ld cr = cross(pc[b] - pc[a], pc[c] - pc[a]);
+                assert(cr > 0);
+                sa += cr * 0.5L;
+            }
+            assert(fabsl(sa - polygon_area(convex_hull(pc))) < 1e-5L * sa);
+        }
+
+        // geometry-3d-ops.cpp: small normals, short/small-angle 3D segments, degenerate sphere tri, zero axis
+        assert(plane_plane_inter({0, 0, 0}, {1e-3L, 0, 0}, {0, 0, 0}, {0, 1e-3L, 0}).has_value());
+        assert(fabsl(dist_point_seg_3d({5e-7L, 0, 0}, {0, 0, 0}, {5e-7L, 0, 0})) < EPS);
+        assert(fabsl(dist_seg_seg_3d({-5e-4L, 0, 0}, {5e-4L, 0, 0},
+                                     {0, -5e-4L, 1e-5L}, {0, 5e-4L, 1e-5L}) - 1e-5L) < EPS);
+        assert(fabsl(dist_seg_seg_3d({-1, 0, 0}, {1, 0, 0}, {-1, -2e-7L, 0}, {1, 2e-7L, 0})) < EPS);
+        assert(sphere_tri_area({1, 0, 0}, {1, 0, 0}, {0, 1, 0}, 2) == 0);
+        assert(sphere_tri_area({1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, 2) == 0);
+        P3 zp = rotate3({1, 2, 3}, {0, 0, 0}, 1.0L);
+        assert(len3(zp - P3{1, 2, 3}) < EPS);
+    }
 }
