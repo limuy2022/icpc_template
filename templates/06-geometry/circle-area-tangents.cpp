@@ -44,16 +44,15 @@ ld circle_polygon_area(Circle c, const vector<Point>& p) {
     ld ans = 0, r2 = c.r * c.r;
     for (int i = 0; i < n; ++i) {
         Point a = p[i] - c.o, b = p[(i + 1) % n] - c.o, v = b - a;
+        if (cross(a, b) == 0) continue;
         ld vl = length(v);
         vector<ld> ts = {0};
         // 用垂足距离求弦参数，避免判别式四次方量纲在小圆/短边下失效。
-        if (vl > 0) {
-            ld t0 = -dot(a, v) / (vl * vl), d = length(a + v * t0);
-            if (d < c.r) {
-                ld dt = sqrtl(max(0.0L, r2 - d * d)) / vl;
-                for (ld t : {t0 - dt, t0 + dt})
-                    if (t > 0 && t < 1) ts.push_back(t);
-            }
+        ld t0 = -dot(a, v) / (vl * vl), d = length(a + v * t0);
+        if (d < c.r) {
+            ld dt = sqrtl(max(0.0L, r2 - d * d)) / vl;
+            for (ld t : {t0 - dt, t0 + dt})
+                if (t > 0 && t < 1) ts.push_back(t);
         }
         ts.push_back(1);
         for (int j = 0; j + 1 < (int)ts.size(); ++j) {
