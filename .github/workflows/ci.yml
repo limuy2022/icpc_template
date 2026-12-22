@@ -30,8 +30,11 @@ jobs:
         run: python3 tests/check.py
 
   build-pdf:
-    name: Verify PDF build
+    name: Verify & publish PDF
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -60,4 +63,28 @@ jobs:
       - name: Check PDF output
         run: |
           test -s output/pdf/ICPC-Template.pdf
-          ls -lh output/pdf/ICPC-Template.pdf
+          ls -lh output/pdf/*.pdf
+
+      - name: Upload PDF artifacts
+        id: upload-pdf
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pdf-templates
+          path: output/pdf/*.pdf
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Delete previous PDF artifacts
+        if: github.event_name != 'pull_request' && steps.upload-pdf.outputs.artifact-id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_ID: ${{ steps.upload-pdf.outputs.artifact-id }}
+        run: |
+          ids=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=pdf-templates&per_page=100" \
+            --jq ".artifacts[] | select(.id != ${CURRENT_ID} and .expired == false) | .id")
+          for id in $ids; do
+            echo "Deleting previous artifact ${id}"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"
+          done
