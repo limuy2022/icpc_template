@@ -45,7 +45,7 @@ ld circle_polygon_area(Circle c, const vector<Point>& p) {
     for (int i = 0; i < n; ++i) {
         Point a = p[i] - c.o, b = p[(i + 1) % n] - c.o, v = b - a;
         ld vl = length(v);
-        vector<ld> ts = {0, 1};
+        vector<ld> ts = {0};
         // 用垂足距离求弦参数，避免判别式四次方量纲在小圆/短边下失效。
         if (vl > 0) {
             ld t0 = -dot(a, v) / (vl * vl), d = length(a + v * t0);
@@ -55,7 +55,7 @@ ld circle_polygon_area(Circle c, const vector<Point>& p) {
                     if (t > 0 && t < 1) ts.push_back(t);
             }
         }
-        sort(ts.begin(), ts.end());
+        ts.push_back(1);
         for (int j = 0; j + 1 < (int)ts.size(); ++j) {
             Point u = a + v * ts[j], w = a + v * ts[j + 1];
             // 子段中点在圆内贡献三角形面积，在圆外贡献圆心角扇形面积。
