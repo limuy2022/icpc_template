@@ -104,7 +104,7 @@
 - 两个石堆，单堆任取或双堆取相同数量 → [威佐夫博弈，大数用整数判定](../templates/09-game-theory/wythoff.cpp)
 - 多个线性不等式下最大化线性目标 → [单纯形法，检查无解和无界](../templates/16-math-misc/simplex.cpp)
 ## 几何与扫描
-- 平面点集中距离最近的一对 → [最近点对分治，重复点距离为零](../templates/06-geometry/closest-pair.cpp)
+- 平面点集中距离最近的一对 → [最近点对（分治 / set 扫描线），重合点距离为零](../templates/06-geometry/closest-pair.cpp)
 - 最小圆包含所有点 → [随机增量，注意共线与重复](../templates/06-geometry/minimum-enclosing-circle.cpp)
 - 多个轴对齐矩形覆盖的总面积 → [扫描线，维护真实坐标长度](../templates/06-geometry/rectangle-union.cpp)
 - 凸多边形的最远点对或最小外接矩形 → [旋转卡壳与四指针外接矩形](../templates/06-geometry/min-bounding-box.cpp)

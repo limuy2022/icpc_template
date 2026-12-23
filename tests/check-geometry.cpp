@@ -5,6 +5,7 @@
 #include "templates/06-geometry/polygon.cpp"
 #include "templates/06-geometry/convex-hull.cpp"
 #include "templates/06-geometry/closest-pair.cpp"
+#include "templates/06-geometry/closest-pair-sweep.cpp"
 #include "templates/06-geometry/rotating-calipers.cpp"
 #include "templates/06-geometry/convex-distance.cpp"
 #include "templates/06-geometry/minimum-enclosing-circle.cpp"
@@ -41,6 +42,7 @@ int main() {
         }
         auto hull = convex_hull(points);
         assert(closest_pair2(points) == nearest);
+        assert(closest_pair2_sweep(points) == nearest);
         assert(convex_diameter2(hull) == farthest);
         Circle actual = smallest_circle(points);
         assert(fabsl(actual.r - radius) < EPS);
@@ -337,5 +339,24 @@ int main() {
 
         // rectangle-union.cpp: reversed/degenerate rectangles skipped
         assert(rectangle_union({{5, 0, 2, 3}, {0, 5, 3, 2}, {0, 0, 2, 3}}) == 6);
+
+        // closest-pair & closest-pair-sweep: degenerate, collinear, duplicates, large coords
+        assert(isinf(closest_pair2({})) && isinf(closest_pair2_sweep({})));
+        assert(isinf(closest_pair2({{1, 2}})) && isinf(closest_pair2_sweep({{1, 2}})));
+        assert(closest_pair2({{3, 4}, {3, 4}}) == 0 && closest_pair2_sweep({{3, 4}, {3, 4}}) == 0);
+        for (int tc = 0; tc < 120; ++tc) {
+            int n = 2 + int(rng() % 50);
+            vector<Point> pts(n);
+            for (auto& p : pts) {
+                if (tc % 3 == 0) p = {0, ld(int(rng() % 201) - 100)};
+                else if (tc % 3 == 1) p = {ld(int(rng() % 201) - 100), 0};
+                else p = {ld(int(rng() % 2001) - 1000) / 7.0L, ld(int(rng() % 2001) - 1000) / 7.0L};
+            }
+            ld brute = numeric_limits<ld>::infinity();
+            for (int i = 0; i < n; ++i)
+                for (int j = i + 1; j < n; ++j) brute = min(brute, norm2(pts[i] - pts[j]));
+            assert(fabsl(closest_pair2(pts) - brute) < 1e-12L);
+            assert(fabsl(closest_pair2_sweep(pts) - brute) < 1e-12L);
+        }
     }
 }
