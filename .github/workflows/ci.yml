@@ -62,7 +62,10 @@ jobs:
 
       - name: Check PDF output
         run: |
-          test -s output/pdf/ICPC-Template.pdf
+          for profile in profiles/*.json; do
+            out=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["output"])' "$profile")
+            test -s "$out"
+          done
           ls -lh output/pdf/*.pdf
 
       - name: Upload PDF artifacts
