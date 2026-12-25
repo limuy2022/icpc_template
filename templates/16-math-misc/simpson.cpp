@@ -1,21 +1,23 @@
 #include <bits/stdc++.h>
 using namespace std;
-// 自适应辛普森积分：求 \int_l^r f(x) dx，适用于曲线面积/圆并等光滑或分段光滑函数
-template <class F> double simpson_est(const F& f, double l, double r) {
-    return (f(l) + 4.0 * f((l + r) * 0.5) + f(r)) * (r - l) / 6.0;
-}
+// 自适应辛普森：透传 fl/fm/fr 复用端中点，每层仅新算 2 点
 template <class F>
-double asr(const F& f, double l, double r, double eps, double whole, int depth) {
+double asr(const F& f, double l, double r, double eps, double fl, double fm, double fr,
+           double whole, int depth) {
     double mid = (l + r) * 0.5;
-    double left = simpson_est(f, l, mid), right = simpson_est(f, mid, r);
-    // 至少细分 4 层避免周期或窄峰提前终止，光滑时误差按 1/15 修正。
+    double flm = f((l + mid) * 0.5), fmr = f((mid + r) * 0.5);
+    double left = (fl + 4.0 * flm + fm) * (mid - l) / 6.0;
+    double right = (fm + 4.0 * fmr + fr) * (r - mid) / 6.0;
+    // 至少细分 4 层防周期/窄峰早停，光滑时按 1/15 外推修正。
     if (depth <= 0 || (depth <= 16 && fabs(left + right - whole) <= 15.0 * eps))
         return left + right + (left + right - whole) / 15.0;
-    return asr(f, l, mid, eps * 0.5, left, depth - 1) +
-           asr(f, mid, r, eps * 0.5, right, depth - 1);
+    return asr(f, l, mid, eps * 0.5, fl, flm, fm, left, depth - 1) +
+           asr(f, mid, r, eps * 0.5, fm, fmr, fr, right, depth - 1);
 }
 template <class F> double integrate(const F& f, double l, double r, double eps = 1e-8) {
-    return asr(f, l, r, eps, simpson_est(f, l, r), 20);
+    double fl = f(l), fm = f((l + r) * 0.5), fr = f(r);
+    double whole = (fl + 4.0 * fm + fr) * (r - l) / 6.0;
+    return asr(f, l, r, eps, fl, fm, fr, whole, 20);
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

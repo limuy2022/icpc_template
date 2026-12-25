@@ -100,6 +100,7 @@
 - 递推系数已知，要求极远处一项 → [Bostan-Mori，按下标奇偶折半](../templates/11-fft/bostan-mori.cpp)
 - 开关按两次抵消，求所有灯达到目标 → [异或高斯消元，自由元决定解数](../templates/10-gaussian-elimination/xor-gauss.cpp)
 - 最大化收益之和除以成本之和 → [分数规划，分母须为正](../templates/16-math-misc/fractional-programming.cpp)
+- 曲边面积并、无原函数定积分或光滑重积分 → [自适应辛普森分段/换元；高精度重积分用 GL](../templates/16-math-misc/simpson.cpp)
 - 多个独立游戏轮流行动，无步可走者输 → [无环公平博弈，子局面 SG 异或](../templates/09-game-theory/sprague-grundy.cpp)
 - 两个石堆，单堆任取或双堆取相同数量 → [威佐夫博弈，大数用整数判定](../templates/09-game-theory/wythoff.cpp)
 - 多个线性不等式下最大化线性目标 → [单纯形法，检查无解和无界](../templates/16-math-misc/simplex.cpp)

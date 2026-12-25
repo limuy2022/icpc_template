@@ -29,6 +29,7 @@ using KRT::KEdge;
 #include "templates/16-math-misc/matrix-pow.cpp"
 #include "templates/11-fft/berlekamp-massey.cpp"
 #include "templates/16-math-misc/simpson.cpp"
+#include "templates/16-math-misc/gauss-legendre.cpp"
 #include "templates/16-math-misc/simplex.cpp"
 #include "templates/18-random/random-utils.cpp"
 
@@ -518,7 +519,7 @@ int main() {
             assert(!euler_path(0, nullptr, 0, false, ep) && ep[0] == -1);
         }
 
-        // Simpson 最小递归深度：周期函数与局部高斯峰不提前终止
+        // Simpson 最小递归深度、复用端中点次数、尖点与换元消奇点验证
         {
             double pi = acos(-1.0);
             double r1 = integrate([pi](double x) { return 1.0 - cos(8.0 * pi * x); }, 0.0,
@@ -531,6 +532,120 @@ int main() {
                 },
                 0.0, 1.0, 1e-8);
             assert(fabs(r2 - 0.01 * sqrt(pi)) < 1e-6);
+            // 3 次多项式仅强制细分 4 层（16 段），透传复用仅需 3 + 2*(1+2+4+8+16) = 65 次求值
+            int evals = 0;
+            double r3 = integrate(
+                [&](double x) {
+                    ++evals;
+                    return 4.0 * x * x * x - 3.0 * x * x + 2.0 * x - 1.0;
+                },
+                0.0, 2.0, 1e-10);
+            assert(fabs(r3 - 10.0) < 1e-12 && evals == 65);
+            // 退化空区间与折线尖点 |x - 0.3|
+            assert(fabs(integrate([](double x) { return x * x; }, 1.5, 1.5, 1e-8)) < 1e-12);
+            double r4 = integrate([](double x) { return fabs(x - 0.3); }, 0.0, 1.0, 1e-8);
+            assert(fabs(r4 - 0.29) < 1e-6);
+            // x = t^2 消除 \int_0^1 x^{-1/2} dx 奇点，验证换元精确性
+            double r5 = integrate([](double t) { return 2.0 * cos(t * t); }, 0.0, 1.0, 1e-9);
+            double ref5 = 0.0, term = 2.0; // 2 * sum (-1)^k / ((4k+1)*(2k)!)
+            for (int k = 0; k < 12; ++k) {
+                if (k > 0) term = -term / ((2 * k - 1) * (2 * k));
+                ref5 += term / (4 * k + 1);
+            }
+            assert(fabs(r5 - ref5) < 1e-8);
+        }
+
+        // Gauss-Legendre：2n-1 次多项式精确性、超高精度、开型不踩端点、复合分段与 2D/3D 重积分
+        {
+            const long double pi = acosl(-1.0L), e1 = expl(1.0L);
+            // 1. 随机多项式验证代数精度 2n - 1（含 n = 1 与奇偶点数切换）
+            for (int n : {1, 2, 3, 5, 8, 16}) {
+                GL::init(n);
+                int deg = 2 * n - 1;
+                vector<long double> c(deg + 1);
+                for (int k = 0; k <= deg; ++k)
+                    c[k] = ((int)(rng() % 2001) - 1000) / 500.0L;
+                long double l = -1.3L + (rng() % 100) / 100.0L;
+                long double r = l + 0.5L + (rng() % 200) / 100.0L;
+                auto eval_p = [&](long double x) {
+                    long double res = 0;
+                    for (int k = deg; k >= 0; --k) res = res * x + c[k];
+                    return res;
+                };
+                auto eval_antideriv = [&](long double x) {
+                    long double res = 0, pw = x;
+                    for (int k = 0; k <= deg; ++k) {
+                        res += c[k] * pw / (k + 1);
+                        pw *= x;
+                    }
+                    return res;
+                };
+                long double got = GL::query(eval_p, l, r);
+                long double ref = eval_antideriv(r) - eval_antideriv(l);
+                assert(fabsl(got - ref) < 1e-12L * (1.0L + fabsl(ref)));
+                // 反向与空区间
+                assert(fabsl(GL::query(eval_p, r, l) + got) < 1e-12L * (1.0L + fabsl(ref)));
+                assert(fabsl(GL::query(eval_p, l, l)) < 1e-18L);
+            }
+            // 2. 光滑函数超高精度与开型端点不炸 NaN（sin(x)/x 在 x=0 未特判）
+            GL::init(24);
+            assert(fabsl(GL::query([](long double x) { return 4.0L / (1.0L + x * x); },
+                                   0.0L, 1.0L) - pi) < 1e-16L);
+            long double si = GL::query([](long double x) { return sinl(x) / x; }, 0.0L, 1.0L);
+            long double si_ref = 0.0L, fac = 1.0L;
+            for (int k = 0; k < 12; ++k) {
+                if (k > 0) fac *= -(2 * k) * (2 * k + 1);
+                si_ref += 1.0L / ((2 * k + 1) * fac);
+            }
+            assert(fabsl(si - si_ref) < 1e-16L);
+            // 3. 复合分段处理多周期振荡函数
+            GL::init(16);
+            long double osc = GL::integrate(
+                [](long double x) {
+                    long double s = sinl(x);
+                    return s * s;
+                },
+                0.0L, 20.0L * pi, 20);
+            assert(fabsl(osc - 10.0L * pi) < 1e-14L);
+            // 4. 二维/三维变限重积分嵌套
+            long double i2 = GL::query(
+                [](long double x) {
+                    return GL::query([x](long double y) { return expl(x + y); }, 0.0L, 1.0L - x);
+                },
+                0.0L, 1.0L);
+            assert(fabsl(i2 - 1.0L) < 1e-16L);
+            long double i3 = GL::query(
+                [](long double x) {
+                    return GL::query(
+                        [x](long double y) {
+                            return GL::query(
+                                [x, y](long double z) { return expl(x + y + z); }, 0.0L,
+                                1.0L - x - y);
+                        },
+                        0.0L, 1.0L - x);
+                },
+                0.0L, 1.0L);
+            assert(fabsl(i3 - (0.5L * e1 - 1.0L)) < 1e-16L);
+            // 5. 自适应 Gauss-Legendre：未知尖点、端点 sqrt 奇点、窄高斯峰与周期函数
+            GL::init(8);
+            long double a1 = GL::adaptive([](long double x) { return fabsl(x - 0.371L); },
+                                          0.0L, 1.0L, 1e-12L);
+            assert(fabsl(a1 - 0.266641L) < 1e-11L);
+            long double a2 = 4.0L * GL::adaptive(
+                [](long double x) { return sqrtl(max(0.0L, 1.0L - x * x)); }, 0.0L, 1.0L,
+                1e-12L);
+            assert(fabsl(a2 - pi) < 1e-10L);
+            long double a3 = GL::adaptive(
+                [pi](long double x) { return 1.0L - cosl(8.0L * pi * x); }, 0.0L, 1.0L,
+                1e-12L);
+            assert(fabsl(a3 - 1.0L) < 1e-11L);
+            long double a4 = GL::adaptive(
+                [](long double x) {
+                    long double t = (x - 0.12L) / 0.01L;
+                    return expl(-t * t);
+                },
+                0.0L, 1.0L, 1e-12L);
+            assert(fabsl(a4 - 0.01L * sqrtl(pi)) < 1e-11L);
         }
 
         // Simplex：Beale 退化 LP 不死循环、小系数 pivot 不丢项、n=0 不越界
