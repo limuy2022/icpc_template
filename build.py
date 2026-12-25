@@ -26,8 +26,11 @@ MARGIN = 36
 TEXT_WIDTH = WIDTH - 2 * MARGIN
 BODY = "Chinese"
 MONO = "Courier"
+MONO_BOLD = "Courier-Bold"
 FENCE = chr(96) * 3
-INLINE = re.compile(r"(\$[^$]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*)")
+INLINE = re.compile(
+    r"(\$[^$]+\$|\x60[^\x60]+\x60|\*\*(?:\$[^$]+\$|\x60[^\x60]+\x60|(?!\*\*).)+\*\*)"
+)
 SOURCE_SUFFIX = {"C++": ".cpp", "Python": ".py"}
 CPP_PREAMBLE = ["#include <bits/stdc++.h>", "using namespace std;"]
 CPP_MAIN = "int main() { // PDF: body"
@@ -255,23 +258,25 @@ def formula(tex, size):
     return svg2rlg(svg), depth
 
 
-def inline_items(line, size):
+def inline_items(line, size, bold=False):
     for token in INLINE.split(line):
+        if not token:
+            continue
         if token.startswith("$") and token.endswith("$"):
             drawing, depth = formula(token[1:-1], size * 1.12)
             factor = min(1, TEXT_WIDTH / drawing.width)
             yield drawing.width * factor, (drawing, depth, factor)
+        elif token.startswith("**") and token.endswith("**") and len(token) > 4:
+            # 递归展开加粗块内的公式与行内代码，避免直接输出原始 $...$ / `...` 标记。
+            yield from inline_items(token[2:-2], size, bold=True)
+        elif token.startswith(chr(96)) and token.endswith(chr(96)):
+            font = MONO_BOLD if bold else MONO
+            font_size = size * 0.94
+            inner = token[1:-1]
+            yield pdfmetrics.stringWidth(inner, font, font_size), (inner, font, font_size, False)
         else:
-            code = token.startswith(chr(96)) and token.endswith(chr(96))
-            bold = token.startswith("**") and token.endswith("**")
-            font = MONO if code else BODY
-            font_size = size * 0.94 if code else size
-            inner = token[2:-2] if bold else (token[1:-1] if code else token)
-            words = [inner] if code else re.findall(
-                r"[A-Za-z0-9_]+|\s+|.", inner
-            )
-            for word in words:
-                yield pdfmetrics.stringWidth(word, font, font_size), (word, font, font_size, bold)
+            for word in re.findall(r"[A-Za-z0-9_]+|\s+|.", token):
+                yield pdfmetrics.stringWidth(word, BODY, size), (word, BODY, size, bold)
 
 
 def draw_inline_row(pdf, row, x, y):
@@ -324,7 +329,6 @@ def paragraph(pdf, text, y, size, leading):
 
 
 CODE_RUN = re.compile(r"[\x00-\x7f]+|[^\x00-\x7f]+")
-MONO_BOLD = "Courier-Bold"
 
 SYN_DEFAULT = (0.12, 0.12, 0.12)
 SYN_KW = (0.0, 0.22, 0.72)
