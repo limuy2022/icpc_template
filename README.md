@@ -74,9 +74,9 @@ uv run gui.py
 在界面中勾选所需模块后可直接编译 PDF，或保存为 JSON 预设（如 `profiles/cacc.json`），后续用命令行一键生成：
 
 ```sh
-uv run build.py --config profiles/full.json  # ICPC-Template.pdf
-uv run build.py --config profiles/icpc.json  # ICPC-Contest.pdf
-uv run build.py --config profiles/cacc.json  # CACC-Template.pdf
+uv run build.py --config profiles/full.json  # ICPC-Template-Full.pdf（全量含工程优化）
+uv run build.py --config profiles/icpc.json  # ICPC-Template-ICPC.pdf（ICPC 赛场标准版，排除启发式工程优化）
+uv run build.py --config profiles/cacc.json  # ICPC-Template-CACC.pdf（CACC 赛场精简版）
 uv run build.py --check  # 核对所有预设、题意索引和源码依赖
 uv run build.py --list  # 列出所有章节与专题页
 ```

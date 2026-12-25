@@ -293,9 +293,19 @@ function syncChapterUI(chName) {
 }
 
 function updateCounter() {
-  let content = 0;
-  for (const ch of catalog) content += (selected[ch.name] || new Set()).size;
-  const toc = content > 0 ? Math.max(1, Math.ceil(content / capacity)) : 0;
+  let content = 0, tocRows = 0, lastTitle = null;
+  for (const ch of catalog) {
+    const set = selected[ch.name] || new Set();
+    for (const title of ch.pages) {
+      if (!set.has(title)) continue;
+      content++;
+      if (!(title.endsWith('（续）') && lastTitle === title.slice(0, -3))) {
+        tocRows++;
+        lastTitle = title;
+      }
+    }
+  }
+  const toc = content > 0 ? Math.max(1, Math.ceil(tocRows / capacity)) : 0;
   const total = content + toc;
   document.getElementById('counter').textContent =
     `正文 ${content} 页 + 目录 ${toc} 页 = 共 ${total} 页 · 双面 ${Math.ceil(total / 2)} 张`;

@@ -1,6 +1,6 @@
 {
-  "title": "ICPC 赛场模板",
-  "output": "output/pdf/ICPC-Contest.pdf",
+  "title": "ICPC 赛场模板（标准版）",
+  "output": "output/pdf/ICPC-Template-ICPC.pdf",
   "chapters": "*",
   "exclude": {
     "19-heuristic-opt.md": [

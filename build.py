@@ -486,13 +486,24 @@ def draw_footer(pdf, page_no, total_pages):
     pdf.drawRightString(WIDTH - MARGIN, 20, f"{page_no} / {total_pages}")
 
 
+def toc_entries(pages):
+    entries = []
+    for idx, (title, _) in enumerate(pages):
+        if title.endswith("（续）") and entries and title[:-3] == entries[-1][0]:
+            entries[-1] = (entries[-1][0], entries[-1][1], idx)
+        else:
+            entries.append((title, idx, idx))
+    return entries
+
+
 def draw_toc(pdf, pages):
     gap = 22
     col_w = (TEXT_WIDTH - gap) / 2
     y_top, y_bot, row_h = HEIGHT - 76, 44, 15.0
     rows_per_col = TOC_CAPACITY // 2
     per_page = rows_per_col * 2
-    toc_pages = max(1, (len(pages) + per_page - 1) // per_page)
+    entries = toc_entries(pages)
+    toc_pages = max(1, (len(entries) + per_page - 1) // per_page)
     total_pages = toc_pages + len(pages)
     font_size = 8.4
     dot_w = pdfmetrics.stringWidth(".", MONO, font_size)
@@ -505,14 +516,15 @@ def draw_toc(pdf, pages):
         mid_x = MARGIN + col_w + gap / 2
         pdf.line(mid_x, y_bot, mid_x, y_top + 10)
         pdf.restoreState()
-        chunk = pages[tp * per_page:(tp + 1) * per_page]
-        for idx, (title, _) in enumerate(chunk):
-            page_no = toc_pages + tp * per_page + idx + 1
+        chunk = entries[tp * per_page:(tp + 1) * per_page]
+        for idx, (title, start_idx, end_idx) in enumerate(chunk):
+            p1 = toc_pages + start_idx + 1
+            p2 = toc_pages + end_idx + 1
             col = idx // rows_per_col
             row = idx % rows_per_col
             x0 = MARGIN + col * (col_w + gap)
             y = y_top - row * row_h
-            num_str = str(page_no)
+            num_str = str(p1) if p1 == p2 else f"{p1}-{p2}"
             num_w = pdfmetrics.stringWidth(num_str, "Helvetica-Bold", font_size)
             max_title_w = col_w - num_w - 10
             items = list(inline_items(title, font_size))
@@ -534,7 +546,7 @@ def draw_toc(pdf, pages):
                 pdf.restoreState()
             pdf.setFont("Helvetica-Bold", font_size)
             pdf.drawRightString(x0 + col_w, y, num_str)
-            pdf.linkRect("", f"page-{page_no}", (x0, y - 2, x0 + col_w, y + 9), Border="[0 0 0]")
+            pdf.linkRect("", f"page-{p1}", (x0, y - 2, x0 + col_w, y + 9), Border="[0 0 0]")
         key = f"toc-{tp + 1}"
         pdf.bookmarkPage(key)
         if tp == 0:

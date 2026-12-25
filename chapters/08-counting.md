@@ -29,6 +29,37 @@ GNU C++17，复用数论章的 `ll`、`i128`、`u64`、`u128`、`norm`、`mul_mo
 - 使用闭式模除法必须确保分母可逆。素数 p 且 $2n<p$ 时可用阶乘逆元；其他情况可用组合数差配 Lucas/exLucas。
 - 生成函数 $C(x)=1+xC(x)^2$，形式幂级数解为 $C(x)=\frac{1-\sqrt{1-4x}}{2x}$，按常数项为 1 选择分支。
 
+# 组合计数 · 斯特林数、贝尔数、伯努利数与分拆数
+
+- **适用问题**：第一/二类斯特林数表（$\mathcal{O}(n^2)$）、贝尔数、伯努利数（自然数幂和系数）、五边形数定理求整数分拆数 $p(0..n)$（$\mathcal{O}(n\sqrt{n})$）。
+
+- **用法**：stirling(n,p,type,s) 写入静态表 s[][STIR_N]，type 取 1 或 2。贝尔数、伯努利数和分拆数分别返回静态数组，重复调用同一函数会覆盖结果。分拆数 n < PART_N，其余 n < STIR_N。
+
+[C++ 源码](../templates/08-counting/stirling-bell-part.cpp)
+
+# 组合计数 · 康托展开与阶乘进制
+
+- **适用问题**：排列字典序排名、第 $k$ 个排列（逆康托）、大排列阶乘进制加减与跳步（如 CF501D）。
+- **复杂度**：正/逆变换 $\mathcal{O}(n\log n)$（复用 `BIT`，$n \le 2\cdot 10^5$）；加减 $\mathcal{O}(n)$，`lehmer_shift` 仅改低位。
+- **用法**：`p[1..n]` 为 `1..n`（`0..n-1` 题面输入 `+1`、输出 `-1`）；排名 **0-based**（1-based `+1`）。`cantor_mod` 任意正模数；`inv_cantor` 越界返回 `false`；阶乘进制运算自动对 $n!$ 取模。
+
+[C++ 源码](../templates/08-counting/cantor.cpp)
+
+# 组合计数 · 多重集康托展开（质数模与逆变换）
+
+- **适用问题**：含重复元素序列在质数模下的字典序排名，以及由频数与排名 $k$ 还原第 $k$ 小重排。
+- **复杂度**：`rank_prime` 为 $\mathcal{O}(n\log m + m)$（要求 $mod$ 为素数且 $mod > n$）；`kth_perm` 最坏 $\mathcal{O}(n^2 m)$，边乘边除饱和截断防溢出，适合 $n, m$ 较小或 $k \le 10^{18}$。
+- **用法**：`a[1..n]` 值域 `1..m`（大值域先离散化），均采用 **0-based 排名**。`kth_perm` 传入频数 `init_cnt[1..m]`，越界返回 `false`。复用 `mul_mod`、`pow_mod` 与 `BIT`。
+
+[C++ 源码](../templates/08-counting/cantor-multiset.cpp)
+
+# 组合计数 · 多重集康托展开（任意模数）
+
+- **适用问题**：含重复元素序列在**合数模或 $mod \le n$** 下的字典序排名（无法直接对阶乘求逆元）。
+- **复杂度**：$\mathcal{O}(\sqrt{mod} + n(\log m + \omega(mod)\log n))$（$mod \le 10^{12}$ 试除分解；更大模数可换 Pollard-Rho）。
+- **用法**：`a[1..n]` 值域 `1..m`，返回 **0-based 排名** $\bmod\ mod$（$mod \ge 1$ 任意正整数）。把乘除拆为 $mod$ 的素因子指数 `pw[]` 与互质部分 `val`，合并 `less` 后指数必非负。复用 `mul_mod`、`pow_mod`、`inverse` 与 `BIT`。
+
+[C++ 源码](../templates/08-counting/cantor-multiset-any.cpp)
 # 图论计数 · 有标号图与连通化
 
 默认简单无向图，无自环、无重边，顶点标号可区分。空图有一个，空图不计为连通图。
@@ -106,34 +137,3 @@ GNU C++17，复用数论章的 `ll`、`i128`、`u64`、`u128`、`norm`、`mul_mo
 - 编码时以 n 为根。每轮删最小叶子并输出父亲。剩两点时 n 一定还在，所以解码最后直接连 leaf 与 n。
 - ptr 只向右扫。若新叶子在 ptr 左边，它是唯一需要优先处理的点。编码和解码均为 $\mathcal{O}(n)$ 时间、$\mathcal{O}(n)$ 辅助空间。
 
-# 组合计数 · 斯特林数、贝尔数、伯努利数与分拆数
-
-- **适用问题**：第一/二类斯特林数表（$\mathcal{O}(n^2)$）、贝尔数、伯努利数（自然数幂和系数）、五边形数定理求整数分拆数 $p(0..n)$（$\mathcal{O}(n\sqrt{n})$）。
-
-- **用法**：stirling(n,p,type,s) 写入静态表 s[][STIR_N]，type 取 1 或 2。贝尔数、伯努利数和分拆数分别返回静态数组，重复调用同一函数会覆盖结果。分拆数 n < PART_N，其余 n < STIR_N。
-
-[C++ 源码](../templates/08-counting/stirling-bell-part.cpp)
-
-# 组合计数 · 康托展开与阶乘进制
-
-- **适用问题**：排列字典序排名、第 $k$ 个排列（逆康托）、大排列阶乘进制加减与跳步（如 CF501D）。
-- **复杂度**：正/逆变换 $\mathcal{O}(n\log n)$（复用 `BIT`，$n \le 2\cdot 10^5$）；加减 $\mathcal{O}(n)$，`lehmer_shift` 仅改低位。
-- **用法**：`p[1..n]` 为 `1..n`（`0..n-1` 题面输入 `+1`、输出 `-1`）；排名 **0-based**（1-based `+1`）。`cantor_mod` 任意正模数；`inv_cantor` 越界返回 `false`；阶乘进制运算自动对 $n!$ 取模。
-
-[C++ 源码](../templates/08-counting/cantor.cpp)
-
-# 组合计数 · 多重集康托展开（质数模与逆变换）
-
-- **适用问题**：含重复元素序列在质数模下的字典序排名，以及由频数与排名 $k$ 还原第 $k$ 小重排。
-- **复杂度**：`rank_prime` 为 $\mathcal{O}(n\log m + m)$（要求 $mod$ 为素数且 $mod > n$）；`kth_perm` 最坏 $\mathcal{O}(n^2 m)$，边乘边除饱和截断防溢出，适合 $n, m$ 较小或 $k \le 10^{18}$。
-- **用法**：`a[1..n]` 值域 `1..m`（大值域先离散化），均采用 **0-based 排名**。`kth_perm` 传入频数 `init_cnt[1..m]`，越界返回 `false`。复用 `mul_mod`、`pow_mod` 与 `BIT`。
-
-[C++ 源码](../templates/08-counting/cantor-multiset.cpp)
-
-# 组合计数 · 多重集康托展开（任意模数）
-
-- **适用问题**：含重复元素序列在**合数模或 $mod \le n$** 下的字典序排名（无法直接对阶乘求逆元）。
-- **复杂度**：$\mathcal{O}(\sqrt{mod} + n(\log m + \omega(mod)\log n))$（$mod \le 10^{12}$ 试除分解；更大模数可换 Pollard-Rho）。
-- **用法**：`a[1..n]` 值域 `1..m`，返回 **0-based 排名** $\bmod\ mod$（$mod \ge 1$ 任意正整数）。把乘除拆为 $mod$ 的素因子指数 `pw[]` 与互质部分 `val`，合并 `less` 后指数必非负。复用 `mul_mod`、`pow_mod`、`inverse` 与 `BIT`。
-
-[C++ 源码](../templates/08-counting/cantor-multiset-any.cpp)

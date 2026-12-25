@@ -36,6 +36,20 @@ class CatalogTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "失效"):
                 build.read_pages({key: {"07-graphs.md": ["旧标题"]}})
 
+    def test_toc_continuation_merge(self):
+        pages = [
+            ("计算几何 · 半平面交", []),
+            ("计算几何 · 半平面交（续）", []),
+            ("计算几何 · 圆与切线（续）", []),
+        ]
+        self.assertEqual(
+            build.toc_entries(pages),
+            [
+                ("计算几何 · 半平面交", 0, 1),
+                ("计算几何 · 圆与切线（续）", 2, 2),
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

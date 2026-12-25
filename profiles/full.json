@@ -1,5 +1,5 @@
 {
-  "title": "ICPC 全量赛场模板",
-  "output": "output/pdf/ICPC-Template.pdf",
+  "title": "ICPC 全量模板（含工程优化）",
+  "output": "output/pdf/ICPC-Template-Full.pdf",
   "chapters": "*"
 }
