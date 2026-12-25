@@ -98,7 +98,7 @@
 
 - **适用问题**：点集最小周长/面积包围盒、凸包直径与宽度前置、凸包上二分/切线查询、两凸包 Minkowski 和。
 - **复杂度**：Andrew 单调链 $\mathcal{O}(n \log n)$，空间 $\mathcal{O}(n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：乱序点集调 `convex_hull(pts)`；题目已按顺/逆时针给出的非严格凸包，常规规模直接过 `convex_hull(pts)` 最省心，卡 $\mathcal{O}(n)$ 时调 `clean_convex(pts)`。
+- **用法**：乱序点集调 `convex_hull(pts)`；有序非严格凸包常规直接过 `convex_hull`，卡 $\mathcal{O}(n)$ 调 `clean_convex(pts)`。
 
 ## Andrew 单调链（只留极点，逆时针）
 

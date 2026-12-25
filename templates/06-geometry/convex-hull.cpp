@@ -4,6 +4,7 @@ using namespace std;
 #include "point.cpp"
 #endif // PDF: endhide
 // 右转或向前共线弹出中间点 b；180 度尖点（dot <= 0）保留。
+// 整点版用 ll+i128 判 cross(b-a, c-b) <= 0，无 EPS，见 int_convex_hull。
 bool hull_bad(Point a, Point b, Point c) {
     Point u = b - a, v = c - b;
     ld cr = cross(u, v);
