@@ -14,17 +14,17 @@ ll lgv_paths(const Graph& dag, const int A[], const int B[], int k, ll p) {
     // 每个起点跑一遍拓扑 DP，填入路径计数矩阵的一行。
     for (int i = 0; i < k; ++i) {
         fill_n(dp + 1, dag.n, 0);
-        dp[A[i]] = 1;
+        dp[A[i]] = 1 % p;
         for (int j = 1; j <= dag.n; ++j) {
             int u = ord[j];
             for (int e = dag.head[u]; e; e = dag.line[e].next) {
                 int v = dag.line[e].v;
-                dp[v] = (dp[v] + dp[u]) % p;
+                dp[v] = norm((i128)dp[v] + dp[u], p);
             }
         }
         for (int j = 0; j < k; ++j) mat[i][j] = dp[B[j]];
     }
-    long long det = 1;
+    long long det = 1 % p;
     // 行列式按排列带符号计数；只有排除其他配对后才能直接当方案数。
     for (int i = 0; i < k; ++i) {
         int piv = i;
@@ -37,7 +37,7 @@ ll lgv_paths(const Graph& dag, const int A[], const int B[], int k, ll p) {
             if (!mat[r][i]) continue;
             long long f = mul_mod(mat[r][i], inv, p);
             for (int c = i; c < k; ++c)
-                mat[r][c] = (mat[r][c] - mul_mod(f, mat[i][c], p) + p) % p;
+                mat[r][c] = norm((i128)mat[r][c] - mul_mod(f, mat[i][c], p), p);
         }
     }
     return det;

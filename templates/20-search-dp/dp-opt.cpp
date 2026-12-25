@@ -45,27 +45,29 @@ long long slope_trick_nondec(const vector<long long>& a) {
 // check(pen) 返回 {每选一段扣 pen 时的最大收益, 最优段数（尽量少）}
 long long wqs_max_k_subarrays(const vector<long long>& a, int K) {
     int n = (int)a.size();
-    auto check = [&](long long pen) -> pair<long long, int> {
-        pair<long long, int> dp0 = {0, 0}, dp1 = {-(1LL << 55), 0};
+    if (K <= 0) return 0;
+    auto check = [&](long long pen) -> pair<__int128_t, int> {
+        pair<__int128_t, int> dp0 = {0, 0}, dp1 = {0, 0};
         for (int i = 0; i < n; ++i) {
-            pair<long long, int> ndp1 = max(
-                make_pair(dp1.first + a[i], dp1.second),
-                make_pair(dp0.first + a[i] - pen, dp0.second - 1)); // second 存 -段数
-            pair<long long, int> ndp0 = max(dp0, ndp1);
-            dp0 = ndp0, dp1 = ndp1;
+            pair<__int128_t, int> st = {dp0.first + a[i] - pen, dp0.second - 1};
+            pair<__int128_t, int> ndp1 =
+                i ? max(make_pair(dp1.first + a[i], dp1.second), st) : st;
+            dp0 = max(dp0, ndp1), dp1 = ndp1;
         }
         return {dp0.first, -dp0.second};
     };
-    long long l = 0, r = 1e12;
-    // 惩罚越大选择数越少，二分首次不超过 K 的惩罚值。
+    long long mn = 0, pos = 0;
+    for (long long x : a) mn = min(mn, x), pos += max(0LL, x);
+    long long l = mn - 1, r = pos + 1;
+    // 惩罚越大选择数越少，二分首次不超过 K 的惩罚值（允许负惩罚达恰好 K 段）。
     while (l < r) {
-        long long mid = (l + r) >> 1;
+        long long mid = l + ((r - l) >> 1);
         if (check(mid).second <= K)
             r = mid;
         else
             l = mid + 1;
     }
-    return check(l).first + l * K;
+    return (long long)(check(l).first + (__int128_t)l * K);
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

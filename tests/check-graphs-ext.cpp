@@ -302,6 +302,28 @@ int main() {
             for (int t = 1; t <= n; ++t)
                 if (s != t) assert(mn[t] == pair_min[s][t]);
         }
+        // 校验完整割树性质：删去每条树边 (u, v, w) 所得点集划分的割容量等于 w
+        for (int ei = 0; ei < n - 1; ++ei) {
+            int eu = (int)tr[ei][0], ev = (int)tr[ei][1];
+            long long ew = tr[ei][2];
+            vector<bool> side(n + 1, false);
+            queue<int> q;
+            side[eu] = true, q.push(eu);
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                for (auto [v, _w] : adj[u]) {
+                    if ((u == eu && v == ev) || (u == ev && v == eu)) continue;
+                    if (!side[v]) side[v] = true, q.push(v);
+                }
+            }
+            long long cut_cap = 0;
+            for (int u = 1; u <= n; ++u)
+                if (side[u])
+                    for (int v = 1; v <= n; ++v)
+                        if (!side[v]) cut_cap += g[u][v];
+            assert(cut_cap == ew);
+        }
     }
 
     // 8. Gale-Shapley stable matching: 80 random instances verified for bijection + 0 blocking pairs
@@ -373,7 +395,7 @@ int main() {
         int n = 1 + rng() % 9;
         vector<pair<int, int>> es;
         vector<vector<int>> adj(n + 1, vector<int>(n + 1));
-        constexpr long long INF = 1LL << 55;
+        constexpr long long INF = CYCLE_INF;
         static long long w[CYCLE_N][CYCLE_N];
         for (int i = 1; i <= n; i++) fill_n(w[i] + 1, n, INF);
         for (int i = 1; i <= n; ++i) w[i][i] = 0;
@@ -508,5 +530,124 @@ int main() {
             int a[] = {a1, a2}, b[] = {b1, b2};
             assert(lgv_paths(grid, a, b, 2, 998244353) == brute);
         }
+    }
+
+    // 13. 回归测试：SPFA 大负环下溢、Johnson 负势能重标权、上下界流最小流/s==t/lo>hi、
+    //     Floyd 最小环大权与 INF 溢出、LGV 63 位素数、Stoer-Wagner 对角元溢出
+    {
+        // SPFA 大负环不回绕漏检
+        g.init(20);
+        g.add(1, 1, -1000000000000000000LL);
+        assert(!SP::spfa(g));
+        assert(!SP::johnson(g, [](int, const long long*) { assert(false); }));
+
+        g.init(1000);
+        g.add(1, 2, -10000000000000000LL), g.add(2, 1, -10000000000000000LL);
+        int s1[] = {0, 1};
+        assert(!SP::spfa(g, s1, 1));
+
+        // Johnson 负势能重标权：0 权直连边与大势差不误判不可达或不溢出
+        g.init(4);
+        g.add(1, 2, 0), g.add(3, 4, -600000000000000000LL);
+        g.add(4, 2, -600000000000000000LL);
+        assert(SP::johnson(g, [](int u, const long long d[]) {
+            if (u == 1) assert(d[2] == 0);
+        }));
+
+        g.init(1202);
+        g.add(1, 2, 0);
+        for (int i = 3; i < 1202; ++i) g.add(i, i + 1, -1000000000000000LL);
+        g.add(1202, 2, -1000000000000000LL);
+        assert(SP::johnson(g, [](int u, const long long d[]) {
+            if (u == 1) assert(d[2] == 0);
+        }));
+
+        g.init(902);
+        g.add(1, 2, 300000000000000000LL);
+        for (int i = 3; i < 902; ++i) g.add(i, i + 1, -10000000000000000LL);
+        g.add(902, 2, -10000000000000000LL);
+        assert(SP::johnson(g, [](int u, const long long d[]) {
+            if (u == 1) assert(d[2] == 300000000000000000LL);
+        }));
+
+        // Bounded flow: 最小流不与无解 -1 冲突、s == t 不死循环、lo > hi 判无解
+        BF::init(2);
+        BF::add(1, 2, 0, 5), BF::add(2, 1, 0, 1);
+        assert(BF::solve(1, 2, true) == 0);
+        BF::init(2);
+        BF::add(1, 2, 0, 5);
+        assert(BF::solve(1, 1, false) == 0);
+        BF::init(2);
+        BF::add(1, 2, 5, 2), BF::add(2, 1, 5, 10);
+        assert(!BF::feasible());
+        BF::init(2);
+        BF::add(1, 2, 5, 2);
+        assert(BF::solve(1, 2, false) == -1);
+
+        // min_cycle_floyd: 缺失边 1LL<<62 不溢出、权和 [1<<55, 1<<60) 不误判无环
+        static long long cw[CYCLE_N][CYCLE_N];
+        for (int i = 1; i <= 4; ++i) fill_n(cw[i] + 1, 4, 1LL << 62), cw[i][i] = 0;
+        cw[1][2] = cw[2][1] = cw[2][3] = cw[3][2] = cw[1][3] = cw[3][1] = 10;
+        assert(min_cycle_floyd(4, cw) == 30);
+        for (int i = 1; i <= 3; ++i) fill_n(cw[i] + 1, 3, 1LL << 60), cw[i][i] = 0;
+        long long e16 = 15000000000000000LL;
+        cw[1][2] = cw[2][1] = cw[2][3] = cw[3][2] = cw[1][3] = cw[3][1] = e16;
+        assert(min_cycle_floyd(3, cw) == 3 * e16);
+
+        // LGV 63 位大素数加减不溢出
+        ll P63 = 9223372036854775783LL;
+        static Graph lg;
+        lg.init(64);
+        for (int i = 1; i < 64; ++i) lg.add(i, i + 1), lg.add(i, i + 1);
+        int la1[] = {1}, lb1[] = {64};
+        assert(lgv_paths(lg, la1, lb1, 1, P63) == 25);
+        lg.init(4);
+        lg.add(1, 3), lg.add(2, 3);
+        for (int i = 0; i < 30; ++i) lg.add(2, 4);
+        int la2[] = {1, 2}, lb2[] = {3, 4};
+        assert(lgv_paths(lg, la2, lb2, 2, P63) == 30);
+
+        // Stoer-Wagner 对角元不溢出
+        static long long swm[SW_N][SW_N];
+        for (int i = 1; i <= 4; ++i)
+            for (int j = 1; j <= 4; ++j) swm[i][j] = (i == j ? 0 : 2000000000000000000LL);
+        assert(stoer_wagner(4, swm) == 6000000000000000000LL);
+
+        // P2 回归测试：Gomory-Hu 完整割树 3 点反例、点分治 n=0 多测清零、Steiner 不连通返回 -1
+        {
+            vector<array<long long, 3>> es3 = {{1, 3, 24}, {2, 3, 18}};
+            auto tr3 = gomory_hu(3, es3);
+            assert(tr3.size() == 2);
+            long long g3[4][4] = {};
+            for (auto [u, v, w] : es3) g3[u][v] += w, g3[v][u] += w;
+            vector<vector<int>> adj3(4);
+            for (auto [u, v, w] : tr3) adj3[u].push_back((int)v), adj3[v].push_back((int)u);
+            for (auto [eu, ev, ew] : tr3) {
+                vector<bool> side(4, false);
+                queue<int> q;
+                side[eu] = true, q.push((int)eu);
+                while (!q.empty()) {
+                    int u = q.front();
+                    q.pop();
+                    for (int v : adj3[u])
+                        if (!((u == eu && v == ev) || (u == ev && v == eu)) && !side[v])
+                            side[v] = true, q.push(v);
+                }
+                long long cap = 0;
+                for (int u = 1; u <= 3; ++u)
+                    if (side[u])
+                        for (int v = 1; v <= 3; ++v)
+                            if (!side[v]) cap += g3[u][v];
+                assert(cap == ew);
+            }
+        }
+        CD::init(3);
+        CD::g.add_undirected(1, 2, 1), CD::g.add_undirected(2, 3, 1);
+        CD::init(0);
+        assert(centroid_decomp_pairs(0, 10) == 0);
+        g.init(4);
+        g.add_undirected(1, 2, 0), g.add_undirected(2, 3, 5);
+        int sk[] = {1, 4};
+        assert(steiner_tree(g, sk, 2) == -1);
     }
 }

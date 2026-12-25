@@ -5,6 +5,7 @@ from pathlib import Path
 BIN, TL = "./main", 2.0
 CASES = sorted(Path("cases").glob("*.in"))
 BASE = Path("base.json")
+OPTS = sys.argv[1:sys.argv.index("--")] if "--" in sys.argv else sys.argv[1:]
 EXTRA = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 
@@ -58,6 +59,6 @@ if __name__ == "__main__":
             drop = min(diffs)
             print(f"vs base: avg {d_avg:+.2f} | W/T/L={w}/{len(diffs)-w-l}/{l} "
                   f"| worst_drop={drop[0]:+.2f}({drop[1]})")
-    if "--save" in sys.argv and not bad:
+    if "--save" in OPTS and not bad:
         BASE.write_text(json.dumps(cur, indent=2))
         print(f"saved baseline -> {BASE}")

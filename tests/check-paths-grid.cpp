@@ -4,7 +4,19 @@
 #include "templates/07-graphs/tree-diff.cpp"
 #include "templates/07-graphs/zero-one-bfs.cpp"
 #include "templates/15-data-structures/fenwick-2d.cpp"
+
+static void reg_fenwick_2d() {
+    BIT2::init(4, 4);
+    BIT2::add(2, 2, 5);
+    assert(BIT2::sum(-1, 2) == 0);
+    assert(BIT2::sum(2, -1) == 0);
+    assert(BIT2::rect(0, 1, 2, 2) == 5);
+    assert(BIT2::rect(3, 1, 2, 2) == 0);
+    assert(BIT2::rect(1, 3, 2, 2) == 0);
+}
+
 int main() {
+    reg_fenwick_2d();
     mt19937 rng(1427);
     static Graph g, adj;
     adj.init(3);

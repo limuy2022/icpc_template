@@ -16,11 +16,12 @@ void add(int x, int y, long long v) {
 }
 long long sum(int x, int y) {
     long long s = 0;
-    for (int i = x; i; i -= i & -i)
-        for (int j = y; j; j -= j & -j) s += tr[i][j];
+    for (int i = x; i > 0; i -= i & -i)
+        for (int j = y; j > 0; j -= j & -j) s += tr[i][j];
     return s;
 }
 long long rect(int a, int b, int c, int d) {
+    if (a > c || b > d) return 0;
     // 两条多减的前缀相交，左上角要补回来。
     return sum(c, d) - sum(a - 1, d) - sum(c, b - 1) + sum(a - 1, b - 1);
 }

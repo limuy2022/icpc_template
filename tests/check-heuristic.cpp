@@ -4,6 +4,48 @@
 #include "templates/19-heuristic-opt/lns-ops.cpp"
 #include "templates/19-heuristic-opt/sets-grid.cpp"
 
+// Regression tests for P1-43, P1-44
+static void reg_grid2d_boundary() {
+    {
+        Grid2D g(20, 20, 0.1);
+        g.add(0, 0.3, 0.0);
+        g.add(1, 0.0, 0.3);
+        int found_x = 0, found_y = 0;
+        g.near(0.5, 0.0, 0.2, [&](int id) {
+            if (id == 0 && hypot(0.3 - 0.5, 0.0) <= 0.2 + 1e-12) ++found_x;
+        });
+        g.near(0.0, 0.5, 0.2, [&](int id) {
+            if (id == 1 && hypot(0.0, 0.3 - 0.5) <= 0.2 + 1e-12) ++found_y;
+        });
+        assert(found_x == 1 && found_y == 1);
+    }
+    {
+        Grid2D g(10, 10, 1.0);
+        double px = nextafter(1.0, 0.0);
+        assert(hypot(2.0 - px, 0.0) <= 1.0);
+        g.add(0, px, 0.0);
+        int found = 0;
+        g.near(2.0, 0.0, 1.0, [&](int id) {
+            if (id == 0 && hypot(2.0 - px, 0.0) <= 1.0) ++found;
+        });
+        assert(found == 1);
+        assert(g.gx(-1e12) == 0 && g.gy(1e12) == 9);
+    }
+}
+
+static void reg_indexed_set_sample() {
+    mt19937 rng(1944);
+    IndexedSet iset(20);
+    for (int x : {3, 7, 11, 19}) iset.insert(x);
+    for (int i = 0; i < 40; ++i) {
+        int a = iset.sample(rng);
+        int b = iset.sample(rng());
+        uint64_t r = rng();
+        int c = iset.sample(r);
+        assert(iset.has(a) && iset.has(b) && iset.has(c));
+    }
+}
+
 int main() {
     mt19937 rng(1901);
 
@@ -129,4 +171,6 @@ int main() {
             assert(got == ref);
         }
     }
+    reg_grid2d_boundary();
+    reg_indexed_set_sample();
 }

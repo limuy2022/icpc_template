@@ -138,4 +138,28 @@ int main() {
                 assert(root * root != value);
             }
     }
+    // 回归测试：Pell 平方数/非正数/大数不除零或死循环；floor_sum 无 i128 中间溢出；杜教筛防卡哈希
+    for (ll bad_d : {-5LL, 0LL, 1LL, 4LL, 3037000499LL * 3037000499LL})
+        assert((pell(bad_d) == pair<i128, i128>{-1, -1}));
+    assert(floor_sum(10000000000LL, 1, 3000000000000000000LL, 0) ==
+           (i128)10000000000LL * 9999999999LL / 2 * 3000000000000000000LL);
+    {
+        dujiao_init();
+        memo.reserve(1000);
+        size_t B = memo.bucket_count();
+        for (int k = 1; k <= 500; ++k) memo[(ll)B * k] = {0, 0};
+        size_t max_b = 0;
+        for (size_t i = 0; i < memo.bucket_count(); ++i)
+            max_b = max(max_b, memo.bucket_size(i));
+        assert(max_b < 50);
+        dujiao_init();
+    }
+    // P2 回归测试：multiplicative_order 负极值、factor(0) 不递归、qpow(..., 1) == 0
+    assert(multiplicative_order(LLONG_MIN, 5, 4, {2}) == 4);
+    {
+        vector<u64> zf;
+        factor(0, zf);
+        assert(zf.empty());
+    }
+    assert(qpow(5, 0, 1) == 0);
 }

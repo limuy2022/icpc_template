@@ -11,7 +11,7 @@
 [C++ 源码](../templates/11-fft/integer-convolution.cpp)
 
 - `inv = 1` 正变换，`-1` 逆变换。卷积长度必须至少为 `len(a) + len(b) - 1` 再补为 2 的幂，否则会循环折回。
-- 含负数系数用 `llround` 舍入；结果上界超过 `double` 53 位精度时改用 NTT 或拆系数 FFT。
+- 含负数系数用 `llround` 舍入；受长卷积浮点误差累积影响，结果超过约 $10^{14}$ 时改用 NTT 或拆系数 FFT。
 
 # 多项式 · 快速数论变换 NTT
 
@@ -47,7 +47,7 @@ $998244353 = 119 \cdot 2^{23} + 1$，原根 $g = 3$，无浮点精度误差，�
 
 - **适用问题**：`convolution_mtt` 解决任意模数（如 `10^9+7` 或合数）下的多项式乘法；`poly_inv` 求模 `998244353` 下 $A(x)^{-1} \bmod x^m$（多项式除法/ln/exp 基础）。
 - **复杂度**：两者均为 $\mathcal{O}(N \log N)$，$N \le 2\cdot 10^5$ 稳过。
-- **用法**：任意模数乘法调 `convolution_mtt(a, b, mod)`（补齐长度不超过 MTT_N 和 FFT_N）；多项式求逆调 `poly_inv(a, m)`（要求 `a[0] != 0`，依赖 `ntt.cpp`）。
+- **用法**：任意模数乘法调 `convolution_mtt(a, b, mod)`（复用 `fft.cpp` 的 `Cpx<long double>`，补齐长度不超过 `MTT_N` 和 `FFT_N`）；多项式求逆调 `poly_inv(a, m)`（要求 `a[0] != 0`，依赖 `ntt.cpp`）。
 
 [C++ 源码](../templates/11-fft/mtt-poly-inv.cpp)
 
@@ -71,7 +71,7 @@ $998244353 = 119 \cdot 2^{23} + 1$，原根 $g = 3$，无浮点精度误差，�
 
 - **适用问题**：对 $m$ 个任意点一次性求 $f(x_i)$，或由 $m$ 个点值反求唯一 $m-1$ 次插值多项式。
 - **复杂度**：时间 $\mathcal{O}(N \log^2 N)$，空间 $\mathcal{O}(N \log N)$。
-- **用法**：依赖 `ntt.cpp`、`mtt-poly-inv.cpp` 与 `poly-ops.cpp`；快速插值要求 `xs` 两两不同。
+- **用法**：依赖 `fft.cpp`、`ntt.cpp`、`mtt-poly-inv.cpp` 与 `poly-div-ln.cpp`；快速插值要求 `xs` 两两不同。
 
 [C++ 源码](../templates/11-fft/poly-eval-interp.cpp)
 

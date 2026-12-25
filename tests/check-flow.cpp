@@ -201,4 +201,64 @@ int main() {
         assert(got_flow == ref_flow && got_cost == (i128)ref_cost);
         if (lim == LLONG_MAX) assert(got_flow == dflow);
     }
+
+    // 回归测试：MCF 正负大权不截断/溢出、零残量边不溢出、重复增量调用不退化 2^K、
+    // BMCF lo > hi 判无解、Dinic s == t 不死循环
+    {
+        MCF::init(2);
+        MCF::add(1, 2, 1, -1200000000000000000LL);
+        MCF::add(1, 2, 1, 1200000000000000000LL);
+        auto [f1, c1] = min_cost_flow(1, 2);
+        assert(f1 == 2 && c1 == 0);
+
+        MCF::init(12);
+        for (int i = 1; i <= 6; ++i) MCF::add(i, i + 1, 1, -1000000000000000000LL);
+        MCF::add(1, 8, 1, 400000000000000000LL);
+        for (int i = 8; i <= 11; ++i) MCF::add(i, i + 1, 1, 400000000000000000LL);
+        MCF::add(12, 7, 1, 2000000000000000000LL);
+        auto [f2, c2] = min_cost_flow(1, 7);
+        assert(f2 == 2 && c2 == (i128)-2000000000000000000LL);
+
+        MCF::init(9);
+        for (int i = 1; i <= 7; ++i) MCF::add(i, i + 1, 1, -1000000000000000000LL);
+        MCF::add(9, 8, 1, 1000000000000000000LL);
+        auto [f3, c3] = min_cost_flow(1, 8);
+        assert(f3 == 1 && c3 == (i128)-7000000000000000000LL);
+
+        // 增量两次调用 MCF（全非负权初始边）：修复后重置 neg=true 毫秒级，旧版退化 O(2^K)
+        {
+            int K = 22, S = 1, T = 2;
+            auto X = [&](int i) { return 3 + i; };
+            auto Y = [&](int i) { return 4 + K + i; };
+            MCF::init(4 + 2 * K);
+            for (int i = 0; i < K; ++i) {
+                ll wi = 1LL << (K - 1 - i);
+                MCF::add(S, X(i + 1), 1, 0);
+                MCF::add(X(i + 1), Y(i), 1, 2 * wi);
+                MCF::add(Y(i), T, 1, 0);
+                MCF::add(X(i), X(i + 1), 1, 0);
+                MCF::add(X(i), Y(i), 1, wi);
+            }
+            MCF::add(S, X(0), 1, 10LL << K);
+            MCF::add(X(K), T, 1, 10LL << K);
+            auto [fa, ca] = min_cost_flow(S, T, K);
+            auto t0 = chrono::steady_clock::now();
+            auto [fb, cb] = min_cost_flow(S, T, 1);
+            auto ms = chrono::duration_cast<chrono::milliseconds>(
+                          chrono::steady_clock::now() - t0)
+                          .count();
+            assert(fa == K && fb == 1 && ms < 200);
+        }
+
+        BMCF::init(2);
+        BMCF::add(1, 2, 5, 3, 1), BMCF::add(2, 1, 0, 10, 1);
+        assert(!BMCF::feasible().first);
+        BMCF::init(2);
+        BMCF::add(1, 2, 5, 3, 1);
+        assert(BMCF::solve(1, 2).first == -1);
+
+        n = 2, s = 1, t = 1, cnt = 1;
+        fill_n(head + 1, 2, 0);
+        assert(dinic() == 0);
+    }
 }

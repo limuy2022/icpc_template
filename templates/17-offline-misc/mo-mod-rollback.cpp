@@ -49,13 +49,15 @@ vector<int> mo_rollback_mode(const vector<int>& a, vector<array<int, 3>> qs,
     });
     constexpr int MO_V = 200005;
     static int cnt[MO_V];
-    fill_n(cnt, max_val + 1, 0);
+    for (int i = 1; i <= n; ++i) cnt[a[i]] = 0;
     vector<int> ans(qs.size());
     int last_blk = -1, R = 0, cur = 0;
     for (auto [l, r, id] : qs) {
         int bl = l / B;
         if (bl != last_blk) {
-            fill_n(cnt, max_val + 1, 0);
+            // 切块只清上一块实际扩展过的右段，避免按值域清空退化。
+            if (last_blk != -1)
+                for (int i = (last_blk + 1) * B; i <= R; ++i) cnt[a[i]] = 0;
             last_blk = bl, R = (bl + 1) * B - 1, cur = 0;
         }
         if (r / B == bl) {

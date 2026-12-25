@@ -25,7 +25,7 @@ bool unite(int x, int y) {
     return true;
 }
 void rollback(int snap) {
-    while (top > snap) {
+    while (top > snap && top > 0) {
         int t = st[--top], y = abs(t);
         // 等高合并才会增高，必须在断开父边前把父根高度减回去。
         if (t < 0) --h[fa[y]];

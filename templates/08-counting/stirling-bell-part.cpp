@@ -11,14 +11,15 @@ void stirling(int n, ll p, int type, ll s[][STIR_N]) {
     s[0][0] = 1 % p;
     for (int i = 1; i <= n; i++)
         for (int j = 1; j <= i; j++)
-            s[i][j] = (s[i - 1][j - 1] + (type == 1 ? i - 1 : j) * s[i - 1][j]) % p;
+            s[i][j] = norm(
+                (i128)s[i - 1][j - 1] + (i128)(type == 1 ? i - 1 : j) * s[i - 1][j], p);
 }
 const ll* bell_numbers(int n, ll p) {
     static ll s[STIR_N][STIR_N], b[STIR_N];
     stirling(n, p, 2, s);
     fill_n(b, n + 1, 0);
     for (int i = 0; i <= n; i++)
-        for (int j = 0; j <= i; j++) b[i] = (b[i] + s[i][j]) % p;
+        for (int j = 0; j <= i; j++) b[i] = norm((i128)b[i] + s[i][j], p);
     return b;
 }
 // B[1]=-1/2，p 为大于 n+1 的素数。倒序更新一行组合数。
@@ -27,9 +28,9 @@ const ll* bernoulli_numbers(int n, ll p) {
     fill_n(C, n + 2, 0);
     B[0] = C[0] = C[1] = 1;
     for (int m = 1; m <= n; m++) {
-        for (int j = m + 1; j >= 1; --j) C[j] = (C[j] + C[j - 1]) % p;
+        for (int j = m + 1; j >= 1; --j) C[j] = norm((i128)C[j] + C[j - 1], p);
         ll s = 0;
-        for (int k = 0; k < m; ++k) s = (s + mul_mod(C[k], B[k], p)) % p;
+        for (int k = 0; k < m; ++k) s = norm((i128)s + mul_mod(C[k], B[k], p), p);
         B[m] = mul_mod((p - s) % p, pow_mod(m + 1, p - 2, p), p);
     }
     return B;
@@ -44,9 +45,9 @@ const ll* partition_numbers(int n, ll p) {
         for (int k = 1;; ++k) {
             int g1 = k * (3 * k - 1) / 2, g2 = k * (3 * k + 1) / 2;
             if (g1 > i) break;
-            ll sgn = (k & 1) ? 1 : p - 1;
-            dp[i] = (dp[i] + sgn * dp[i - g1]) % p;
-            if (g2 <= i) dp[i] = (dp[i] + sgn * dp[i - g2]) % p;
+            i128 sgn = (k & 1) ? 1 : -1;
+            dp[i] = norm((i128)dp[i] + sgn * dp[i - g1], p);
+            if (g2 <= i) dp[i] = norm((i128)dp[i] + sgn * dp[i - g2], p);
         }
     }
     return dp;

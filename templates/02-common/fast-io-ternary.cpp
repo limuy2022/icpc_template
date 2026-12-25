@@ -4,36 +4,35 @@ using namespace std;
 struct FastIO {
     static constexpr int BUF = 1 << 20;
     char buf[BUF], *p1 = buf, *p2 = buf;
-    char gc() {
+    int gc() {
         // [p1,p2) 是未读区间，耗尽才整块读入。
         if (p1 == p2) p2 = (p1 = buf) + fread(buf, 1, BUF, stdin);
-        return p1 == p2 ? EOF : *p1++;
+        return p1 == p2 ? EOF : (unsigned char)*p1++;
     }
     template <class T> bool read(T& x) {
-        char c = gc();
-        T sgn = 1;
-        while (c != EOF && c != '-' && !isdigit((unsigned char)c)) c = gc();
+        int c = gc(), neg = 0;
+        while (c != EOF && !isdigit(c)) neg = (c == '-'), c = gc();
         if (c == EOF) return false;
-        if (c == '-') sgn = -1, c = gc();
-        for (x = 0; isdigit((unsigned char)c); c = gc()) x = x * 10 + (c - '0');
-        return x *= sgn, true;
+        make_unsigned_t<T> u = 0;
+        for (; isdigit(c); c = gc()) u = u * 10 + (unsigned)(c - '0');
+        return x = neg ? (T)(0 - u) : (T)u, true;
     }
 };
 // 快读备选 FastIn（不与 cin/scanf 混用）
 struct FastIn {
     static constexpr int BUF = 1 << 20;
     char buf[BUF], *p = buf, *q = buf;
-    char gc() {
-        if (p == q && (p = buf, q = buf + fread(buf, 1, BUF, stdin)) == p) return EOF;
-        return *p++;
+    int gc() {
+        if (p == q) q = (p = buf) + fread(buf, 1, BUF, stdin);
+        return p == q ? EOF : (unsigned char)*p++;
     }
     template <class T> bool read(T& x) {
-        char c = gc();
-        while (c != EOF && c != '-' && (c < '0' || c > '9')) c = gc();
+        int c = gc(), neg = 0;
+        while (c != EOF && (c < '0' || c > '9')) neg = (c == '-'), c = gc();
         if (c == EOF) return false;
-        T s = (c == '-') ? (c = gc(), -1) : 1;
-        for (x = 0; c >= '0' && c <= '9'; c = gc()) x = x * 10 + (c - '0');
-        return x *= s, true;
+        make_unsigned_t<T> u = 0;
+        for (; c >= '0' && c <= '9'; c = gc()) u = u * 10 + (unsigned)(c - '0');
+        return x = neg ? (T)(0 - u) : (T)u, true;
     }
 };
 // 2) 实数三分法（求单峰函数 f 在 [l, r] 上的最大值点）
@@ -49,6 +48,7 @@ template <class F> double ternary_max(double l, double r, F f, int iter = 80) {
 }
 // 3) 单调队列：长度 k 滑动窗口最小值（0-based）
 vector<int> sliding_window_min(const vector<int>& a, int k) {
+    if (k <= 0 || k > (int)a.size()) return {};
     deque<int> dq;
     vector<int> res;
     for (int i = 0; i < (int)a.size(); ++i) {

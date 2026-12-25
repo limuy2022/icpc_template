@@ -62,6 +62,7 @@ void solve(int u) {
     }
 }
 long long centroid_decomp_pairs(int n, int K) {
+    if (n <= 0) return 0;
     lim = K, all = n, rt = 0, find_rt(1, 0), solve(rt);
     return ans;
 }

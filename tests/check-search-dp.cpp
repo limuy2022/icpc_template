@@ -1,4 +1,5 @@
 #include <cassert>
+#include <unistd.h>
 #include "templates/02-common/forward-star.cpp"
 #include "templates/02-common/fast-io-ternary.cpp"
 #include "templates/20-search-dp/dlx.cpp"
@@ -7,6 +8,119 @@
 #include "templates/20-search-dp/dp-knapsack-digit.cpp"
 #include "templates/20-search-dp/dynamic-dp.cpp"
 #include "templates/20-search-dp/plug-dp.cpp"
+
+// Regression tests for P0-22, P0-23, P0-24, P1-1, P0-25, P0-26, P1-45
+template <class Reader, class Fn>
+static void run_with_stdin(const string& data, Fn&& fn) {
+    int fds[2];
+    assert(pipe(fds) == 0);
+    assert(write(fds[1], data.data(), data.size()) == (ssize_t)data.size());
+    close(fds[1]);
+    int saved = dup(0);
+    assert(saved >= 0 && dup2(fds[0], 0) >= 0);
+    close(fds[0]);
+    clearerr(stdin);
+    auto r = make_unique<Reader>();
+    fn(*r);
+    assert(dup2(saved, 0) >= 0);
+    close(saved);
+    clearerr(stdin);
+}
+
+static void reg_fast_io_int_min() {
+    const string inp = "-2147483648 2147483647 -9223372036854775808 9223372036854775807\n";
+    auto verify = [&](auto& rd) {
+        int a = 0, b = 0;
+        long long c = 0, d = 0, extra = 0;
+        assert(rd.read(a) && a == INT_MIN);
+        assert(rd.read(b) && b == INT_MAX);
+        assert(rd.read(c) && c == LLONG_MIN);
+        assert(rd.read(d) && d == LLONG_MAX);
+        assert(!rd.read(extra));
+    };
+    run_with_stdin<FastIO>(inp, verify);
+    run_with_stdin<FastIn>(inp, verify);
+}
+
+static void reg_fast_io_eof_ff() {
+    const string inp = "\xff 42 -7 - \xff 9\n";
+    auto verify = [&](auto& rd) {
+        int a = 0, b = 0, c = 0, extra = 0;
+        assert(rd.read(a) && a == 42);
+        assert(rd.read(b) && b == -7);
+        assert(rd.read(c) && c == 9);
+        assert(!rd.read(extra));
+    };
+    run_with_stdin<FastIO>(inp, verify);
+    run_with_stdin<FastIn>(inp, verify);
+}
+
+static void reg_sliding_window_edge() {
+    assert(sliding_window_min({3, 1, 2}, 0).empty());
+    assert(sliding_window_min({3, 1, 2}, -2).empty());
+    assert(sliding_window_min({3, 1, 2}, 4).empty());
+    assert(sliding_window_min({}, 1).empty());
+}
+
+static long long brute_exact_k_subarrays(const vector<long long>& a, int K) {
+    int n = (int)a.size();
+    if (K <= 0) return 0;
+    constexpr long long NEG = -(1LL << 60);
+    vector<vector<long long>> d0(K + 1, vector<long long>(n + 1, NEG));
+    vector<vector<long long>> d1(K + 1, vector<long long>(n + 1, NEG));
+    for (int i = 0; i <= n; ++i) d0[0][i] = 0;
+    for (int i = 1; i <= n; ++i)
+        for (int k = 1; k <= K; ++k) {
+            long long best = max(d1[k][i - 1], d0[k - 1][i - 1]);
+            if (best > NEG) d1[k][i] = best + a[i - 1];
+            d0[k][i] = max(d0[k][i - 1], d1[k][i]);
+        }
+    return d0[K][n];
+}
+
+static void reg_wqs_exact_k() {
+    assert(wqs_max_k_subarrays({5, -10, -1}, 2) == 4);
+    assert(wqs_max_k_subarrays({-1, -2}, 0) == 0);
+    assert(wqs_max_k_subarrays({-1, -2}, 1) == -1);
+    assert(wqs_max_k_subarrays({-1, -2}, 2) == -3);
+    const long long B = 1000000000000LL;
+    assert(wqs_max_k_subarrays({2 * B, -3 * B, 2 * B}, 1) == 2 * B);
+    assert(wqs_max_k_subarrays({2 * B, -3 * B, 2 * B}, 2) == 4 * B);
+    assert(wqs_max_k_subarrays({2 * B, -3 * B, 2 * B}, 3) == B);
+    assert(wqs_max_k_subarrays({0, 0, 0}, 2) == 0);
+    mt19937_64 r(2025);
+    for (int tc = 0; tc < 120; ++tc) {
+        int n = 1 + int(r() % 14), mode = tc % 5;
+        vector<long long> a(n);
+        for (auto& x : a) {
+            if (mode == 0) x = int(r() % 21) - 10;
+            else if (mode == 1) x = 1 + int(r() % 15);
+            else if (mode == 2) x = -(1 + int(r() % 15));
+            else if (mode == 3) x = (int(r() % 3) - 1) * (long long)(r() % 5);
+            else x = (long long)(int(r() % 11) - 5) * B;
+        }
+        for (int k = 0; k <= n; ++k)
+            assert(wqs_max_k_subarrays(a, k) == brute_exact_k_subarrays(a, k));
+    }
+}
+
+static void reg_bounded_knapsack_zero_w() {
+    assert(bounded_knapsack(5, {{2, 10, 2}, {3, 15, 1}}) == 25);
+    assert(bounded_knapsack(5, {{0, 7, 2}}) == 14);
+    assert(bounded_knapsack(5, {{2, 10, 2}, {0, 3, 1}}) == 23);
+    assert(bounded_knapsack(5, {{0, -5, 10}, {2, 10, 1}}) == 10);
+    assert(bounded_knapsack(5, {{2, 10, 0}, {0, 4, 2}}) == 8);
+    assert(bounded_knapsack(0, {{0, 5, 3}, {1, 10, 2}}) == 15);
+}
+
+static void reg_mitm_overflow() {
+    vector<long long> a = {
+        6000000000000000000LL, 6000000000000000000LL,
+        500000000000000000LL, 4LL};
+    assert(mitm_max_subset(a, 6500000000000000004LL) == 6500000000000000004LL);
+    vector<long long> b = {LLONG_MAX - 1, LLONG_MAX - 2, 1};
+    assert(mitm_max_subset(b, LLONG_MAX) == LLONG_MAX);
+}
 
 int main() {
     mt19937 rng(2002);
@@ -137,17 +251,10 @@ int main() {
         }
         assert(slope_trick_nondec(s) == *min_element(vdp.begin(), vdp.end()));
 
-        // WQS vs O(n*K) brute DP for max sum of <= K disjoint subarrays (with K <= #pos blocks)
+        // WQS vs O(n*K) brute DP for max sum of exactly K disjoint non-empty subarrays
         vector<long long> b(n);
         for (auto& x : b) x = int(rng() % 21) - 10;
-        vector<vector<long long>> d0(K + 1, vector<long long>(n + 1, 0));
-        vector<vector<long long>> d1(K + 1, vector<long long>(n + 1, -INF));
-        for (int i = 1; i <= n; ++i)
-            for (int k = 1; k <= K; ++k) {
-                d1[k][i] = max(d1[k][i - 1], d0[k - 1][i - 1]) + b[i - 1];
-                d0[k][i] = max(d0[k][i - 1], d1[k][i]);
-            }
-        assert(wqs_max_k_subarrays(b, K) == d0[K][n]);
+        assert(wqs_max_k_subarrays(b, K) == brute_exact_k_subarrays(b, K));
     }
 
     // 5. Bounded knapsack vs 0-1 expanded brute + Digit DP vs brute
@@ -191,5 +298,26 @@ int main() {
         assert(plug_dp_domino(3, 3) == 0 && plug_dp_domino(1, 2) == 1);
         assert(plug_dp_domino(2, 3) == 3 && plug_dp_domino(2, 4) == 5);
         assert(plug_dp_domino(3, 4) == 11 && plug_dp_domino(4, 4) == 36);
+    }
+    reg_fast_io_int_min();
+    reg_fast_io_eof_ff();
+    reg_sliding_window_edge();
+    reg_wqs_exact_k();
+    reg_bounded_knapsack_zero_w();
+    reg_mitm_overflow();
+    // P2 回归测试：DLX add_row 重复列去重，不破坏十字链表或输出重叠覆盖
+    {
+        DLX::init(4);
+        DLX::add_row(1, {3, 1, 2, 1});
+        DLX::add_row(2, {3, 4});
+        DLX::add_row(3, {1, 2});
+        DLX::add_row(4, {4});
+        assert(DLX::dance());
+        int cov = 0, row_mask[5] = {0, 0b0111, 0b1100, 0b0011, 0b1000};
+        for (int r : DLX::ans) {
+            assert((cov & row_mask[r]) == 0);
+            cov |= row_mask[r];
+        }
+        assert(cov == 0b1111);
     }
 }

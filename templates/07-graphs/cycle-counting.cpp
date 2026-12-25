@@ -29,20 +29,26 @@ pair<long long, long long> count_cycles(const Graph& g) {
     return {c3, c4};
 }
 constexpr int CYCLE_N = 505;
-// 3) 无向正权图最小环（Floyd，O(n^3)，1-based，无环返回 INF）
-long long min_cycle_floyd(int n, const long long w[][CYCLE_N]) {
-    constexpr long long INF = 1LL << 55;
+constexpr long long CYCLE_INF = 1LL << 60;
+// 3) 无向正权图最小环（Floyd，O(n^3)，1-based，无环返回 inf）
+long long min_cycle_floyd(int n, const long long w[][CYCLE_N],
+                          long long inf = CYCLE_INF) {
     static long long d[CYCLE_N][CYCLE_N];
     for (int i = 1; i <= n; i++) copy_n(w[i] + 1, n, d[i] + 1);
-    long long ans = INF;
+    long long ans = inf;
     for (int k = 1; k <= n; ++k) {
         // 先枚举以 k 为最大编号点的环，再允许最短路经过 k。
         for (int i = 1; i < k; ++i)
             for (int j = i + 1; j < k; ++j)
-                if (d[i][j] < INF && w[i][k] < INF && w[k][j] < INF)
-                    ans = min(ans, d[i][j] + w[i][k] + w[k][j]);
+                if (d[i][j] < inf && w[i][k] < inf && w[k][j] < inf) {
+                    __int128_t s = (__int128_t)d[i][j] + w[i][k] + w[k][j];
+                    if (s < ans) ans = (long long)s;
+                }
         for (int i = 1; i <= n; ++i)
-            for (int j = 1; j <= n; ++j) d[i][j] = min(d[i][j], d[i][k] + d[k][j]);
+            if (d[i][k] < inf)
+                for (int j = 1; j <= n; ++j)
+                    if (d[k][j] < inf && (__int128_t)d[i][k] + d[k][j] < d[i][j])
+                        d[i][j] = d[i][k] + d[k][j];
     }
     return ans;
 }

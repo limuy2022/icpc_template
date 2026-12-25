@@ -17,7 +17,7 @@ int real_gauss(long double a[][REAL_GN + 1], int m, int n, long double ans[],
         long double inv = 1.0L / a[row][col];
         for (int j = col; j <= n; ++j) a[row][j] *= inv;
         for (int i = 0; i < m; ++i)
-            if (i != row && fabsl(a[i][col]) > eps) {
+            if (i != row && a[i][col] != 0) {
                 long double f = a[i][col];
                 for (int j = col; j <= n; ++j) a[i][j] -= f * a[row][j];
             }

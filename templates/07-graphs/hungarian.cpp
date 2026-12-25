@@ -7,11 +7,11 @@ namespace KM {
 constexpr int KM_CAP = 505;
 ll w[KM_CAP][KM_CAP]; // 1-based 最小权矩阵（求最大权取负）
 int assignment[KM_CAP];
-void init(int n, int m, ll def = LLONG_MAX / 4) {
+void init(int n, int m, ll def = 1LL << 50) {
     for (int i = 1; i <= n; ++i) fill_n(w[i] + 1, m, def);
 }
 ll hungarian(int n, int m) { // 要求 n <= m
-    ll INF = LLONG_MAX / 4;
+    ll INF = LLONG_MAX;
     static ll u[KM_CAP], v[KM_CAP], best[KM_CAP];
     static int p[KM_CAP], way[KM_CAP];
     static char used[KM_CAP];
@@ -22,6 +22,7 @@ ll hungarian(int n, int m) { // 要求 n <= m
         p[0] = i;
         int j0 = 0;
         fill_n(best, m + 1, INF);
+        fill_n(way, m + 1, 0);
         fill_n(used, m + 1, 0);
         do {
             used[j0] = 1;

@@ -6,7 +6,7 @@ using namespace std;
 struct PrefixBasis {
     u64 a[64]{};
     ll p[64]{}; // 位置 / 删除时间 / 权值
-    ll sum = 0; // 在线最大权线性基的权值和
+    i128 sum = 0; // 在线最大权线性基的权值和（防大权值溢出）
     void insert(u64 x, ll w) {
         sum += w;
         for (int b = 63; b >= 0; --b) {

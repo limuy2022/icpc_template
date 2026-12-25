@@ -32,7 +32,8 @@ long long steiner_tree(const ForwardStar<long long>& g, const int keys[], int k)
         }
     }
     auto d = dp[(1 << k) - 1];
-    return *min_element(d + 1, d + n + 1);
+    long long res = *min_element(d + 1, d + n + 1);
+    return res >= INF ? -1 : res; // 关键点不连通返回 -1
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

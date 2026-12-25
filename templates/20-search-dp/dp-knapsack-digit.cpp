@@ -7,7 +7,12 @@ long long bounded_knapsack(int V, const vector<array<int, 3>>& items) {
     auto dp = buf[0], ndp = buf[1];
     fill_n(dp, V + 1, 0);
     for (auto [w, v, c] : items) {
-        if (w > V) continue; // 每个容量恰好属于一个余数组，下一行全部重写
+        if (c <= 0 || w > V) continue;
+        if (w == 0) {
+            if (v > 0)
+                for (int j = 0; j <= V; ++j) dp[j] += 1LL * c * v;
+            continue;
+        }
         // 按容量对重量的余数分组，扣掉 k*v 后转化为滑动窗口最大值。
         for (int r = 0; r < w; ++r) {
             deque<int> dq; // 存 k = (j - r) / w

@@ -118,6 +118,13 @@ int main() {
         assert(cost == brute_huffman(brute_huffman, weights));
         assert(weights.size() <= 1 ? dep == 0 : dep >= 1);
     }
+    // 回归测试：Huffman k > n 不补多余零节点、k <= 1 安全返回；Wythoff 全 u64 范围无回绕
+    assert((huffman({3, 5}, 100000000) == pair<ll, int>{8, 1}));
+    assert((huffman({1, 2}, 1) == pair<ll, int>{-1, -1}));
+    assert((huffman({3, 5}, 0) == pair<ll, int>{-1, -1}));
+    assert(!wythoff_losing(3074457345618258602ULL, 9223372036854775807ULL));
+    assert(wythoff_losing(10517220926874316513ULL, 17017220926874316513ULL));
+    assert(!wythoff_losing(0ULL, ~0ULL));
 
     // Prufer code: exhaustive bijection for n = 2..5 + randomized brute check for n <= 50
     auto graph_edges = [](const Graph& g) {

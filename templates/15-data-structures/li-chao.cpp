@@ -8,11 +8,12 @@ struct Line {
 } tr[LC_N * 4];
 bool has[LC_N * 4];
 int N;
-void init(int n) { // 维护 x in [1, n] 的最大值（求最小值把 > 改 <）
+void init(int n) { // 维护 [1,n] 最大值（求最小改 > 为 <、初值 LLONG_MAX、max 改 min）
     N = n;
-    fill_n(has + 1, 4 * n, false);
+    fill_n(has, 4 * n, false);
 }
 void insert(int o, int l, int r, int ql, int qr, Line nw) {
+    if (ql > qr || qr < l || r < ql) return;
     int mid = (l + r) >> 1;
     if (ql <= l && r <= qr) {
         if (!has[o]) {

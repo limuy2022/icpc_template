@@ -29,8 +29,8 @@ bool dmst(int n, int root, DEdge edges[], int m, ll& out) {
         for (int i = 1; i <= n; ++i) {
             ans += in[i];
             int v = i;
-            while (vis[v] != i && id[v] == -1 && v != root) vis[v] = i, v = pre[v];
-            if (v != root && id[v] == -1) {
+            while (vis[v] == -1 && id[v] == -1 && v != root) vis[v] = i, v = pre[v];
+            if (v != root && id[v] == -1 && vis[v] == i) {
                 ++cnt;
                 for (int u = pre[v]; u != v; u = pre[u]) id[u] = cnt;
                 id[v] = cnt;

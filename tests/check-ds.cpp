@@ -8,7 +8,24 @@ using LC::Line;
 #include "templates/17-offline-misc/mo-algorithm.cpp"
 #include "templates/15-data-structures/segtree-merge-split.cpp"
 
+static void reg_li_chao_empty_disjoint() {
+    LC::init(4);
+    LC::insert(1, 1, 4, 1, 4, {2, 1});
+    LC::insert(1, 1, 4, 1, 0, {100, 100});
+    LC::insert(1, 1, 4, 10, 12, {100, 100});
+    LC::insert(1, 1, 4, -5, 0, {100, 100});
+    for (int x = 1; x <= 4; ++x) assert(LC::query(1, 1, 4, x) == 2LL * x + 1);
+}
+
+static void reg_li_chao_init_bound() {
+    LC::init(LC::LC_N);
+    LC::insert(1, 1, LC::LC_N, 1, LC::LC_N, {3, -5});
+    assert(LC::query(1, 1, LC::LC_N, LC::LC_N) == 3LL * LC::LC_N - 5);
+}
+
 int main() {
+    reg_li_chao_empty_disjoint();
+    reg_li_chao_init_bound();
     mt19937 rng(1501);
     for (int tc = 0; tc < 120; ++tc) {
         int n = 1 + rng() % 40;

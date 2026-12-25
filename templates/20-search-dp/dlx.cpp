@@ -4,7 +4,7 @@ namespace DLX {
 // Dancing Links X（精确覆盖：选若干行使每列恰有一个 1，1-based）
 constexpr int DLX_M = 5005, DLX_N = 100005;
 int L[DLX_N], R[DLX_N], U[DLX_N], D[DLX_N];
-int row[DLX_N], col[DLX_N], sz[DLX_M], hd[DLX_M], tot;
+int row[DLX_N], col[DLX_N], sz[DLX_M], tot;
 vector<int> ans;
 void init(int cols) {
     for (int i = 0; i <= cols; ++i)
@@ -12,7 +12,10 @@ void init(int cols) {
     L[0] = cols, R[cols] = 0, tot = cols;
     ans.clear();
 }
-void add_row(int r, const vector<int>& cols) {
+void add_row(int r, vector<int> cols) {
+    // 同一行内去重列号，避免重复节点在 remove/restore 时破坏十字链表。
+    sort(cols.begin(), cols.end());
+    cols.erase(unique(cols.begin(), cols.end()), cols.end());
     int first = tot + 1;
     for (int c : cols) {
         int u = ++tot;

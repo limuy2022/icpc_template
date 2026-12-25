@@ -42,17 +42,21 @@ long long rect_sum(int u, long long qxl, long long qxh, long long qyl, long long
     return r + rect_sum(ls[u], qxl, qxh, qyl, qyh) +
            rect_sum(rs[u], qxl, qxh, qyl, qyh);
 }
-long long box_d2(int u, long long x, long long y) {
-    long long dx = x < xl[u] ? xl[u] - x : (x > xh[u] ? x - xh[u] : 0);
-    long long dy = y < yl[u] ? yl[u] - y : (y > yh[u] ? y - yh[u] : 0);
+__int128_t box_d2(int u, long long x, long long y) {
+    __int128_t dx =
+        x < xl[u] ? (__int128_t)xl[u] - x : (x > xh[u] ? (__int128_t)x - xh[u] : 0);
+    __int128_t dy =
+        y < yl[u] ? (__int128_t)yl[u] - y : (y > yh[u] ? (__int128_t)y - yh[u] : 0);
     return dx * dx + dy * dy;
 }
 void near(int u, long long x, long long y, long long& best) {
     if (!u) return;
-    long long dx = p[u].x - x, dy = p[u].y - y;
-    best = min(best, dx * dx + dy * dy);
-    long long dl = ls[u] ? box_d2(ls[u], x, y) : LLONG_MAX;
-    long long dr = rs[u] ? box_d2(rs[u], x, y) : LLONG_MAX;
+    __int128_t dx = (__int128_t)p[u].x - x, dy = (__int128_t)p[u].y - y;
+    __int128_t d2 = dx * dx + dy * dy;
+    if (d2 < best) best = (long long)d2;
+    constexpr __int128_t INF128 = (__int128_t)1 << 125;
+    __int128_t dl = ls[u] ? box_d2(ls[u], x, y) : INF128;
+    __int128_t dr = rs[u] ? box_d2(rs[u], x, y) : INF128;
     // 先搜包围盒距离下界较小的一侧，用更新后的最优值剪掉另一侧。
     if (dl < dr) {
         if (dl < best) near(ls[u], x, y, best);

@@ -19,15 +19,18 @@ long long S(long long x, int j) {
     if (ans < 0) ans += M25_MOD;
     for (int i = j + 1; i <= pc && 1LL * pr[i] * pr[i] <= x; ++i) {
         long long pe = pr[i];
-        for (int e = 1; pe <= x; ++e, pe *= pr[i]) {
+        for (int e = 1;; ++e) {
             long long c = pe % M25_MOD;
             long long fv = c * ((c - 1 + M25_MOD) % M25_MOD) % M25_MOD;
             ans = (ans + fv * (S(x / pe, i) + (e > 1))) % M25_MOD;
+            if (pe > x / pr[i]) break;
+            pe *= pr[i];
         }
     }
     return ans;
 }
 long long min25_solve(long long n) {
+    if (n <= 0) return 0;
     N = n, sq = (int)sqrt((long double)n), pc = m = 0;
     fill_n(np, sq + 1, false);
     for (int i = 2; i <= sq; ++i) {

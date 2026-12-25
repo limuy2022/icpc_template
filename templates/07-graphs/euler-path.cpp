@@ -5,7 +5,7 @@ using namespace std;
 #endif // PDF: endhide
 // Hierholzer 当前弧求欧拉路径/回路（1-based，无解返回 false；directed=true 有向，false 无向）
 bool euler_path(int n, const pair<int, int> edges[], int m, bool directed, int path[]) {
-    if (!m) return path[0] = 1, true;
+    if (!m) return n > 0 ? (path[0] = 1, true) : false;
     static Graph g;
     static int in[GN], out[GN], deg[GN], stk[GA + 1];
     static bool used[GA];

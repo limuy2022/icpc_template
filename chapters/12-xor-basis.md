@@ -11,7 +11,7 @@
 - 插入 n 个数得秩 r：允许空集有 $2^r$ 个不同值（每个对应 $2^{n-r}$ 个子集）；非空子集有 $2^r$（`zero == true`）或 $2^r - 1$ 个不同值。`r = 64` 时计数用 `u128`，禁止 `1ULL << 64`。
 - 查询 `kth` 前先调一次 `build()`（$\mathcal{O}(64^2)$ 消去低位主元），此后每次 `kth` 为 $\mathcal{O}(64)$。
 - `kth(k, res, nonempty)` 为 0-based 去重第 $k$ 小，越界返回 `false`；`nonempty = true` 且 `zero == false` 时自动跳过 0。
-- `kth_max_all(n, k, res, nonempty)` 为原 $n$ 个元素所有子集（含重复）的 0-based 第 $k$ 大（同样需先调 `build()`）；已处理 $n \ge 128$ 的移位越界。若需含重复第 $k$ 小，判越界后调 `kth(n - cnt >= 128 ? 0 : (k + nonempty) >> (n - cnt), res)`。
+- `kth_max_all(n, k, res, nonempty)` 为原 $n$ 个元素所有子集（含重复）的 0-based 第 $k$ 大（同样需先调 `build()`）；已处理 $n \ge 128$ 的移位越界。若需含重复第 $k$ 小，先判越界（防 $k$ 加 1 回绕）再调 `kth(n - cnt >= 128 ? 0 : (k + nonempty) >> (n - cnt), res)`。
 
 # 线性代数 · 前缀线性基与求交
 
@@ -19,7 +19,7 @@
 
 - **适用问题**：静态区间 `[l, r]` 异或查询、已知删除时间的离线删点、在线最大权独立集（拟阵贪心）。
 - **复杂度**：单次插入与查询均为 $\mathcal{O}(64)$，静态区间预处理 $\mathcal{O}(64 n)$，适合 $n, q \le 5\cdot 10^5$。
-- **用法**：区间查询预处理 `pre[i] = pre[i - 1]; pre[i].insert(v[i], i)`，查 `[l, r]` 调 `pre[r].max_xor(l)` / `contains(l, x)` / `rank(l)`；离线删点传删除时刻 `del_t`（不删传极大值），时刻 `t` 查 `lim = t + 1`；在线最大权仅插入 `w > 0` 并读 `sum`。
+- **用法**：区间查询预处理 `pre[i] = pre[i - 1]; pre[i].insert(v[i], i)`，查 `[l, r]` 调 `pre[r].max_xor(l)` / `contains(l, x)` / `rank(l)`；离线删点传删除时刻 `del_t`（不删传极大值，`sum` 为 `i128` 不溢出），时刻 `t` 查 `lim = t + 1`；在线最大权仅插入 `w > 0` 并读 `sum`。
 
 [C++ 源码](../templates/12-xor-basis/prefix-xor-basis.cpp)
 
@@ -37,7 +37,7 @@
 
 - **适用问题**：判断 `x` 能否由给定向量异或表示，并构造具体选中的原始下标集合。
 - **复杂度**：插入与还原均为 $\mathcal{O}(64)$，至多记录 64 个入基向量，不限原向量总数。
-- **用法**：依次 `insert(x, idx)`；查 `recon(x, out)` 得所选 `idx`（`x = 0` 为空集；非空零子集可在 `insert` 失败时取 `m` 与 `idx`）。
+- **用法**：依次 `insert(x, idx)`；查 `recon(x, out)` 得所选 `idx`（`x = 0` 为空集；求非空零子集可在 `insert(x, idx)` 返回 `false` 时调 `recon(x, out)` 再加入 `idx`）。
 
 [C++ 源码](../templates/12-xor-basis/xor-basis-recon.cpp)
 

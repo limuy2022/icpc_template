@@ -42,7 +42,7 @@
 ## Wythoff，两堆可单取或同取
 
 - 每步从一堆取任意正数，或两堆取相同正数，取尽获胜。设 a<=b、k=b-a，P 局面为 $a=\lfloor k\varphi\rfloor$，$\varphi=\frac{1+\sqrt{5}}{2}$。
-- 大整数时直接乘浮点黄金比可能向下取整错误。可用 $\lfloor k\varphi\rfloor=\left\lfloor\frac{k+\lfloor\sqrt{5k^2}\rfloor}{2}\right\rfloor$ 做精确判定。
+- 大整数时直接乘浮点黄金比可能向下取整错误。可用 $\lfloor k\varphi\rfloor=\left\lfloor\frac{k+\lfloor\sqrt{5k^2}\rfloor}{2}\right\rfloor$ 做精确判定（支持全 `u64` 范围）。
 
 [C++ 源码](../templates/09-game-theory/wythoff.cpp)
 

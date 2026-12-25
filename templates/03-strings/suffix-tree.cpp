@@ -1,9 +1,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 namespace STree {
-// 后缀树（Ukkonen 算法 O(n) 在线构建，字符集含结尾哨兵，0-based）
+// 后缀树（Ukkonen 算法 O(n) 在线构建，字符集含结尾哨兵，1-based）
 constexpr int STREE_N = 400005, STREE_INF = 1e9;
-int l[STREE_N], len[STREE_N], link[STREE_N], tot, rem, pos, cur;
+int l[STREE_N], len[STREE_N] = {STREE_INF, STREE_INF}, link[STREE_N] = {0, 1};
+int tot = 1, rem, cur = 1;
 map<int, int> ch[STREE_N];
 int s[STREE_N], n;
 int node(int start, int size0) {
@@ -12,7 +13,7 @@ int node(int start, int size0) {
     return u;
 }
 void init() {
-    tot = n = rem = pos = 0, cur = 1;
+    tot = n = rem = 0, cur = 1;
     len[0] = STREE_INF, node(0, STREE_INF);
 }
 void extend(int c) {
@@ -26,7 +27,8 @@ void extend(int c) {
         int& v = ch[cur][s[n - rem + 1]];
         int t = s[l[v] + rem - 1];
         if (!v || c == t) {
-            link[last] = cur, last = cur;
+            if (last != 1) link[last] = cur;
+            last = cur;
             if (!v)
                 v = node(n, STREE_INF);
             else
@@ -36,7 +38,8 @@ void extend(int c) {
             int u = node(l[v], rem - 1);
             ch[u][c] = node(n, STREE_INF), ch[u][t] = v;
             l[v] += rem - 1, len[v] -= rem - 1;
-            v = link[last] = u, last = u;
+            if (last != 1) link[last] = u;
+            v = last = u;
         }
         if (cur == 1)
             --rem;

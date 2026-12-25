@@ -25,7 +25,7 @@
 
 - **适用问题**：统计本质不同回文子串数、每个回文子串出现次数、以每个位置结尾的最长回文长度、最小回文划分。
 - **复杂度**：时间 $\mathcal{O}(n)$，空间 $\mathcal{O}(26n)$，$n \le 2\cdot 10^5$ 稳过。
-- **用法**：`PAM::init()` → 逐字符 `PAM::extend(ch)` → 结束后调一次 `PAM::propagate()`；本质不同回文数为 `PAM::sz - 2`，节点 `u >= 2` 的长度与出现次数为 `PAM::len[u]`、`PAM::cnt[u]`。
+- **用法**：仅限小写字母；`PAM::init()` → 逐字符 `PAM::extend(ch)` → 结束后调一次 `PAM::propagate()`；本质不同回文数为 `PAM::sz - 2`，节点 `u >= 2` 的长度与出现次数为 `PAM::len[u]`、`PAM::cnt[u]`。
 
 [C++ 源码](../templates/03-strings/pam.cpp)
 
@@ -71,7 +71,7 @@
 # 字符串算法 · 广义后缀自动机（GSAM）
 
 - **适用问题**：多模式串集合的公共子串、本质不同子串总数、多串子串出现次数统计。
-- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；先将所有串插入 Trie（`GSAM::insert_trie`），再 `GSAM::build()` 一次 BFS 建出，避免直接在线重置 `last` 的常见坑。
+- **复杂度**：时间与空间均 $\mathcal{O}(\sum |S|)$；仅限小写字母，多测先 `GSAM::init()`，再逐串 `GSAM::insert_trie` 后调 `GSAM::build()` 一次 BFS 建出，避免在线重置 `last` 的坑。
 
 [C++ 源码](../templates/03-strings/general-sam.cpp)
 
@@ -99,6 +99,7 @@
 
 - **适用问题**：在线 $\mathcal{O}(n)$ 构建压缩后缀 Trie，支持本质不同子串计数、字典序第 $k$ 小子串、最长重复子串等。
 - **复杂度**：时间 $\mathcal{O}(n \log |\Sigma|)$，空间 $\mathcal{O}(n)$。
+- **用法**：1-based（`s[1..n]`、`l[u]` 均为 1-based）；多测先 `STree::init()`，逐字符 `STree::extend(c)`，求不同子串数调 `STree::distinct_substrings()`。
 
 [C++ 源码](../templates/03-strings/suffix-tree.cpp)
 
@@ -113,12 +114,12 @@
 ## 高频应用与转化
 
 - **$\mathcal{O}(\log n)$ 求任意两子串 LCP 与比较字典序**：二分公共长度 `mid`，判 `H.get(l1, l1+mid) == H.get(l2, l2+mid)`；找到 LCP 后直接比较下一字符即可比大小。
-- **$\mathcal{O}(\log n)$ 求区间最小循环节**：子串 $s[l..r]$（长 $L$）以 $d \mid L$ 为周期 $\iff$ `H.get(l, r - d) == H.get(l + d, r)`；先线性筛出最小质因子，对 $L$ 逐个试除质因子缩周期即可。
+- **$\mathcal{O}(\log n)$ 求区间最小循环节**：半开子串 $s[l, r)$（长 $L = r - l$）以 $d \mid L$ 为周期 $\iff$ `H.get(l, r - d) == H.get(l + d, r)`；先线性筛出最小质因子，对 $L$ 逐个试除质因子缩周期即可。
 - **$\mathcal{O}(1)$ 判两区间是否互为重排（集合/多重集哈希）**：给每个值 $x$ 赋随机 64 位权 `splitmix64(x ^ seed)`，区间和（或异或和）相等即大概率为同一多重集，无需排序。
 
 # 字符串算法 · 序列自动机、Lyndon 分解与最小表示法
 
-## 01 · 序列自动机（子序列匹配与计数）
+## 01 · 序列自动机（子序列匹配与计数，小写字母）
 
 [C++ 源码](../templates/03-strings/seq-automaton.cpp)
 
@@ -135,6 +136,6 @@
 # 字符串算法 · Main-Lorentz 平方串查找
 
 - **适用问题**：$\mathcal{O}(n \log n)$ 找出字符串中所有形如 $WW$ 的平方串（tandem repeats）。
-- **用法**：`main_lorentz(s)` 返回所有 `{起点 l, 半长 len}`（0-based）。
+- **用法**：`main_lorentz(s)` 返回互不重叠的起点区间 `{l_min, l_max, len}`（0-based），每个 $p\in[l_{\min}, l_{\max}]$ 对应一个合法平方串 $s[p..p+2\text{len}-1]$。
 
 [C++ 源码](../templates/03-strings/main-lorentz.cpp)

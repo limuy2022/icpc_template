@@ -172,4 +172,12 @@ int main() {
         assert(MultisetCantorAny::rank_any(n, a.data(), m, 998244353) ==
                MultisetCantor::rank_prime(n, a.data(), m, 998244353));
     }
+
+    // 7. P2 回归测试：大合数模 > LLONG_MAX / 2 模加不溢出
+    {
+        int a[23] = {0, 5, 3, 1, 2, 4, 6, 7, 8, 9, 10, 11,
+                     12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22};
+        assert(MultisetCantorAny::rank_any(22, a, 22, 5000000000000000000LL) ==
+               4229572703191040000LL);
+    }
 }

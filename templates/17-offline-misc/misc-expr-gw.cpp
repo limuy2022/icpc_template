@@ -10,17 +10,21 @@ long long eval_expr(const string& s) {
     function<long long()> expr, term, factor;
     factor = [&]() -> long long {
         skip();
-        if (s[pos] == '(') {
+        if (pos < len && s[pos] == '+') return ++pos, factor();
+        bool neg = (pos < len && s[pos] == '-');
+        if (neg) {
+            ++pos, skip();
+            if (pos < len && !isdigit((unsigned char)s[pos])) return -factor();
+        }
+        if (pos < len && s[pos] == '(') {
             ++pos;
             long long v = expr();
-            skip(), ++pos;
-            return v;
+            return skip(), ++pos, v;
         }
-        long long sg = 1, v = 0;
-        if (s[pos] == '-') sg = -1, ++pos;
+        unsigned long long u = 0;
         while (pos < len && isdigit((unsigned char)s[pos]))
-            v = v * 10 + (s[pos++] - '0');
-        return sg * v;
+            u = u * 10 + (unsigned)(s[pos++] - '0');
+        return neg ? (long long)(0ULL - u) : (long long)u;
     };
     term = [&]() -> long long {
         long long v = factor();

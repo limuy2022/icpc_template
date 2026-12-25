@@ -22,31 +22,35 @@ long long pn_sieve(long long n, long long mod, function<long long(long long, int
         }
     }
     long long ans = 0;
+    auto md = [&](__int128_t x) -> long long {
+        long long r = (long long)(x % mod);
+        return r < 0 ? r + mod : r;
+    };
     function<void(int, long long, long long)> dfs = [&](int idx, long long d,
                                                         long long hd) {
-        ans = (ans + hd * (sum_g(n / d) % mod)) % mod;
+        ans = md((__int128_t)ans + (__int128_t)hd * md(sum_g(n / d)));
         for (int i = idx; i < cnt; ++i) {
             long long p = pr[i];
             if (d > n / p / p) break;
             // 正 long long 的质因子指数小于 63，递归各层分开保存。
             long long g[64], h[64];
-            h[0] = 1;
+            h[0] = 1 % mod;
             long long pe = p;
             for (int e = 1; pe <= n / d; ++e) {
-                g[e] = g_pe(p, e) % mod;
-                long long he = f_pe(p, e) % mod;
+                g[e] = md(g_pe(p, e));
+                long long he = md(f_pe(p, e));
                 for (int k = 1; k <= e; ++k)
-                    he = (he - g[k] * h[e - k] % mod + mod) % mod;
+                    he = md((__int128_t)he - (__int128_t)g[k] * h[e - k]);
                 h[e] = he;
                 // 一次幂系数已抵消，只递归枚举指数至少为 2 的质因子。
-                if (e >= 2 && he) dfs(i + 1, d * pe, hd * he % mod);
+                if (e >= 2 && he) dfs(i + 1, d * pe, md((__int128_t)hd * he));
                 if (pe > n / d / p) break;
                 pe *= p;
             }
         }
     };
-    dfs(0, 1, 1);
-    return (ans % mod + mod) % mod;
+    dfs(0, 1, 1 % mod);
+    return ans;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}

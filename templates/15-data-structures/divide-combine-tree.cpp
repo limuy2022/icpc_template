@@ -28,7 +28,7 @@ int node(int l, int r, int mn, int mx, int tp) {
 }
 int build(const int* p, int n) {
     N = n, tot = 0;
-    fill_n(seg, 4 * n + 5, 0), fill_n(tag, 4 * n + 5, 0);
+    fill_n(seg, 4 * n, 0), fill_n(tag, 4 * n, 0);
     vector<int> smx = {0}, smn = {0}, st;
     // 对每个左端点 l 维护 max-min-(i-l)，排列中为 0 即连续段。
     for (int i = 1; i <= n; ++i) {

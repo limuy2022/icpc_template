@@ -45,7 +45,7 @@ BIT2::add(c + 1, d + 1, v);
 
 # 数据结构 · 左偏树与猫树
 
-- **适用问题**：左偏树（`LT`）动态合并小根堆并弹出堆顶；猫树（`CAT`）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
+- **适用问题**：左偏树（`LT`）动态合并小根堆并弹出堆顶；猫树（`CAT`，0-based）对任意结合律运算实现静态 $\mathcal{O}(1)$ 区间查询（无需幂等性）。
 - **复杂度**：左偏树单次 $\mathcal{O}(\log n)$；猫树预处理 $\mathcal{O}(n \log n)$、查询 $\mathcal{O}(1)$。
 
 [C++ 源码](../templates/15-data-structures/leftist-tree.cpp)
@@ -90,7 +90,7 @@ BIT2::add(c + 1, d + 1, v);
 
 # 数据结构 · 吉司机线段树（Segment Tree Beats）
 
-- **适用问题**：区间取 $\min$（`a[i] = min(a[i], v)`）、区间加，同时维护区间和、最大值与历史最大值。
+- **适用问题**：区间取 $\min$（`a[i] = min(a[i], v)`）、区间加；`query` 返回 `{sum, hmax}`（区间和与历史最大值，要求元素值 `> SB_NEG`）。
 - **复杂度**：仅区间取 $\min$ 均摊 $\mathcal{O}(n \log n)$，叠加区间加均摊 $\mathcal{O}(n \log^2 n)$。
 
 [C++ 源码](../templates/15-data-structures/seg-beats.cpp)
@@ -99,7 +99,7 @@ BIT2::add(c + 1, d + 1, v);
 
 - **适用问题**：动态插入直线/线段并查询单点 $x$ 处的最大（或最小）值，替代复杂斜率优化凸包维护。
 - **复杂度**：全局直线插入 $\mathcal{O}(\log V)$，区间线段插入 $\mathcal{O}(\log^2 V)$，单点查询 $\mathcal{O}(\log V)$。
-- **用法**：`LC::init(n)` → `LC::insert(1, 1, n, ql, qr, {k, b})` 插入定义域 `[ql, qr]` 的直线 → `LC::query(1, 1, n, x)` 查最大值（求最小值改 `>` 为 `<`、初值改 `LLONG_MAX`）。
+- **用法**：`LC::init(n)` → `LC::insert(1, 1, n, ql, qr, {k, b})` 插入定义域 `[ql, qr]` 的直线 → `LC::query(1, 1, n, x)` 查最大值（求最小值改值比较 `>` 为 `<`、初值改 `LLONG_MAX`、`query` 中 `max` 改 `min`）。
 
 [C++ 源码](../templates/15-data-structures/li-chao.cpp)
 
@@ -111,7 +111,8 @@ BIT2::add(c + 1, d + 1, v);
 # 数据结构 · 树套树（BIT 套权值线段树）
 
 - **适用问题**：带单点修改的区间第 $k$ 小（值域离散化到 `[1, V]`）。
-- **复杂度**：单点修改与区间第 $k$ 小均 $\mathcal{O}(\log n \log V)$，空间 $\mathcal{O}((n+q)\log n \log V)$。
+- **复杂度**：单点修改与区间第 $k$ 小均 $\mathcal{O}(\log n \log V)$，空间 $\mathcal{O}((n+q)\log n \log V)$（节点池 `BS_M` 需按 $(n+2q)\log n\log V$ 估算）。
+- **用法**：`BS::init(n, V)` → 初始插入 `BS::add(i, a[i], 1)` → 单点改值先 `BS::add(i, old, -1)` 再 `BS::add(i, nw, 1)` → 查询 `BS::kth(l, r, k)`（须保证 `1 <= k <= 区间元素数`）。
 
 [C++ 源码](../templates/15-data-structures/bit-segtree.cpp)
 
@@ -176,7 +177,7 @@ BIT2::add(c + 1, d + 1, v);
 - **适用问题**：保留历史版本连通性，支持回退到任意版本查询/合并（可持久化数组 + 按秩合并）。
 - **复杂度**：单次查询/合并 $\mathcal{O}(\log^2 n)$，空间 $\mathcal{O}((n+q)\log n)$。
 
-- **用法**：`rt[0] = init(n)`，从版本 `v` 合并用 `rt[i] = unite(rt[v], x, y)`，查询用 `same(rt[v], x, y)`。
+- **用法**：`rt[0] = init(n)`，从版本 `v` 合并用 `rt[i] = unite(rt[v], x, y)`，查询用 `same(rt[v], x, y)`；`find(rt, x)` 返回线段树叶节点号，根顶点号为 `fa[u]`。
 
 [C++ 源码](../templates/15-data-structures/persistent-dsu.cpp)
 
@@ -200,7 +201,7 @@ BIT2::add(c + 1, d + 1, v);
 
 - **适用问题**：动态多重集的排名、第 $k$ 小、前驱后继及值域重叠合并。
 - **复杂度**：常规操作期望 $\mathcal{O}(\log n)$；`FV::merge_overlap` 合并大小为 $m \le n$ 的两棵树均摊 $\mathcal{O}(m \log(n / m))$。
-- **用法**：`FV::init()` 后各根置 0。查询无需分裂，合并用 `rt = FV::merge_overlap(x, y)`。
+- **用法**：`FV::init()` 后各根置 0。查询无需分裂（`kth` 须保证 `1 <= k <= sz[u]`），合并用 `rt = FV::merge_overlap(x, y)`。
 
 [C++ 源码](../templates/15-data-structures/fhq-val.cpp)
 
@@ -220,7 +221,7 @@ BIT2::add(c + 1, d + 1, v);
 
 # 数据结构 · Splay 树
 
-- **适用问题**：动态维护有序集合（插入、删除、排名、第 $k$ 小），也是 LCT 的底层辅助树。
+- **适用问题**：动态维护有序集合（插入、删除、排名、第 $k$ 小，越界返回 `INT_MIN`），也是 LCT 的底层辅助树。
 - **复杂度**：所有操作均摊 $\mathcal{O}(\log n)$。
 
 [C++ 源码](../templates/15-data-structures/splay.cpp)

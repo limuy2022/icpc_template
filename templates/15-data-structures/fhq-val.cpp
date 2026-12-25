@@ -46,7 +46,7 @@ void insert(int& rt, int v) {
 }
 void erase(int& rt, int v) { // 只删一个等于 v 的元素
     int x, y, z;
-    split(rt, v, x, z), split(x, v - 1, x, y);
+    split(rt, v, x, z), v == INT_MIN ? void((y = x, x = 0)) : split(x, v - 1, x, y);
     if (y) y = merge(ls[y], rs[y]);
     rt = merge(merge(x, y), z);
 }
@@ -55,7 +55,7 @@ int rnk(int u, int v) { // 小于 v 的个数 + 1
     while (u) u = val[u] < v ? (r += sz[ls[u]] + 1, rs[u]) : ls[u];
     return r;
 }
-int kth(int u, int k) { // 1-based 第 k 小
+int kth(int u, int k) { // 1-based 第 k 小，要求 1 <= k <= sz[u]
     while (u) {
         int leftSz = sz[ls[u]];
         if (k == leftSz + 1) return val[u];

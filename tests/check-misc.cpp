@@ -445,4 +445,113 @@ int main() {
         assert(splitmix64(0) != splitmix64(1));
         assert(time_seed() > 0);
     }
+
+    // 7. 回归测试：Blossom 嵌套花错解/死循环、DMST O(VE) 复杂度、MTT 大长高精度、
+    //    BM/Lagrange 64 位素数与空输入、Simpson 最小深度、Simplex Bland/pivot/n=0
+    {
+        Graph bg10(10);
+        for (auto [u, v] : vector<pair<int, int>>{{7, 3}, {10, 4}, {8, 6}, {5, 10}, {3, 4},
+                                                  {2, 5}, {8, 9}, {1, 2}, {8, 2}, {7, 2},
+                                                  {10, 3}, {7, 6}, {1, 5}})
+            bg10.add_undirected(u, v);
+        assert(blossom(bg10) == 5);
+        Graph bg18(18);
+        for (auto [u, v] : vector<pair<int, int>>{{13, 11}, {16, 2}, {6, 12}, {14, 4},
+                                                  {17, 15}, {4, 9}, {3, 11}, {13, 18},
+                                                  {12, 11}, {2, 18}, {10, 7}, {3, 10},
+                                                  {8, 5}, {13, 5}, {17, 6}, {10, 1},
+                                                  {9, 2}, {1, 16}, {1, 7}, {17, 2}, {12, 14}})
+            bg18.add_undirected(u, v);
+        assert(blossom(bg18) == 9);
+
+        // DMST 稀疏链 + 嵌套缩环：修复后 O(VE) 毫秒级，旧版 O(V^3) 慢百倍以上
+        {
+            int V = 2001;
+            vector<DEdge> des;
+            for (int i = 2; i <= 1301; ++i) des.push_back({i - 1, i, 1});
+            for (int k = 0; k < 700; ++k) {
+                int x = 1302 + k;
+                des.push_back({x - 1, x, 1000000 - k});
+                des.push_back({x, x - 1, 1});
+            }
+            ll out = 0;
+            auto t0 = chrono::steady_clock::now();
+            assert(dmst(V, 1, des.data(), (int)des.size(), out) && out == 699756650LL);
+            auto ms = chrono::duration_cast<chrono::milliseconds>(
+                          chrono::steady_clock::now() - t0)
+                          .count();
+            assert(ms < 400);
+        }
+
+        // MTT 大长度高精度验证（len=300000, mod=10^9+7）
+        {
+            int len = 300000, mod = 1000000007, v = 999981055;
+            vector<int> a(len, v), b(len, v);
+            auto res = convolution_mtt(a, b, mod);
+            ll v2 = 1LL * v * v % mod;
+            assert((int)res.size() == 2 * len - 1);
+            for (int k = 0; k < 2 * len - 1; ++k) {
+                int cnt = k < len ? k + 1 : 2 * len - 1 - k;
+                assert(res[k] == (int)(cnt * v2 % mod));
+            }
+        }
+
+        // Berlekamp-Massey 与 Lagrange 64 位素数及空输入
+        {
+            ll p64 = 1000000000039LL;
+            vector<ll> c = {123456789012LL, 987654321098LL};
+            vector<ll> s = {111111111111LL, 222222222222LL};
+            for (int i = 2; i < 6; ++i)
+                s.push_back(norm((i128)c[0] * s[i - 1] + (i128)c[1] * s[i - 2], p64));
+            assert(berlekamp_massey(s, p64) == c);
+            vector<ll> bigs = {1000000000001LL, 2000000000003LL, 3000000000004LL,
+                               5000000000007LL};
+            assert((berlekamp_massey(bigs, 998244353LL) == vector<ll>{1, 1}));
+            assert(lagrange_consecutive({5, 9, 15}, 1000000007LL, p64) == 16961000075LL);
+            assert(lagrange_consecutive({}, 5, 998244353LL) == 0);
+            assert(lagrange({-1, 0}, {1, 2}, LLONG_MAX, 998244353LL) ==
+                   norm((i128)LLONG_MAX + 2, 998244353LL));
+            ll p63 = 9223372036854775783LL;
+            assert(lagrange({0, 1}, {1, (p63 - 1) / 2}, 2, p63) == p63 - 2);
+            assert(min_representation(string("\x80" "a")) == 1);
+            int ep[2] = {-1, -1};
+            assert(!euler_path(0, nullptr, 0, false, ep) && ep[0] == -1);
+        }
+
+        // Simpson 最小递归深度：周期函数与局部高斯峰不提前终止
+        {
+            double pi = acos(-1.0);
+            double r1 = integrate([pi](double x) { return 1.0 - cos(8.0 * pi * x); }, 0.0,
+                                  1.0, 1e-8);
+            assert(fabs(r1 - 1.0) < 1e-6);
+            double r2 = integrate(
+                [](double x) {
+                    double t = (x - 0.12) / 0.01;
+                    return exp(-t * t);
+                },
+                0.0, 1.0, 1e-8);
+            assert(fabs(r2 - 0.01 * sqrt(pi)) < 1e-6);
+        }
+
+        // Simplex：Beale 退化 LP 不死循环、小系数 pivot 不丢项、n=0 不越界
+        {
+            static double mat[10][LP_N];
+            double ans = 0, x[4];
+            double A1[3][4] = {
+                {0.25, -8, -1, 9}, {0.5, -12, -0.5, 3}, {0, 0, 1, 0}};
+            double b1[3] = {0, 0, 1}, c1[4] = {0.75, -20, 0.5, -6};
+            for (int i = 0; i < 3; ++i) copy_n(A1[i], 4, mat[i]);
+            assert(simplex(3, 4, mat, b1, c1, ans, x) == 1 && fabs(ans - 1.25) < 1e-7 &&
+                   fabs(x[0] - 1.0) < 1e-7 && fabs(x[2] - 1.0) < 1e-7);
+
+            double A2[3][2] = {{1e-7, -1000}, {8e-10, 0}, {0, 1}};
+            double b2[3] = {1e-7, 8e-4, 1}, c2[2] = {10, 1};
+            for (int i = 0; i < 3; ++i) copy_n(A2[i], 2, mat[i]);
+            assert(simplex(3, 2, mat, b2, c2, ans, x) == 1 &&
+                   fabs(ans - 10000001.0) < 1e-2 && fabs(x[0] - 1e6) < 1e-2);
+
+            double b3[1] = {5}, c3[1] = {0};
+            assert(simplex(1, 0, mat, b3, c3, ans, x) == 1 && fabs(ans) < 1e-9);
+        }
+    }
 }

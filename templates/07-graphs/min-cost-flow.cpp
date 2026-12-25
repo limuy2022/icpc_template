@@ -25,9 +25,9 @@ int add(int u, int v, ll cap, ll cost) {
 // allow_stop=true 求最小费用任意流（单价 >= 0 即停）；求最大费用将边权取负
 pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
                              bool allow_stop = false) {
-    ll INF = LLONG_MAX / 4, flow = 0;
-    i128 cost = 0;
-    static ll h[GN], dis[GN];
+    i128 INF = (i128)1 << 120, cost = 0;
+    ll flow = 0;
+    static i128 h[GN], dis[GN];
     static int pre[GN];
     static char inq[GN];
     fill_n(h + 1, N, neg ? INF : 0);
@@ -47,7 +47,7 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
             }
         }
     }
-    using P = pair<ll, int>;
+    using P = pair<i128, int>;
     while (flow < limit) {
         fill_n(dis + 1, N, INF), fill_n(pre + 1, N, 0);
         priority_queue<P, vector<P>, greater<P>> pq;
@@ -59,9 +59,9 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
             // 势差沿路径相消，重标权后可用 Dijkstra，路径优劣不变。
             for (int i = head[u]; i; i = line[i].next) {
                 auto& e = line[i];
-                ll nd = d + e.cost + h[u] - h[e.v];
-                if (e.val > 0 && dis[e.v] > nd)
-                    dis[e.v] = nd, pre[e.v] = i, pq.push({nd, e.v});
+                if (e.val <= 0) continue;
+                i128 nd = d + e.cost + h[u] - h[e.v];
+                if (dis[e.v] > nd) dis[e.v] = nd, pre[e.v] = i, pq.push({nd, e.v});
             }
         }
         if (!pre[t]) break;
@@ -73,7 +73,8 @@ pair<ll, i128> min_cost_flow(int s, int t, ll limit = LLONG_MAX,
         for (int v = t; v != s; v = line[pre[v] ^ 1].v)
             add = min(add, line[pre[v]].val);
         for (int v = t; v != s; v = line[pre[v] ^ 1].v)
-            line[pre[v]].val -= add, line[pre[v] ^ 1].val += add;
+            line[pre[v]].val -= add, line[pre[v] ^ 1].val += add,
+                neg |= line[pre[v] ^ 1].cost < 0;
         flow += add, cost += (i128)add * h[t];
     }
     return {flow, cost};

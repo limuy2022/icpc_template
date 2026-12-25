@@ -300,4 +300,25 @@ int main() {
     assert(full_a.kth_max_all(128, ~(u128)0, kv, false) && kv == 0);
     assert(!full_a.kth_max_all(128, ~(u128)0, kv, true));
     assert(full_a.kth_max_all(100000, 1000000000000000000ULL, kv, true) && kv == ~0ULL);
+
+    // 回归测试：real_gauss 良态小系数不跳过；PrefixBasis LLONG_MAX 不溢出；XorBasis kth 满值不回绕
+    {
+        static long double m1[2][REAL_GN + 1] = {{1, 0, 1e10L}, {5e-10L, 1, 5}};
+        long double a1[2];
+        assert(real_gauss(m1, 2, 2, a1) == 2);
+        assert(fabsl(a1[0] - 1e10L) < 1e-6L && fabsl(a1[1]) < 1e-6L);
+        static long double m2[2][REAL_GN + 1] = {{1, 1e10L}, {5e-10L, 5}};
+        long double a2[1];
+        assert(real_gauss(m2, 2, 1, a2) == 1 && fabsl(a2[0] - 1e10L) < 1e-6L);
+
+        PrefixBasis pb;
+        pb.insert(1, LLONG_MAX);
+        pb.insert(2, LLONG_MAX);
+        assert(pb.max_xor(LLONG_MAX) == 3 && pb.sum == (i128)LLONG_MAX * 2);
+
+        XorBasis xb;
+        xb.insert(5), xb.build();
+        assert(!xb.kth(~(u128)0, kv, true));
+        assert(!empty_b.kth(~(u128)0, kv, true));
+    }
 }

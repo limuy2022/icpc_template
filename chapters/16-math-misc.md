@@ -19,7 +19,7 @@
 ## 01 · 0/1 分数规划
 
 - **适用问题**：从 $n$ 项中恰选 $k$ 项，最大化 $\sum a_i/\sum b_i$，要求 $b_i>0$。
-- **用法**：调用 `frac_programming_k(a, b, k)`，按答案范围调整二分上下界。每轮用 `nth_element` 选出最大的 $k$ 个 $a_i-mid\cdot b_i$。
+- **用法**：调用 `frac_programming_k(a, b, k)`，自动以单项比值最值为二分上下界（支持负比值与任意量级）。每轮用 `nth_element` 选出最大的 $k$ 个 $a_i-mid\cdot b_i$。
 
 [C++ 源码](../templates/16-math-misc/fractional-programming.cpp)
 
@@ -48,12 +48,12 @@
 
 # 数学杂项 · C++ 压位高精度整数（BigInt）
 
-- **适用问题**：C++ 侧无 Python 时的超大整数加、减、乘、单精度除模与比较（压 9 位 `BASE = 1e9`）。
+- **适用问题**：C++ 侧无 Python 时的非负超大整数加、减、乘、单精度除模与比较（压 9 位 `BASE = 1e9`，字符串构造支持前导 `'+'`）。
 
 [C++ 源码](../templates/16-math-misc/bigint.cpp)
 
 # 数学杂项 · Schreier-Sims、杨氏矩阵与格雷码
 
-- **适用问题**：`schreier_sims_order` 求置换群阶数；`rsk_tableau` 构造杨氏矩阵（行长对应前 $k$ 条最长非降子序列长度和）；`gray_encode`/`gray_decode` 格雷码互转。
+- **适用问题**：`schreier_sims_order` 求置换群阶数（要求 $|G| < 2^{63}$）；`rsk_tableau` 构造杨氏矩阵（行长对应前 $k$ 条最长非降子序列长度和）；`gray_encode`/`gray_decode` 格雷码互转。
 
 [C++ 源码](../templates/16-math-misc/schreier-rsk.cpp)

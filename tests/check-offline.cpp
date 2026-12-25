@@ -1,4 +1,5 @@
 #include <cassert>
+#include <chrono>
 #include "templates/02-common/forward-star.cpp"
 #include "templates/15-data-structures/dsu-rollback.cpp"
 #include "templates/17-offline-misc/cdq-divide.cpp"
@@ -11,6 +12,76 @@
 #include "templates/19-heuristic-opt/fermat-sa.cpp"
 #include "templates/17-offline-misc/misc-basic.cpp"
 #include "templates/17-offline-misc/misc-expr-gw.cpp"
+
+// Regression tests for P0-18, P0-27, P0-28, P1-42
+static void reg_odt_split_bounds() {
+    ODT::init({0, 10, 20, 30});
+    ODT::assign(1, 3, 5);
+    assert(ODT::s.size() == 1);
+    assert(ODT::s.begin()->l == 1 && ODT::s.begin()->r == 3 && ODT::s.begin()->v == 5);
+    ODT::init({0, 10, 20});
+    assert(ODT::split(0) == ODT::s.end());
+    assert(ODT::split(3) == ODT::s.end());
+    ODT::init({0});
+    assert(ODT::split(1) == ODT::s.end());
+    ODT::assign(1, 1, 5);
+    assert(ODT::s.size() == 1 && ODT::kth(1, 1, 1) == 5);
+    ODT::init({0, 10, 20, 30});
+    assert(ODT::kth(1, 3, 0) == -1 && ODT::kth(1, 3, -5) == -1);
+}
+
+static void reg_eval_expr_unary() {
+    assert(eval_expr("-(1+2)") == -3);
+    assert(eval_expr("2 * -(3+4)") == -14);
+    assert(eval_expr("- 5") == -5);
+    assert(eval_expr("--5") == 5);
+    assert(eval_expr("2 * +5") == 10);
+    assert(eval_expr("+( - ( 1 + 2 ) )") == -3);
+    assert(eval_expr("-9223372036854775808") == LLONG_MIN);
+    assert(eval_expr("(-9223372036854775808) + 1") == LLONG_MIN + 1);
+}
+
+static void reg_seg_divide_bounds() {
+    SD::init(3, 0);
+    SD::solve();
+    SD::init(3, 3);
+    SD::add(1, 1, 3, 0, 0, {1, 2});
+    SD::add(1, 1, 3, 5, 6, {1, 2});
+    SD::add(1, 1, 3, 3, 1, {1, 2});
+    SD::solve();
+    for (int t = 1; t <= 3; ++t) assert(SD::ans[t] == 3);
+}
+
+static void reg_mo_rollback_speed() {
+    constexpr int T = 2000, n = 40, q = 40, V = 200000;
+    const int vals[5] = {1, 50000, 100000, 150000, V};
+    mt19937 r(1742);
+    vector<int> a(n + 1);
+    vector<array<int, 3>> qs(q);
+    auto t0 = chrono::steady_clock::now();
+    for (int tc = 0; tc < T; ++tc) {
+        for (int i = 1; i <= n; ++i) a[i] = vals[r() % 5];
+        for (int i = 0; i < q; ++i) {
+            int l = 1 + int(r() % n), rr = 1 + int(r() % n);
+            if (l > rr) swap(l, rr);
+            qs[i] = {l, rr, i};
+        }
+        auto got = mo_rollback_mode(a, qs, V);
+        if (tc < 20) {
+            for (auto [l, rr, id] : qs) {
+                int c[5] = {}, mx = 0;
+                for (int i = l; i <= rr; ++i)
+                    for (int k = 0; k < 5; ++k)
+                        if (a[i] == vals[k]) mx = max(mx, ++c[k]);
+                assert(got[id] == mx);
+            }
+        }
+    }
+    auto ms = chrono::duration_cast<chrono::milliseconds>(
+                  chrono::steady_clock::now() - t0)
+                  .count();
+    assert(ms < 500);
+}
 
 int main() {
     mt19937 rng(1701);
@@ -178,6 +249,9 @@ int main() {
     {
         double r = frac_programming_k({10, 4, 1}, {5, 1, 1}, 2);
         assert(fabs(r - 2.5) < 1e-6);
+        assert(fabs(frac_programming_k({-1, -2}, {1, 1}, 1) - (-1.0)) < 1e-6);
+        assert(fabs(frac_programming_k({1e12, 2e12}, {1, 1}, 1) - 2e12) < 1e4);
+        assert(fabs(frac_programming_k({1e-6, 2e-6}, {1, 1}, 1) - 2e-6) < 1e-12);
         auto [fx, fy] = simulated_annealing_fermat({{0, 0, 1}, {2, 0, 1}, {1, 0, 1}});
         assert(fabs(fx - 1.0) < 1e-2 && fabs(fy) < 1e-2);
     }
@@ -252,4 +326,8 @@ int main() {
             assert(garsia_wachs(w) == dp[0][n - 1]);
         }
     }
+    reg_odt_split_bounds();
+    reg_eval_expr_unary();
+    reg_seg_divide_bounds();
+    reg_mo_rollback_speed();
 }

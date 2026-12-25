@@ -43,7 +43,7 @@ ll rank_any(int n, const int a[], int m, ll mod) {
                 // 单步贡献必为整数，合并 less 后指数 e >= 0 恒成立。
                 cur = mul_mod(cur, pow_mod(ps[j], e, mod), mod);
             }
-            ans = (ans + mul_mod(cur, u % mod, mod)) % mod;
+            ans = norm((i128)ans + mul_mod(cur, u % mod, mod), mod);
         }
         apply(cnt[a[i]], 1);
         --cnt[a[i]];

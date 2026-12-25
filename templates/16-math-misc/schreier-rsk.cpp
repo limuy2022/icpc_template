@@ -56,16 +56,16 @@ long long schreier_sims_order(int n, const vector<vector<int>>& gens) {
 vector<vector<int>> rsk_tableau(const vector<int>& a) {
     vector<vector<int>> tab;
     for (int x : a) {
-        int cur = x;
+        int cur = x, placed = 0;
         for (auto& row : tab) {
             auto it = upper_bound(row.begin(), row.end(), cur);
             if (it == row.end()) {
-                row.push_back(cur), cur = INT_MIN;
+                row.push_back(cur), placed = 1;
                 break;
             }
             swap(*it, cur);
         }
-        if (cur != INT_MIN) tab.push_back({cur});
+        if (!placed) tab.push_back({cur});
     }
     return tab;
 }

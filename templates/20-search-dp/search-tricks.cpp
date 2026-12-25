@@ -11,7 +11,7 @@ long long mitm_max_subset(const vector<long long>& a, long long cap) {
         for (int i = l; i < r; ++i) {
             int sz = (int)s.size();
             for (int j = 0; j < sz; ++j)
-                if (s[j] + a[i] <= cap) s.push_back(s[j] + a[i]);
+                if (a[i] <= cap - s[j]) s.push_back(s[j] + a[i]);
         }
         return s;
     };

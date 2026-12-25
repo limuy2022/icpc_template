@@ -261,4 +261,68 @@ int main() {
             assert(__builtin_popcountll(gray_encode(i) ^ gray_encode(i + 1)) == 1);
         }
     }
+
+    // 9. 回归测试：Min_25 n=0、PN 大模、kth_residue k=0、Garner 64 位模/大 M、
+    //    Stirling/Bell/Bernoulli/Partition 64 位模、det/char_poly 63 位模与 n=0 mod=1、RSK INT_MIN
+    {
+        assert(min25_solve(0) == 0);
+        {
+            ll mod = 1000000000003LL;
+            auto f_pe = [&](ll p, int e) { return e == 1 ? p : 1000000000000LL; };
+            auto g_pe = [](ll p, int e) {
+                ll r = 1;
+                for (int i = 0; i < e; ++i) r *= p;
+                return r;
+            };
+            auto sum_g = [&](ll x) { return x * (x + 1) / 2 % mod; };
+            assert(pn_sieve(36, mod, f_pe, g_pe, sum_g) == 335);
+        }
+        assert(kth_residue(0, 0, 7) == -1);
+        assert(kth_residue(0, 2, 7) == -1);
+        assert(kth_residue(0, 1, 7) != -1 && pow_mod(kth_residue(0, 1, 7), 0, 7) == 1);
+        assert(garner_mod({1}, {LLONG_MAX}, 1000000007LL) == 1);
+        assert(garner_mod({0, 3}, {3, 7000000000000000001LL}, 1000000007LL) == 3);
+        assert(garner_mod({1, LLONG_MIN}, {3, 5}, 100) == 7);
+        {
+            vector<ll> ms = {2500000001LL, 2500000009LL, 2500000033LL};
+            i128 X = (i128)2000000000LL * ms[0] + (i128)20 * ms[0] * ms[1];
+            ll M = 6000000000000000000LL;
+            vector<ll> rs = {(ll)(X % ms[0]), (ll)(X % ms[1]), (ll)(X % ms[2])};
+            assert(garner_mod(rs, ms, M) == (ll)(X % M));
+        }
+        {
+            vector<ll> ms = {4000000000000000003LL, 10007LL, 6000000000000000007LL};
+            ll t1 = 9999;
+            i128 X = (ms[0] - 1) + (i128)t1 * ms[0];
+            vector<ll> rs = {(ll)(X % ms[0]), (ll)(X % ms[1]), (ll)(X % ms[2])};
+            assert(garner_mod(rs, ms, 1000000007LL) == (ll)(X % 1000000007LL));
+        }
+        assert(partition_numbers(128, 4000000007LL)[128] == 351078593LL);
+        assert(partition_numbers(11, 1000000000000000003LL)[11] == 56);
+        {
+            static ll s1[STIR_N][STIR_N];
+            stirling(21, 1000000000000000003LL, 1, s1);
+            assert(s1[21][3] == 803759753640703961LL);
+            ll P63 = 9000000000000000041LL;
+            assert(bell_numbers(26, P63)[26] == 4631246523618756069LL);
+            assert(bernoulli_numbers(7, P63)[7] == 0);
+            static ll M0[CP_N][CP_N];
+            assert(det_any_mod(M0, 0, 1) == 0);
+            M0[0][0] = 5000000000000000000LL, M0[0][1] = 1;
+            M0[1][0] = 1, M0[1][1] = 2;
+            assert(det_any_mod(M0, 2, P63) == 999999999999999958LL);
+            ll src[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 10}};
+            for (int i = 0; i < 3; ++i) copy_n(src[i], 3, M0[i]);
+            auto cp = char_poly(M0, 3, P63);
+            assert(cp[0] == 3 && cp[1] == P63 - 12 && cp[2] == P63 - 16 && cp[3] == 1);
+        }
+        assert((rsk_tableau({INT_MIN}) == vector<vector<int>>{{INT_MIN}}));
+        auto t_rsk = rsk_tableau({INT_MIN, 5, INT_MIN});
+        int tot_rsk = 0;
+        for (auto& row : t_rsk) tot_rsk += (int)row.size();
+        assert(tot_rsk == 3);
+        assert(BigInt("+123456789").str() == "123456789");
+        assert(BigInt("+1234567890").str() == "1234567890");
+        assert(BigInt("+0").str() == "0");
+    }
 }

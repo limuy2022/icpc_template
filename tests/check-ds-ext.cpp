@@ -17,7 +17,120 @@ using KDT::KDPt;
 #include "templates/15-data-structures/lct.cpp"
 #include "templates/15-data-structures/divide-combine-tree.cpp"
 
+static void reg_bit_segtree() {
+    int n = 50000, V = 50000;
+    BS::init(n, V);
+    vector<int> a(n + 1);
+    iota(a.begin() + 1, a.end(), 1);
+    mt19937 r2(1517);
+    shuffle(a.begin() + 1, a.end(), r2);
+    for (int i = 1; i <= n; ++i) BS::add(i, a[i], 1);
+    for (int op = 0; op < 5000; ++op) {
+        int pos = 1 + (int)(r2() % n), nv = 1 + (int)(r2() % V);
+        BS::add(pos, a[pos], -1);
+        a[pos] = nv;
+        BS::add(pos, nv, 1);
+    }
+    vector<int> seg(a.begin() + 1, a.begin() + 101);
+    sort(seg.begin(), seg.end());
+    for (int k : {1, 25, 50, 75, 100}) assert(BS::kth(1, 100, k) == seg[k - 1]);
+    BS::init(2, INT_MAX);
+    BS::add(1, INT_MAX, 1);
+    BS::add(2, INT_MAX - 1, 1);
+    assert(BS::kth(1, 2, 1) == INT_MAX - 1);
+    assert(BS::kth(1, 2, 2) == INT_MAX);
+}
+
+static void reg_seg_beats() {
+    long long a2[] = {0, 10, 5};
+    SB::build(1, 1, 2, a2);
+    SB::upd(1, 1, 2, 1, 2, SB::SB_NEG, true);
+    auto q2 = SB::query(1, 1, 2, 1, 2);
+    assert(q2.first == 2 * SB::SB_NEG && q2.second == 10);
+    long long a4[] = {0, 1, 2, 3, 4};
+    SB::build(1, 1, 4, a4);
+    SB::upd(1, 1, 4, 1, 0, 5, false);
+    SB::upd(1, 1, 4, 5, 6, 1, true);
+    assert((SB::query(1, 1, 4, 1, 0) == pair<long long, long long>{0, SB::SB_NEG}));
+    assert((SB::query(1, 1, 4, 5, 6) == pair<long long, long long>{0, SB::SB_NEG}));
+    assert((SB::query(1, 1, 4, 1, 4) == pair<long long, long long>{10, 4}));
+}
+
+static void reg_cat_tree_multitest() {
+    long long a1[] = {0, 0, 0, 0, 0, LLONG_MAX, 0, 0};
+    CAT::build(a1, 8);
+    long long a2[] = {1, 2, 3, 4, 5};
+    CAT::build(a2, 5);
+    assert(CAT::query(0, 4) == 15);
+    assert(CAT::query(3, 4) == 9);
+}
+
+static void reg_block_array() {
+    long long z[10] = {};
+    BLK::init(9, z);
+    BLK::add(1, 9, -1);
+    assert(BLK::count_less(1, 9, LLONG_MAX) == 9);
+    BLK::add(1, 9, 2);
+    assert(BLK::count_less(1, 9, LLONG_MIN) == 0);
+    long long a[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    BLK::init(9, a);
+    assert(BLK::count_less(5, 2, 100) == 0);
+    BLK::add(5, 2, 1000);
+    assert(BLK::count_less(1, 9, 100) == 9);
+}
+
+static void reg_dct_max_n() {
+    int n = DCT::DCT_N - 1;
+    vector<int> p(n + 1);
+    iota(p.begin() + 1, p.end(), 1);
+    DCT::build(p.data(), n);
+    assert(DCT::count_segs() == 1LL * n * (n + 1) / 2);
+}
+
+static void reg_splay_dup_root() {
+    SPL::init();
+    assert(SPL::kth(1) == INT_MIN && SPL::kth(0) == INT_MIN);
+    SPL::insert(5);
+    assert(SPL::kth(0) == INT_MIN && SPL::kth(2) == INT_MIN);
+    SPL::insert(5);
+    SPL::insert(5);
+    assert(SPL::cnt[SPL::rt] == 3 && SPL::sz[SPL::rt] == 3);
+    SPL::insert(10);
+    assert(SPL::sz[SPL::rt] == 4 && SPL::kth(4) == 10 && SPL::rnk(10) == 4);
+    RDSU::init(5), RDSU::unite(1, 2), RDSU::rollback(-1);
+    assert(RDSU::top == 0 && RDSU::comps == 5);
+    HDSU::init(5), HDSU::unite(1, 2), HDSU::rollback(-1);
+    assert(HDSU::top == 0 && HDSU::comps == 5);
+}
+
+static void reg_leftist_tree() {
+    long long a[] = {0, 10, 20, 30};
+    LT::init(3, a);
+    assert(LT::pop(1) == make_pair(10LL, 1));
+    LT::unite(2, 3);
+    assert(LT::fa[0] == 0 && LT::find(1) == 0 && LT::find(1) != LT::find(2));
+    assert(LT::merge(2, 2) == 2);
+    assert(LT::pop(2) == make_pair(20LL, 2));
+    assert(LT::pop(3) == make_pair(30LL, 3));
+}
+
+static void reg_kd_tree_large_coord() {
+    vector<KDPt> pts = {{-1500000000LL, -1500000000LL, 1}, {0, 0, 1}};
+    KDT::init(pts);
+    long long got = LLONG_MAX;
+    KDT::near(KDT::rt, 1500000000LL, 1500000000LL, got);
+    assert(got == 4500000000000000000LL);
+}
+
 int main() {
+    reg_bit_segtree();
+    reg_seg_beats();
+    reg_cat_tree_multitest();
+    reg_block_array();
+    reg_dct_max_n();
+    reg_splay_dup_root();
+    reg_leftist_tree();
+    reg_kd_tree_large_coord();
     mt19937 rng(1502);
     // 1. Cartesian Tree
     {

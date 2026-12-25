@@ -28,8 +28,8 @@ void shrink(int u, int v, int l, queue<int>& q) {
     while (find(u) != l) {
         pre[u] = v, v = match[u];
         if (col[v] == 2) col[v] = 1, q.push(v);
-        fa[find(u)] = l;
-        fa[find(v)] = l;
+        if (find(u) == u) fa[u] = l;
+        if (find(v) == v) fa[v] = l;
         u = pre[v];
     }
 }

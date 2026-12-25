@@ -8,6 +8,7 @@ using namespace std;
 #endif // PDF: endhide
 // 多项式指数 exp(a) mod x^m，要求 a[0] == 0
 vector<int> poly_exp(const vector<int>& a, int m) {
+    if (m <= 0) return {};
     vector<int> b = {1};
     for (int len = 1; len < m; len <<= 1) {
         int lim = min(m, len << 1);
@@ -26,6 +27,7 @@ vector<int> poly_exp(const vector<int>& a, int m) {
 }
 // 多项式开根 sqrt(a) mod x^m，要求 a[0] == 1
 vector<int> poly_sqrt(const vector<int>& a, int m) {
+    if (m <= 0) return {};
     vector<int> b = {1};
     const int inv2 = (NTT_MOD + 1) / 2;
     for (int len = 1; len < m; len <<= 1) {
@@ -43,6 +45,7 @@ vector<int> poly_sqrt(const vector<int>& a, int m) {
 }
 // 多项式快速幂 a^k mod x^m（支持前导零与 a[0] != 1）
 vector<int> poly_pow(const vector<int>& a, long long k, int m) {
+    if (m <= 0) return {};
     vector<int> res(m, 0);
     if (k == 0) {
         if (m > 0) res[0] = 1;

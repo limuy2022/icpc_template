@@ -8,9 +8,10 @@ struct BigInt {
     BigInt(long long v = 0) {
         for (; v > 0; v /= BASE) d.push_back((int)(v % BASE));
     }
-    BigInt(const string& s) {
-        for (int i = (int)s.size(); i > 0; i -= 9)
-            d.push_back(stoi(s.substr(max(0, i - 9), min(9, i))));
+    BigInt(const string& s) { // 非负整数，允许前导 '+'
+        int bg = !s.empty() && s[0] == '+';
+        for (int i = (int)s.size(); i > bg; i -= 9)
+            d.push_back(stoi(s.substr(max(bg, i - 9), min(9, i - bg))));
         trim();
     }
     void trim() {
@@ -47,10 +48,7 @@ struct BigInt {
         long long c = 0;
         for (int i = 0; i < (int)o.d.size() || c; ++i) {
             long long v = r.d[i] - c - (i < (int)o.d.size() ? o.d[i] : 0);
-            if (v < 0)
-                v += BASE, c = 1;
-            else
-                c = 0;
+            c = v < 0 ? (v += BASE, 1) : 0;
             r.d[i] = (int)v;
         }
         return r.trim(), r;

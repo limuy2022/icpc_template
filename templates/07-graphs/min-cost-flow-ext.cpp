@@ -10,13 +10,18 @@ namespace BMCF {
 int N, SS, TT;
 ll bal[GN];
 i128 base;
+bool bad;
 void init(int n) {
-    N = n, SS = n + 1, TT = n + 2, base = 0;
+    N = n, SS = n + 1, TT = n + 2, base = 0, bad = false;
     fill_n(bal + 1, n, 0);
     MCF::init(n + 2);
 }
 // 加边 u->v，容量 [lo, hi]，单价 cost（允许负环：负权边自动预满流并建正权退流边）
 void add(int u, int v, ll lo, ll hi, ll cost) {
+    if (lo > hi) {
+        bad = true;
+        return;
+    }
     bal[u] -= lo, bal[v] += lo, base += (i128)lo * cost;
     ll rem = hi - lo;
     if (rem <= 0) return;
@@ -29,6 +34,7 @@ void add(int u, int v, ll lo, ll hi, ll cost) {
 }
 // 无源汇上下界（及负环）最小费用可行流；返回 {是否可行, 最小费用}
 pair<bool, i128> feasible() {
+    if (bad) return {false, 0};
     ll need = 0;
     for (int i = 1; i <= N; ++i)
         if (bal[i] > 0)

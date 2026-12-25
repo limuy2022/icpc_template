@@ -18,7 +18,7 @@ int simplex(int m, int n, const double A[][LP_N], const double b[], const double
     auto pivot = [&](int r, int s) {
         double inv = 1.0 / D[r][s];
         for (int i = 0; i < m + 2; ++i)
-            if (i != r && fabs(D[i][s]) > EPS)
+            if (i != r && D[i][s] != 0)
                 for (int j = 0; j < n + 2; ++j)
                     if (j != s) D[i][j] -= D[r][j] * D[i][s] * inv;
         for (int j = 0; j < n + 2; ++j) D[r][j] *= inv;
@@ -32,11 +32,10 @@ int simplex(int m, int n, const double A[][LP_N], const double b[], const double
             int s = -1;
             for (int j = 0; j <= n; ++j) {
                 if (phase == 2 && N[j] == -1) continue;
-                if (s == -1 || D[x_row][j] < D[x_row][s] - EPS ||
-                    (fabs(D[x_row][j] - D[x_row][s]) <= EPS && N[j] < N[s]))
-                    s = j;
+                // Bland 规则：在负检验数列中选最小变量号防退化死循环。
+                if (D[x_row][j] < -EPS && (s == -1 || N[j] < N[s])) s = j;
             }
-            if (D[x_row][s] > -EPS) return true;
+            if (s == -1) return true;
             int r = -1;
             // 在正系数行中取最小比值，保证换基后其他基本变量仍非负。
             for (int i = 0; i < m; ++i) {

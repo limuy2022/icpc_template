@@ -7,8 +7,9 @@ vector<pair<int, int>> lyndon_duval(const string& s) {
     vector<pair<int, int>> res;
     while (i < n) {
         int j = i + 1, k = i;
-        while (j < n && s[k] <= s[j]) {
-            if (s[k] < s[j])
+        // 按无符号字节比较，保证 >= 0x80 字节与字典序一致。
+        while (j < n && (unsigned char)s[k] <= (unsigned char)s[j]) {
+            if ((unsigned char)s[k] < (unsigned char)s[j])
                 k = i;
             else
                 ++k;

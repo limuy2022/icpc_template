@@ -117,7 +117,7 @@
 
 ## 64 位分解模板
 
-复用上一页的 `fastpow` 和 `is_prime`。输入$n\geq 1$，`factor(n, out)` 收集带重数的素因子。
+复用上一页的 `is_prime`（含 `qpow`）。输入$n\geq 1$，`factor(n, out)` 收集带重数的素因子。
 
 [C++ 源码](../templates/05-number-theory/pollard-rho.cpp)
 
@@ -290,7 +290,7 @@ $v_p(n)$是 p 在非零整数 n 中的指数。$v_p(ab)=v_p(a)+v_p(b)$，$v_p(a+
 
 ## BSGS / 扩展 BSGS
 
-求最小 $x\geq0$ 使 $a^x\equiv b\; (\mathrm{mod}\ m)$。互素时令 x=it+j，表存最小 j 对应的$a^j$，扫描 $ba^{-it}$。
+求最小 $x\geq0$ 使 $a^x\equiv b\; (\mathrm{mod}\ m)$。互素时令 $x=it-j$，表存最大 $j$ 对应的 $ba^j$，再扫描 $a^{it}$ 查表。
 
 [C++ 源码](../templates/05-number-theory/bsgs.cpp)
 
@@ -382,7 +382,7 @@ $\pi (n)$表示$\leq n$的素数个数。对所有不同$v=\left\lfloor n/i\righ
 
 - values 由大到小，保证右侧仍是筛 p 之前的值。反向更新会重复筛除。
 - 查询值$\left\lfloor \left\lfloor n/i\right\rfloor/p\right\rfloor=\left\lfloor n/(ip)\right\rfloor$仍在商集合。所有$\leq \sqrt{n}$的正整数也在集合中。
-- 这里字典索引为期望$\mathcal{O}(1)$，可换两个数组 small[v]、large[n/v] 减常数。工作量保守估计$\mathcal{O}(n^{3/4})$，空间$\mathcal{O}(\sqrt{n})$。
+- 模板已用双数组 `id1[v]`、`id2[n/v]` 实现 $\mathcal{O}(1)$ 索引。工作量保守估计$\mathcal{O}(n^{3/4})$，空间$\mathcal{O}(\sqrt{n})$。
 
 ## Meissel-Lehmer 与 LMO 路线
 
@@ -627,11 +627,11 @@ C = H(0, n)
 
 ## $\mathrm{Pell} x^{2}-Dy^{2}=1$，求最小正解
 
-D 为非平方整数，$2\leq D\leq 10^9$。使用 GNU 内置 i128，超出其正数范围返回 nullopt。通过连分数状态判定范数为 1，避免直接计算$x^{2}-Dy^{2}$溢出。
+D 为非平方整数（$D \ge 2$），使用 GNU 内置 `i128`；非正数、完全平方数或超出正数范围均返回 `{-1, -1}`。通过连分数状态判定范数为 1，避免直接计算$x^{2}-Dy^{2}$溢出。
 
 [C++ 源码](../templates/05-number-theory/pell.cpp)
 
-- 先检查返回值是否为空，再读取 first、second。i128 没有标准流输出运算符，按十进制反复取余自行输出。
+- 先检查 `res.first != -1`，再读取 `res.first`、`res.second`。`i128` 没有标准流输出运算符，按十进制反复取余自行输出。
 - 全部正解 $x_k+y_k\sqrt{D}=(x_1+y_1\sqrt{D})^k$。还可用 $x_{k+2}=2x_1x_{k+1}-x_k$，y 同理。
 - 设$\sqrt{D}$周期长度为 L。+1 方程基本解在第 L-1 项（L 偶）或第 2L-1 项（L 奇），下标从 0 开始。
 - -1 方程可解当且仅当 L 为奇数，其基本解在第 L-1 项。±4 方程与完整二次整数环的单位也相关，不能复用相同终止位置。

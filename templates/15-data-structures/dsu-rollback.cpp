@@ -25,7 +25,7 @@ bool unite(int x, int y) {
 }
 void rollback(int snap) {
     // 每次只撤销成功的合并；先恢复父根大小，再断开父边。
-    while (top > snap) {
+    while (top > snap && top > 0) {
         int y = st[--top];
         sz[fa[y]] -= sz[y], fa[y] = y, ++comps;
     }

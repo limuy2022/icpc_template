@@ -12,11 +12,10 @@ void build(const long long* a, int n) {
     while (m < n) m <<= 1, ++lg;
     for (int k = 0; k < lg; ++k) {
         int len = 1 << k;
-        for (int mid = len; mid < m; mid += len << 1) {
-            if (mid - 1 < n) t[k][mid - 1] = a[mid - 1];
-            for (int i = mid - 2; i >= mid - len; --i)
-                if (i < n) t[k][i] = op(a[i], t[k][i + 1]);
-            if (mid < n) t[k][mid] = a[mid];
+        for (int mid = len; mid < n; mid += len << 1) {
+            t[k][mid - 1] = a[mid - 1];
+            for (int i = mid - 2; i >= mid - len; --i) t[k][i] = op(a[i], t[k][i + 1]);
+            t[k][mid] = a[mid];
             for (int i = mid + 1; i < mid + len && i < n; ++i)
                 t[k][i] = op(t[k][i - 1], a[i]);
         }

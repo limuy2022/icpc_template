@@ -25,6 +25,10 @@ struct IndexedSet {
         return elems[i] = last, pos[last] = i, pos[x] = -1, elems.pop_back(), true;
     }
     int sample(uint64_t r) const { return elems[r % elems.size()]; }
+    template <class Rng, class = decltype(declval<Rng&>()())>
+    int sample(Rng& rng) const {
+        return sample((uint64_t)rng());
+    }
     void clear() {
         for (int x : elems) pos[x] = -1;
         elems.clear();
@@ -36,14 +40,15 @@ struct Grid2D {
     int W, H;
     vector<vector<int>> buc;
     Grid2D(int w, int h, double c) : cell(c), W(w), H(h), buc(w * h) {}
-    int gx(double x) const { return clamp((int)(x / cell), 0, W - 1); }
-    int gy(double y) const { return clamp((int)(y / cell), 0, H - 1); }
+    int gx(double x) const { return (int)clamp(floor(x / cell), 0.0, (double)(W - 1)); }
+    int gy(double y) const { return (int)clamp(floor(y / cell), 0.0, (double)(H - 1)); }
     void add(int id, double x, double y) { buc[gy(y) * W + gx(x)].push_back(id); }
     template <class F> void near(double x, double y, double R, F&& f) const {
-        int r = (int)ceil(R / cell), cx = gx(x), cy = gy(y);
-        // 扫描方格只做粗筛，回调中还要按实际距离过滤。
-        for (int dy = max(0, cy - r); dy <= min(H - 1, cy + r); ++dy)
-            for (int dx = max(0, cx - r); dx <= min(W - 1, cx + r); ++dx)
+        // 上下界多扩 1 格，避免浮点除法舍入漏查边界邻点。
+        int x0 = max(0, gx(x - R) - 1), x1 = min(W - 1, gx(x + R) + 1);
+        int y0 = max(0, gy(y - R) - 1), y1 = min(H - 1, gy(y + R) + 1);
+        for (int dy = y0; dy <= y1; ++dy)
+            for (int dx = x0; dx <= x1; ++dx)
                 for (int id : buc[dy * W + dx]) f(id);
     }
 };

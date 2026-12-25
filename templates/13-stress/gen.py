@@ -43,4 +43,4 @@ def make_case():
 
 
 if __name__ == "__main__":
-    print(make_case())
+    print(make_case(), end="")

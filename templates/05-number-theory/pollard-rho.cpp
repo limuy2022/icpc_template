@@ -36,7 +36,7 @@ u64 rho(u64 n) {
     return d;
 }
 void factor(u64 n, vector<u64>& out) {
-    if (n == 1) return;
+    if (n <= 1) return;
     if (is_prime(n)) {
         out.push_back(n);
         return;

@@ -293,4 +293,20 @@ int main() {
         check_matching(rng);
         check_tree(rng);
     }
+    // 回归测试：KM 默认缺边权不应与内部 INF 冲突导致读取脏 way[]
+    {
+        KM::init(3, 3);
+        ll def = KM::w[1][3];
+        KM::w[1][1] = 30, KM::w[2][1] = 20, KM::w[2][2] = 50;
+        ll ret = hungarian(3, 3);
+        assert(assignment[1] == 1 && assignment[2] == 2 && assignment[3] == 3);
+        assert(ret == def + 80);
+
+        KM::init(4, 4);
+        KM::w[1][1] = 30, KM::w[2][1] = 20, KM::w[2][2] = 50, KM::w[4][1] = 0;
+        ret = hungarian(4, 4);
+        ll actual = 0;
+        for (int i = 1; i <= 4; ++i) actual += KM::w[i][assignment[i]];
+        assert(ret == actual && ret == 2 * def + 50);
+    }
 }

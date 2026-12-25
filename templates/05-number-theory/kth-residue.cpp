@@ -9,6 +9,8 @@ using namespace std;
 // 高次剩余：求 x^k == a (mod p)（p 为奇素数），无解返回 -1
 ll kth_residue(ll k, ll a, ll p) {
     a = norm(a, p);
+    if (k < 0) return -1;
+    if (k == 0) return a == 1 ? 1 : -1;
     if (a == 0) return 0;
     vector<u64> fac;
     factor((u64)(p - 1), fac);

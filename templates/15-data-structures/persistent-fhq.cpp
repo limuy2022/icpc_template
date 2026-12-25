@@ -50,7 +50,7 @@ int insert(int rt, int v) {
 }
 int erase(int rt, int v) {
     int x, y, z;
-    split(rt, v, x, z), split(x, v - 1, x, y);
+    split(rt, v, x, z), v == INT_MIN ? void((y = x, x = 0)) : split(x, v - 1, x, y);
     if (y) y = merge(ls[y], rs[y]);
     return merge(merge(x, y), z);
 }

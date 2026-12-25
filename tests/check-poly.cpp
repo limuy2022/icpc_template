@@ -153,4 +153,42 @@ int main() {
         assert(id[0] == 0 && id[1] == 1);
         for (int i = 2; i < n; ++i) assert(id[i] == 0);
     }
+    // 6. 回归测试：m=0/空多项式防崩溃、负平移 c、连续点值重叠与大 c、Chirp Z 边界
+    {
+        assert(poly_inv({}, 0).empty());
+        assert(poly_pow({1}, 1, 0).empty());
+        assert(poly_exp({0}, 0).empty());
+        assert(poly_sqrt({1}, 0).empty());
+        assert(cdq_ntt({0, 1}, 0).empty());
+
+        vector<int> f17(18);
+        for (int& x : f17) x = rng() % NTT_MOD;
+        auto g_neg = poly_taylor_shift(f17, -130);
+        for (int x = 0; x < 10; ++x)
+            assert(eval_poly(g_neg, x) ==
+                   eval_poly(f17, (int)(((x - 130LL) % NTT_MOD + NTT_MOD) % NTT_MOD)));
+
+        assert((poly_value_shift({}, 3, 5) == vector<int>{0, 0, 0}));
+        assert((poly_value_shift({1, 4, 9}, 4, NTT_MOD - 1) == vector<int>{0, 1, 4, 9}));
+        assert((poly_value_shift({1, 4, 9}, 4, -2) == vector<int>{1, 0, 1, 4}));
+        auto vs_max = poly_value_shift({1, 2}, 5, INT_MAX);
+        for (int k = 0; k < 5; ++k)
+            assert(vs_max[k] == (int)((1 + (1LL * INT_MAX + k) % NTT_MOD) % NTT_MOD));
+
+        assert((chirp_z({}, 3, 3) == vector<int>{0, 0, 0}));
+        assert((chirp_z({5, 7, 11}, -1, 4) == vector<int>{23, 9, 23, 9}));
+        assert((chirp_z({5, 7, 11}, 0, 4) == vector<int>{23, 5, 5, 5}));
+
+        // P2 回归测试：0 次除数余式返回 {0}；poly_ln 按 m 截断避免 O(|a| log |a|)
+        assert((poly_div_mod({6, 9, 12}, {3}).second == vector<int>{0}));
+        assert(poly_ln({1}, 0).empty());
+        vector<int> big_ln(200000, 1);
+        auto exp_ln = poly_ln(vector<int>(16, 1), 16);
+        auto t0 = chrono::steady_clock::now();
+        for (int it = 0; it < 20; ++it) assert(poly_ln(big_ln, 16) == exp_ln);
+        auto ms = chrono::duration_cast<chrono::milliseconds>(
+                      chrono::steady_clock::now() - t0)
+                      .count();
+        assert(ms < 100);
+    }
 }

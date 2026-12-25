@@ -5,7 +5,7 @@ using namespace std;
 #endif // PDF: endhide
 u64 bases[] = {2, 325, 9375, 28178, 450775, 9780504, 1795265022};
 u64 qpow(u64 a, u64 e, u64 m) {
-    u64 r = 1;
+    u64 r = 1 % m;
     for (; e; e >>= 1, a = (u128)a * a % m)
         if (e & 1) r = (u128)r * a % m;
     return r;

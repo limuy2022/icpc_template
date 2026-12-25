@@ -4,10 +4,19 @@ using namespace std;
 #include "modular-arithmetic.cpp"
 #include "linear-sieve.cpp"
 #endif // PDF: endhide
+struct DujiaoHash {
+    size_t operator()(u64 x) const {
+        static const u64 r = ((u64)random_device{}() << 32) ^ random_device {}();
+        x += r + 0x9e3779b97f4a7c15ULL;
+        x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+        x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+        return x ^ (x >> 31);
+    }
+};
 ll small_phi[SIEVE_MAX + 1], small_mu[SIEVE_MAX + 1];
-unordered_map<ll, pair<i128, i128>> memo;
+unordered_map<ll, pair<i128, i128>, DujiaoHash> memo;
 void dujiao_init() {
-    memo.clear();
+    memo.clear(), memo.reserve(1 << 14);
     for (int i = 1; i <= sieve_limit; ++i) {
         small_phi[i] = small_phi[i - 1] + phi[i];
         small_mu[i] = small_mu[i - 1] + mu[i];

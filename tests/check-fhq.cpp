@@ -268,7 +268,42 @@ static void test_persistent_rope(mt19937& rng) {
     }
 }
 
+static void reg_fhq_val_int_min() {
+    FV::init();
+    int rt = 0;
+    FV::insert(rt, INT_MIN);
+    FV::insert(rt, INT_MIN);
+    FV::insert(rt, 0);
+    FV::insert(rt, INT_MAX);
+    FV::erase(rt, INT_MIN);
+    assert(FV::sz[rt] == 3 && FV::kth(rt, 1) == INT_MIN && FV::kth(rt, 2) == 0);
+    FV::erase(rt, INT_MIN);
+    assert(FV::sz[rt] == 2 && FV::kth(rt, 1) == 0 && FV::kth(rt, 2) == INT_MAX);
+}
+
+static void reg_persistent_fhq_int_min() {
+    PFHQ::init();
+    int r1 = PFHQ::insert(0, INT_MIN);
+    int r2 = PFHQ::insert(r1, 0);
+    int r3 = PFHQ::insert(r2, INT_MAX);
+    int r4 = PFHQ::erase(r3, INT_MIN);
+    assert(PFHQ::sz[r4] == 2 && PFHQ::kth(r4, 1) == 0 && PFHQ::kth(r4, 2) == INT_MAX);
+    assert(PFHQ::sz[r3] == 3 && PFHQ::kth(r3, 1) == INT_MIN);
+}
+
+static void reg_persistent_rope_doubling() {
+    PRP::init();
+    int rt = PRP::node(1);
+    for (int i = 0; i < 35; ++i) rt = PRP::merge(rt, rt);
+    assert(PRP::sz[rt] == (1LL << 35));
+    assert(PRP::query(rt, (1LL << 34) - 2, (1LL << 34) + 2) == 5);
+    assert(PRP::query(rt, 1, 1LL << 35) == (1LL << 35));
+}
+
 int main() {
+    reg_fhq_val_int_min();
+    reg_persistent_fhq_int_min();
+    reg_persistent_rope_doubling();
     mt19937 rng(20261209);
     test_fhq_treap(rng);
     test_fhq_val(rng);

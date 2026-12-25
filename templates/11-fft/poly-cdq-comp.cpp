@@ -9,6 +9,7 @@ using namespace std;
 #endif // PDF: endhide
 // 分治 NTT（半在线卷积）：f[0] = 1, f[i] = sum f[i-j] * g[j]
 vector<int> cdq_ntt(const vector<int>& g, int n) {
+    if (n <= 0) return {};
     vector<int> f(n);
     f[0] = 1;
     function<void(int, int)> solve = [&](int l, int r) {

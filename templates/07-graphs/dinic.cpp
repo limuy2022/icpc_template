@@ -59,6 +59,7 @@ int dfs(int u, int flow) {
 }
 
 int dinic() {
+    if (s == t) return 0;
     int ans = 0;
     while (bfs()) {
         ans += dfs(s, LLONG_MAX);

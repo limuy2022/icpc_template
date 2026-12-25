@@ -307,7 +307,7 @@
 
 - **适用问题**：在非负权无向图中求连接全部 $k$ 个指定点的最小权连通子图，可使用其他点。
 - **复杂度**：$\mathcal{O}(n \cdot 3^k + m \log m \cdot 2^k)$，适合 $k \le 10$。
-- **用法**：顶点从 1 编号，`steiner_tree(g,keys,k)` 传入 ForwardStar<ll> 和 keys[0..k-1]。
+- **用法**：顶点从 1 编号，`steiner_tree(g,keys,k)` 传入 ForwardStar<ll> 和 keys[0..k-1]；关键点不连通返回 `-1`。
 
 [C++ 源码](../templates/07-graphs/steiner-tree.cpp)
 
@@ -384,7 +384,7 @@
 [C++ 源码](../templates/07-graphs/hungarian.cpp)
 
 - 时间 $\mathcal{O}(n^2m)$，方阵为 $\mathcal{O}(n^3)$，额外空间 $\mathcal{O}(n+m)$。可以有负费用。
-- 最大总权值将 `KM::w` 取反后最小化；缺边用足够大的有限惩罚（`KM::init` 默认 `LLONG_MAX / 4`）或改用费用流。
+- 最大总权值将 `KM::w` 取反后最小化；缺边用足够大的有限惩罚（`KM::init` 默认 `1LL << 50`）或改用费用流。
 
 # 图论 · 一般图最大匹配（带花树 Blossom）
 
@@ -518,7 +518,7 @@ original flow on edge = l + reverse residual of its saved edge
 
 # 图论 · 最小割树（Gomory-Hu Tree）
 
-- **适用问题**：仅需 $V-1$ 次最大流即可求无向带权图任意两点间最小割（树上路径最小边权即为原图两点最小割）。
+- **适用问题**：仅需 $V-1$ 次最大流建出完整 Gomory-Hu 割树：树上路径最小边权为任意两点最小割，且删去任一树边所得两点集划分即对应原图最小割。
 
 [C++ 源码](../templates/07-graphs/gomory-hu.cpp)
 

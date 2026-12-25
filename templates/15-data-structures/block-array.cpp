@@ -21,6 +21,7 @@ void init(int n, const long long* a) {
     }
 }
 void add(int l, int r, long long v) {
+    if (l > r) return;
     int bl = id[l], br = id[r];
     if (bl == br) {
         for (int i = l; i <= r; ++i) val[i] += v;
@@ -34,15 +35,20 @@ void add(int l, int r, long long v) {
     rebuild(br);
 }
 int count_less(int l, int r, long long v) {
+    if (l > r) return 0;
     int bl = id[l], br = id[r], ans = 0;
     if (bl == br) {
         for (int i = l; i <= r; ++i) ans += (val[i] + tag[bl] < v);
         return ans;
     }
     for (int i = l; i <= R[bl]; ++i) ans += (val[i] + tag[bl] < v);
-    // 查实际值小于 v，等价于在原始有序表中查小于 v-tag 的位置。
+    // 用 128 位比较 x + tag < v，避免 v - tag 边界溢出。
     for (int b = bl + 1; b < br; ++b)
-        ans += (int)(lower_bound(s + L[b], s + R[b] + 1, v - tag[b]) - (s + L[b]));
+        ans += (int)(lower_bound(s + L[b], s + R[b] + 1, v,
+                                 [&](long long x, long long lim) {
+                                     return (__int128_t)x + tag[b] < lim;
+                                 }) -
+                     (s + L[b]));
     for (int i = L[br]; i <= r; ++i) ans += (val[i] + tag[br] < v);
     return ans;
 }

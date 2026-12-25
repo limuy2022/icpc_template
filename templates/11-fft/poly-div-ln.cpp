@@ -30,7 +30,7 @@ pair<vector<int>, vector<int>> poly_div_mod(vector<int> a, vector<int> b) {
     q.resize(k);
     reverse(q.begin(), q.end());
     auto qb = convolution_ntt(q, b);
-    vector<int> r(m - 1);
+    vector<int> r(max(1, m - 1));
     for (int i = 0; i < m - 1; ++i) {
         int v = a[i] - (i < (int)qb.size() ? qb[i] : 0);
         r[i] = v < 0 ? v + NTT_MOD : v;
@@ -39,8 +39,11 @@ pair<vector<int>, vector<int>> poly_div_mod(vector<int> a, vector<int> b) {
     return {q, r};
 }
 vector<int> poly_ln(const vector<int>& a, int m) { // 要求 a[0] == 1
-    auto r = convolution_ntt(poly_deriv(a), poly_inv(a, m));
-    r.resize(max(0, m - 1));
+    if (m <= 0) return {};
+    // 截断至前 m 项，避免 |a| >> m 时对无用高次项做 NTT。
+    vector<int> b(a.begin(), a.begin() + min((int)a.size(), m));
+    auto r = convolution_ntt(poly_deriv(b), poly_inv(b, m));
+    r.resize(m - 1);
     r = poly_integ(r);
     r.resize(m);
     return r;

@@ -4,7 +4,7 @@ using namespace std;
 int min_representation(string_view s) {
     int n = (int)s.size(), i = 0, j = 1, k = 0;
     while (i < n && j < n && k < n) {
-        char a = s[(i + k) % n], b = s[(j + k) % n];
+        unsigned char a = s[(i + k) % n], b = s[(j + k) % n];
         if (a == b)
             ++k;
         else {

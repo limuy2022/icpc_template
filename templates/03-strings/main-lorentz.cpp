@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 // Main-Lorentz 算法：O(n log n) 找出字符串中所有平方串（tandem repeats）
-// 返回所有平方串 {起点 l, 半长 len}（对应 s[l..l+2*len-1]，0-based）
+// 返回互不重叠的起点区间 {l_min, l_max, len}（s[p..p+2*len-1] 均合法）
 vector<int> ml_zfunc(const string& s) {
     int n = (int)s.size();
     vector<int> z(n);
@@ -12,7 +12,7 @@ vector<int> ml_zfunc(const string& s) {
     }
     return z;
 }
-void ml_solve(const string& s, int shift, vector<pair<int, int>>& out) {
+void ml_solve(const string& s, int shift, vector<array<int, 3>>& out) {
     int n = (int)s.size();
     if (n <= 1) return;
     int nu = n / 2, nv = n - nu;
@@ -36,22 +36,20 @@ void ml_solve(const string& s, int shift, vector<pair<int, int>>& out) {
             k1 = get(z3, nu + 1 + nv - 1 - (cntr - nu));
             k2 = get(z4, (cntr - nu) + 1);
         }
-        // 两侧能延伸的总长至少为周期 l，才可能拼出相邻两段。
+        // 两侧总延伸至少为 l 时，合法起点自然构成一段连续区间且无重复。
         if (k1 + k2 >= l) {
-            int lo = max(1, l - k2), hi = min(l, k1);
-            for (int l1 = lo; l1 <= hi; ++l1) {
-                if (cntr < nu && l1 == l) continue;
-                int pos = (cntr < nu) ? cntr - l1 : cntr - l - l1 + 1;
-                if (pos >= 0 && pos + 2 * l <= n) out.push_back({shift + pos, l});
-            }
+            int lo = max(1, l - k2), hi = min(cntr < nu ? l - 1 : l, k1);
+            if (lo > hi) continue;
+            int ql = (cntr < nu) ? cntr - hi : cntr - l - hi + 1;
+            int qr = (cntr < nu) ? cntr - lo : cntr - l - lo + 1;
+            ql = max(ql, 0), qr = min(qr, n - 2 * l);
+            if (ql <= qr) out.push_back({shift + ql, shift + qr, l});
         }
     }
 }
-vector<pair<int, int>> main_lorentz(const string& s) {
-    vector<pair<int, int>> res;
+vector<array<int, 3>> main_lorentz(const string& s) {
+    vector<array<int, 3>> res;
     ml_solve(s, 0, res);
-    sort(res.begin(), res.end());
-    res.erase(unique(res.begin(), res.end()), res.end());
     return res;
 }
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

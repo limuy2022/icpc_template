@@ -13,7 +13,7 @@ void init(int n, int T) {
     for (int i = 1; i <= 4 * T; ++i) edges[i].clear();
 }
 void add(int u, int l, int r, int ql, int qr, pair<int, int> e) {
-    if (ql > qr) return;
+    if (ql > qr || ql > r || qr < l) return;
     if (ql <= l && r <= qr) return edges[u].push_back(e);
     int mid = (l + r) >> 1;
     if (ql <= mid) add(u << 1, l, mid, ql, qr, e);
@@ -33,7 +33,7 @@ void dfs(int u, int l, int r) {
 }
 void solve() {
     RDSU::init(N);
-    dfs(1, 1, q);
+    if (q > 0) dfs(1, 1, q);
 }
 } // namespace SD
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide

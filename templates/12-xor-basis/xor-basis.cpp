@@ -51,8 +51,8 @@ struct XorBasis {
     // 0-based 第 k 小；nonempty=true 仅考虑非空子集；越界返回 false
     bool kth(u128 k, u64& res, bool nonempty = false) const {
         // 只有线性无关时零只能由空集得到，限制非空就要跳过它。
+        if (k >= ((u128)1 << cnt) - (nonempty && !zero)) return false;
         if (nonempty && !zero) ++k;
-        if (k >= ((u128)1 << cnt)) return false;
         res = 0;
         for (int i = 0; i < cnt; ++i)
             if ((k >> i) & 1) res ^= d[i];

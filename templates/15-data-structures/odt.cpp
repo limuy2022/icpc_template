@@ -15,7 +15,9 @@ void init(const vector<long long>& a) { // 1-based
 auto split(int pos) {
     auto it = s.lower_bound({pos, 0, 0});
     if (it != s.end() && it->l == pos) return it;
+    if (it == s.begin()) return s.end();
     --it;
+    if (it->r < pos) return s.end();
     int l = it->l, r = it->r;
     long long v = it->v;
     s.erase(it), s.insert({l, pos - 1, v});
@@ -31,6 +33,7 @@ void add(int l, int r, long long v) {
     for (; itl != itr; ++itl) itl->v += v;
 }
 long long kth(int l, int r, int k) {
+    if (k <= 0) return -1;
     auto itr = split(r + 1), itl = split(l);
     vector<pair<long long, int>> segs;
     for (; itl != itr; ++itl) segs.push_back({itl->v, itl->r - itl->l + 1});

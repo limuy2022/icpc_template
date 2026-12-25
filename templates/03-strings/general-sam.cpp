@@ -3,7 +3,7 @@ using namespace std;
 namespace GSAM {
 // 广义后缀自动机（多串插入 Trie 后 BFS 构建，O(sum |S|)，节点 1-based）
 constexpr int GSAM_N = 400005;
-int ch[GSAM_N][26], fa[GSAM_N], len[GSAM_N], tot;
+int ch[GSAM_N][26], fa[GSAM_N], len[GSAM_N], tot = 1;
 void init() {
     tot = 1, fill_n(ch[1], 26, 0), fa[1] = len[1] = 0;
 }

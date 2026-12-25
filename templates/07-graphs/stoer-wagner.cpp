@@ -19,10 +19,11 @@ long long stoer_wagner(int n, long long g[][SW_N]) {
             // 最后加入点的连接权即本轮割值，记录后与倒数第二点合并。
             if (step == m - 1) {
                 best = min(best, w[sel]);
-                for (int i = 0; i < m; ++i) {
-                    g[v[prev_i]][v[i]] += g[v[sel]][v[i]];
-                    g[v[i]][v[prev_i]] = g[v[prev_i]][v[i]];
-                }
+                for (int i = 0; i < m; ++i)
+                    if (i != prev_i && i != sel) {
+                        g[v[prev_i]][v[i]] += g[v[sel]][v[i]];
+                        g[v[i]][v[prev_i]] = g[v[prev_i]][v[i]];
+                    }
                 v[sel] = v[m - 1];
             } else {
                 prev_i = sel;

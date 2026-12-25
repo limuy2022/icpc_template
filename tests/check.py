@@ -79,7 +79,11 @@ def check_python(scratch):
     assert [len(items) for items in map(literal_eval, sg[:3])] == [6, 3, 9]
 
     stress = ROOT / "templates/13-stress"
-    assert run([sys.executable, stress / "gen.py"]) == "\n"
+    assert run([sys.executable, stress / "gen.py"]) == ""
+    gen_copy = scratch / "gen_cli.py"
+    gen_copy.write_text((stress / "gen.py").read_text().replace('return ""', "return array_case()"))
+    gen_cli_out = run([sys.executable, gen_copy])
+    assert gen_cli_out.endswith("\n") and not gen_cli_out.endswith("\n\n"), repr(gen_cli_out)
     generators = runpy.run_path(str(stress / "gen.py"))
     random.seed(1301)
     for _ in range(100):
@@ -150,6 +154,11 @@ def check_python(scratch):
     invalid = run([sys.executable, bench_script, "--save"], cwd=bench_dir)
     assert invalid.count("INVALID") == 2
     assert "saved baseline" not in invalid, bench_cmp
+    (bench_dir / "cases/01.in").write_text("10\n")
+    (bench_dir / "cases/02.in").write_text("30\n")
+    (bench_dir / "base.json").unlink()
+    passthrough = run([sys.executable, bench_script, "--", "--save"], cwd=bench_dir)
+    assert "saved baseline" not in passthrough and not (bench_dir / "base.json").exists(), passthrough
 
 
 def main():

@@ -7,7 +7,7 @@ i128 floor_sum(ll n, ll m, ll a0, ll b0) {
     i128 a = a0, b = b0, mod = m, count = n;
     // 负系数先向下取整拆出整倍数，使余数落在 [0,m)。
     i128 qa = floor_div(a, mod), qb = floor_div(b, mod);
-    i128 ans = qa * count * (count - 1) / 2 + qb * count;
+    i128 ans = count * (count - 1) / 2 * qa + qb * count;
     a -= qa * mod;
     b -= qb * mod;
     while (true) {

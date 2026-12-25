@@ -34,7 +34,7 @@ void insert(int v) {
     int u = rt, f = 0;
     while (u && val[u] != v) f = u, u = ch[u][v > val[u]];
     if (u)
-        ++cnt[u];
+        ++cnt[u], up(u);
     else {
         u = ++tot, ch[u][0] = ch[u][1] = 0, fa[u] = f;
         val[u] = v, cnt[u] = sz[u] = 1;
@@ -53,7 +53,8 @@ int rnk(int v) {
     if (!rt) return 1;
     return sz[ch[rt][0]] + (val[rt] < v ? cnt[rt] : 0) + 1;
 }
-int kth(int k) {
+int kth(int k) { // 越界返回 INT_MIN
+    if (k <= 0 || k > sz[rt]) return INT_MIN;
     int u = rt;
     while (true) {
         int ls = sz[ch[u][0]];
