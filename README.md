@@ -6,6 +6,19 @@
 
 无论是备战区域赛、日常刷题还是想参考排版工具，都非常欢迎大家自取使用！
 
+## 队伍战绩
+
+<!-- RECORDS:START -->
+> 共 **2** 场正式赛 · 🥈 银牌 **1** · 🥉 铜牌 **1**（数据来源：[XCPCIO Board](https://board.xcpcio.com)，更新于 2026-12-25）
+
+| 日期 | 赛事名称 | 过题 | 罚时 | 排名 | 奖项 |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 2026-11-14 | [2026 年辽宁省大学生程序设计竞赛暨 ICPC 国际大学生程序设计竞赛（辽宁省赛）- 正式赛](https://board.xcpcio.com/provincial-contest/2026/liaoning) | 8 / 14 | 954 | 25 / 138 | 🥈 银牌 |
+| 2026-11-08 | [「华为杯」第 51 届 ICPC 国际大学生程序设计竞赛区域赛南京站 - 正式赛](https://board.xcpcio.com/icpc/51st/nanjing) | 2 / 13 | 120 | 192 / 332 | 🥉 铜牌 |
+<!-- RECORDS:END -->
+
+> 战绩数据由 [update_records.py](update_records.py) 根据 [records.json](records.json) 从 XCPCIO 榜单自动计算生成。打完新比赛后可在本地运行 `python3 update_records.py --discover --since 2026` 自动发现并刷新，或在 `records.json` 的 `manual` 字段中手动补充未收录赛事。
+
 ## 按题意查算法
 
 目录后的[三页反查索引](chapters/00-index.md)按图与树、区间与字符串、数学与搜索分组。读左栏题意，在中栏确认算法及适用条件。右栏是当前版本自动计算的页码，点击整行可跳转。短横线表示该预设未选入对应专题。GUI 也支持搜索“破墙”“离线查询连通性”等题意，并可一键补齐依赖。
@@ -52,9 +65,11 @@ if (!ok) cout << "negative cycle\n";
 ├── chapters/        # 按编号排序的章节说明与公式（NN-*.md）
 ├── templates/       # 按章节分目录存放的可编译源码（.cpp / .py）
 ├── tests/           # 模板正确性验证与编译测试脚本（check.py）
-├── build.py         # 从 Markdown 与源码生成 A4 PDF 手册的脚本
-├── pyproject.toml   # Python 依赖配置（使用 uv 管理）
-└── .clang-format    # 统一的 C++ 代码格式化规则
+├── build.py          # 从 Markdown 与源码生成 A4 PDF 手册的脚本
+├── update_records.py # 从 XCPCIO 榜单拉取队伍战绩并更新 README 的脚本
+├── records.json      # 队伍信息与参赛榜单配置（支持手动补充赛事）
+├── pyproject.toml    # Python 依赖配置（使用 uv 管理）
+└── .clang-format     # 统一的 C++ 代码格式化规则
 ```
 
 ## 生成 PDF 手册
