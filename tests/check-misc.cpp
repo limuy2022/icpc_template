@@ -26,7 +26,6 @@ using KRT::KEdge;
 #include "templates/11-fft/fwt.cpp"
 #include "templates/11-fft/mtt-poly-inv.cpp"
 #include "templates/16-math-misc/lagrange.cpp"
-#include "templates/16-math-misc/matrix-pow.cpp"
 #include "templates/11-fft/berlekamp-massey.cpp"
 #include "templates/16-math-misc/simpson.cpp"
 #include "templates/16-math-misc/gauss-legendre.cpp"
@@ -321,7 +320,7 @@ int main() {
         for (int i = 1; i < m; ++i) assert(prod[i] == 0);
     }
 
-    // 5. Lagrange, Matrix Pow, Berlekamp-Massey, Simpson, Simplex
+    // 5. Lagrange, Berlekamp-Massey, Simpson, Simplex
     const ll P = 1000000007;
     for (int tc = 0; tc < 60; ++tc) {
         int d = rng() % 6;
@@ -337,12 +336,6 @@ int main() {
         ll q = rng() % 100000;
         assert(lagrange(xs, ys, q, P) == eval(q));
         assert(lagrange_consecutive(ys, q, P) == eval(q));
-    }
-    {
-        Mat A(2, 2);
-        A[0][0] = A[0][1] = A[1][0] = 1;
-        auto R = mat_pow(A, 10, P);
-        assert(R[0][0] == 89 && R[0][1] == 55);
     }
     {
         // Fibonacci & order-3 recurrence for BM

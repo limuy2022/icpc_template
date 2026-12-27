@@ -63,9 +63,9 @@
 
 # STL 赛场速查 · 算法
 
-- **适用问题**：离散化、二分计数、线性第 $k$ 小、全排列枚举、区间旋转/删除、前缀和/差分、有序集合交并差及原生堆。
-- **复杂度**：`sort` $\mathcal{O}(n\log n)$、`nth_element` 期望 $\mathcal{O}(n)$、`partial_sort` $\mathcal{O}(n\log k)$、二分 $\mathcal{O}(\log n)$、`next_permutation` 均摊 $\mathcal{O}(1)$。
-- **用法**：区间统一半开 `[first, last)`；`unique`/`remove_if` 只移位不缩容，须配合 `v.erase(..., v.end())`；`accumulate` 防溢出初值传 `0LL`。
+- **适用问题**：二分判定、线性第 $k$ 小、全排列枚举、区间旋转/删除、前缀和/差分、有序集合交并差及原生堆。
+- **复杂度**：`nth_element` 期望 $\mathcal{O}(n)$、`partial_sort` $\mathcal{O}(n\log k)$、`binary_search` $\mathcal{O}(\log n)$、`next_permutation` 均摊 $\mathcal{O}(1)$。
+- **用法**：区间统一半开 `[first, last)`；`remove_if` 只移位不缩容，须配合 `v.erase(..., v.end())`；`accumulate` 防溢出初值传 `0LL`。
 
 [C++ 源码](../templates/01-pbds-stl/stl-algorithms.cpp)
 

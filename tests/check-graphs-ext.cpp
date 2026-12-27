@@ -2,7 +2,6 @@
 #include "templates/02-common/forward-star.cpp"
 #include "templates/05-number-theory/modular-arithmetic.cpp"
 #include "templates/07-graphs/shortest-path.cpp"
-#include "templates/07-graphs/mst-topo.cpp"
 #include "templates/07-graphs/tree-diam-lca.cpp"
 #include "templates/07-graphs/kth-path.cpp"
 #include "templates/07-graphs/centroid-decomp.cpp"
@@ -78,14 +77,24 @@ int main() {
         assert(ok == !neg_cyc && rows == (ok ? n : 0));
     }
 
-    // 2. MST, Topo, Tree Diameter, O(1) RMQ LCA vs brute (multi-test + n=1 + disconnected)
+    // 2. Tree Diameter (with negative weights) & O(1) RMQ LCA vs brute
     {
-        long long ans;
-        array<long long, 3> edges[] = {{1, 2, -1}, {1, 3, 6}, {2, 3, 2}};
-        assert(mst_kruskal(1, edges, 0, ans) && ans == 0);
-        assert(!mst_kruskal(3, edges, 1, ans));
-        assert(mst_kruskal(2, edges, 1, ans) && ans == -1);
-        assert(mst_kruskal(3, edges, 3, ans) && ans == 1);
+        // 负边权反例（两次 BFS 会从 1 误判）：1 -(-10)- 2, 2 -(5)- 3, 2 -(5)- 4
+        {
+            static TreeGraph neg_tree;
+            neg_tree.init(4);
+            neg_tree.add_undirected(1, 2, -10);
+            neg_tree.add_undirected(2, 3, 5);
+            neg_tree.add_undirected(2, 4, 5);
+            auto [dlen, ends] = tree_diameter(neg_tree);
+            assert(dlen == 10 && ((ends.first == 3 && ends.second == 4) ||
+                                  (ends.first == 4 && ends.second == 3)));
+            neg_tree.init(3);
+            neg_tree.add_undirected(1, 2, -5);
+            neg_tree.add_undirected(2, 3, -3);
+            auto [zlen, zends] = tree_diameter(neg_tree);
+            assert(zlen == 0 && zends.first == zends.second);
+        }
         for (int tc = 0; tc < 80; ++tc) {
             int n = 1 + rng() % 12;
             vector<vector<pair<int, long long>>> tw(n + 1);
@@ -94,26 +103,38 @@ int main() {
             vector<int> par(n + 1), dep(n + 1);
             for (int v = 2; v <= n; ++v) {
                 int p = 1 + rng() % (v - 1);
-                long long w = rng() % 20;
+                // 覆盖全负权、正负混合与非负权三类随机树。
+                long long w = tc < 20   ? -1 - int(rng() % 10)
+                              : tc < 60 ? int(rng() % 21) - 10
+                                        : int(rng() % 20);
                 par[v] = p, dep[v] = dep[p] + 1;
                 tw[p].push_back({v, w}), tw[v].push_back({p, w});
                 tree.add_undirected(p, v, w);
             }
-            // Brute diameter via all-pairs DFS
+            // Brute diameter via all-pairs BFS (with explicit vis[] for negative weights)
             long long best_d = 0;
+            vector<vector<long long>> dist_mat(n + 1, vector<long long>(n + 1, 0));
             for (int s = 1; s <= n; ++s) {
-                vector<long long> d(n + 1, -1);
+                vector<char> vis(n + 1, 0);
                 queue<int> q;
-                d[s] = 0, q.push(s);
+                vis[s] = 1, q.push(s);
                 while (!q.empty()) {
                     int u = q.front();
                     q.pop();
-                    best_d = max(best_d, d[u]);
+                    best_d = max(best_d, dist_mat[s][u]);
                     for (auto [v, w] : tw[u])
-                        if (d[v] == -1) d[v] = d[u] + w, q.push(v);
+                        if (!vis[v]) {
+                            vis[v] = 1;
+                            dist_mat[s][v] = dist_mat[s][u] + w;
+                            q.push(v);
+                        }
                 }
             }
-            assert(tree_diameter(tree).first == best_d);
+            auto [dlen, ends] = tree_diameter(tree);
+            assert(dlen == best_d);
+            assert(1 <= ends.first && ends.first <= n && 1 <= ends.second &&
+                   ends.second <= n);
+            assert(dist_mat[ends.first][ends.second] == dlen);
             ELCA::build(tree);
             for (int u = 1; u <= n; ++u)
                 for (int v = 1; v <= n; ++v) {
@@ -123,27 +144,6 @@ int main() {
                     while (a != b) a = par[a], b = par[b];
                     assert(ELCA::query(u, v) == a);
                 }
-            // Random DAG topo sort
-            vector<vector<int>> dag(n + 1);
-            vector<int> perm(n);
-            iota(perm.begin(), perm.end(), 1);
-            shuffle(perm.begin(), perm.end(), rng);
-            for (int i = 0; i < n; ++i)
-                for (int j = i + 1; j < n; ++j)
-                    if (rng() % 3 == 0) dag[perm[i]].push_back(perm[j]);
-            static Graph topo;
-            topo.init(n);
-            for (int u = 1; u <= n; ++u)
-                for (int v : dag[u]) topo.add(u, v);
-            int ord[14];
-            assert(topo_sort(topo, ord));
-
-            vector<int> rk(n + 1);
-            for (int i = 1; i <= n; ++i) rk[ord[i]] = i;
-            topo.add(1, 1);
-            assert(!topo_sort(topo, ord));
-            for (int u = 1; u <= n; ++u)
-                for (int v : dag[u]) assert(rk[u] < rk[v]);
         }
     }
 

@@ -13,7 +13,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 STANDALONE_ONLY = {
     "templates/02-common/float128.cpp",
-    "templates/02-common/long-double.cpp",
 }
 
 
@@ -34,7 +33,6 @@ def check_cpp(source, scratch, sanitize=False):
             flags.append("-D_GLIBCXX_DEBUG")
     run(flags + [str(source), "-o", str(binary)])
     data, expected = {
-        "long-double": ("3.9\n", "2.000000000000000000\n"),
         "float128": ("3.9\n", "2\n"),
     }.get(source.stem, ("", ""))
     assert run([binary], data) == expected, source

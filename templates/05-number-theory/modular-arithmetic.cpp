@@ -4,6 +4,7 @@ using ll = long long;
 using i128 = __int128_t;
 using u64 = unsigned long long;
 using u128 = __uint128_t;
+// PDF: hide
 ll norm(i128 x, ll m) { // m >= 1
     x %= m;
     return (ll)(x < 0 ? x + m : x);
@@ -19,6 +20,7 @@ ll pow_mod(ll a, u64 e, ll m) {
         if (e & 1) r = mul_mod(r, a, m);
     return r;
 }
+// PDF: endhide
 ll exgcd(ll a, ll b, ll& x, ll& y) { // a,b >= 0
     // 递归求出 b 与 a%b 的系数，代回 a%b=a-(a/b)*b。
     if (!b) return x = 1, y = 0, a;

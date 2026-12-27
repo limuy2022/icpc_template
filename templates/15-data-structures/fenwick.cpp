@@ -1,6 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 namespace BIT {
+// PDF: hide
 constexpr int BIT_N = 200005;
 long long tr[BIT_N];
 int N;
@@ -17,6 +18,7 @@ long long sum(int i) {
     for (; i > 0; i -= i & -i) s += tr[i];
     return s;
 }
+// PDF: endhide
 // 权值树状数组（非负权）上倍增：找最小下标 pos 使前缀和 >= k
 int kth(long long k) {
     int pos = 0;

@@ -3,30 +3,32 @@ using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../02-common/forward-star.cpp"
 #endif // PDF: endhide
-// 1) 树的直径（非负边权，返回 {直径长度, {端点 u, v}}，1-based）
+// 1) 树的直径（树形 DP，支持负边权，返回 {直径长度, {端点 u, v}}，1-based）
 constexpr int ELCA_N = 200005, ELCA_LG = __lg(2 * ELCA_N) + 1;
 using TreeGraph = ForwardStar<long long, ELCA_N, 2 * ELCA_N>;
 pair<long long, pair<int, int>> tree_diameter(const TreeGraph& g) {
-    auto bfs = [&](int s) {
-        static long long d[ELCA_N];
-        fill_n(d + 1, g.n, -1);
-        queue<int> q;
-        d[s] = 0, q.push(s);
-        int far = s;
-        while (!q.empty()) {
-            int u = q.front();
-            q.pop();
-            if (d[u] > d[far]) far = u;
-            for (int i = g.head[u]; i; i = g.line[i].next) {
-                auto [v, nxt, w] = g.line[i];
-                if (d[v] == -1) d[v] = d[u] + w, q.push(v);
+    if (g.n <= 0) return {0, {0, 0}};
+    // 初值 0 允许单点空路径；若要求至少一条边，把 best 初值改为 LLONG_MIN。
+    long long best = 0;
+    int bu = 1, bv = 1;
+    static long long down[ELCA_N];
+    static int far[ELCA_N];
+    auto dfs = [&](auto&& self, int u, int p) -> void {
+        down[u] = 0, far[u] = u;
+        for (int i = g.head[u]; i; i = g.line[i].next) {
+            auto [v, nxt, w] = g.line[i];
+            if (v == p) continue;
+            self(self, v, u);
+            // 拼合当前子树最优链与来自 v 的链，自然兼容负边权。
+            if (down[u] + w + down[v] > best) {
+                best = down[u] + w + down[v];
+                bu = far[u], bv = far[v];
             }
+            if (w + down[v] > down[u]) down[u] = w + down[v], far[u] = far[v];
         }
-        return make_pair(far, d[far]);
     };
-    int u = bfs(1).first;
-    auto [v, len] = bfs(u);
-    return {len, {u, v}};
+    dfs(dfs, 1, 0);
+    return {best, {bu, bv}};
 }
 // 2) 欧拉序 RMQ O(1) LCA（1-based，无权树）
 namespace ELCA {

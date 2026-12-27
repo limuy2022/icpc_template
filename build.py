@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from catalog import LOOKUP, SOURCE_INCLUDE, TOC_CAPACITY, metadata
+from catalog import LOOKUP, PDF_OMITTED, SOURCE_INCLUDE, TOC_CAPACITY, metadata
 
 from matplotlib import rcParams
 from matplotlib.font_manager import FontProperties
@@ -34,8 +34,8 @@ INLINE = re.compile(
 SOURCE_SUFFIX = {"C++": ".cpp", "Python": ".py"}
 CPP_PREAMBLE = ["#include <bits/stdc++.h>", "using namespace std;"]
 CPP_MAIN = "int main() { // PDF: body"
-CPP_HIDE = "#if __INCLUDE_LEVEL__ == 0 // PDF: hide"
-CPP_ENDHIDE = "#endif // PDF: endhide"
+CPP_HIDE_TAGS = ("#if __INCLUDE_LEVEL__ == 0 // PDF: hide", "// PDF: hide")
+CPP_ENDHIDE_TAGS = ("#endif // PDF: endhide", "// PDF: endhide")
 
 
 def register_font(path):
@@ -98,10 +98,12 @@ def read_cpp(source):
     lines = []
     hidden = False
     for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-        if line in (CPP_HIDE, CPP_ENDHIDE):
-            if hidden == (line == CPP_HIDE):
+        stripped = line.strip()
+        if stripped in CPP_HIDE_TAGS or stripped in CPP_ENDHIDE_TAGS:
+            is_hide = stripped in CPP_HIDE_TAGS
+            if hidden == is_hide:
                 raise SystemExit(f"{source.name}:{number} 的 PDF 隐藏标记不匹配。")
-            hidden = not hidden
+            hidden = is_hide
         elif not hidden:
             lines.append(line)
     if hidden:
@@ -232,8 +234,8 @@ def read_pages(config=None, strict=False):
         print(message, file=sys.stderr)
     if strict:
         files = {p for p in (ROOT / "templates").rglob("*") if p.suffix in (".cpp", ".py")}
-        if files - owners.keys():
-            raise ValueError(f"未收录源码 {files - owners.keys()}")
+        if files - owners.keys() - PDF_OMITTED:
+            raise ValueError(f"未收录源码 {files - owners.keys() - PDF_OMITTED}")
         for title, body in pages:
             if not any(k != "space" for k, _ in body):
                 raise ValueError(f"空白页 {title}")

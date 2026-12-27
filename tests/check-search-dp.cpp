@@ -55,13 +55,6 @@ static void reg_fast_io_eof_ff() {
     run_with_stdin<FastIn>(inp, verify);
 }
 
-static void reg_sliding_window_edge() {
-    assert(sliding_window_min({3, 1, 2}, 0).empty());
-    assert(sliding_window_min({3, 1, 2}, -2).empty());
-    assert(sliding_window_min({3, 1, 2}, 4).empty());
-    assert(sliding_window_min({}, 1).empty());
-}
-
 static long long brute_exact_k_subarrays(const vector<long long>& a, int K) {
     int n = (int)a.size();
     if (K <= 0) return 0;
@@ -125,27 +118,12 @@ static void reg_mitm_overflow() {
 int main() {
     mt19937 rng(2002);
 
-    // 1. Ternary, sliding window, histogram vs brute (50 random tests + edge cases)
+    // 1. Ternary search vs exact peak (50 random tests)
     {
         for (int tc = 0; tc < 50; ++tc) {
             double c = -8.0 + (rng() % 160) / 10.0;
             double x = ternary_max(-10.0, 10.0, [&](double t) { return -(t - c) * (t - c); });
             assert(fabs(x - c) < 1e-6);
-            int n = 1 + rng() % 20, k = 1 + rng() % n;
-            vector<int> a(n);
-            for (int& v : a) v = int(rng() % 31) - 15;
-            vector<int> exp_w;
-            for (int i = 0; i + k <= n; ++i)
-                exp_w.push_back(*min_element(a.begin() + i, a.begin() + i + k));
-            assert(sliding_window_min(a, k) == exp_w);
-            vector<int> h(n);
-            for (int& v : h) v = rng() % 15;
-            long long exp_h = 0;
-            for (int l = 0; l < n; ++l) {
-                int mn = h[l];
-                for (int r = l; r < n; ++r) mn = min(mn, h[r]), exp_h = max(exp_h, 1LL * mn * (r - l + 1));
-            }
-            assert(largest_histogram(h) == exp_h);
         }
     }
 
@@ -301,7 +279,6 @@ int main() {
     }
     reg_fast_io_int_min();
     reg_fast_io_eof_ff();
-    reg_sliding_window_edge();
     reg_wqs_exact_k();
     reg_bounded_knapsack_zero_w();
     reg_mitm_overflow();

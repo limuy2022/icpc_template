@@ -11,7 +11,6 @@ using CUT::bridge;
 using CUT::cut;
 #include "templates/07-graphs/block-cut-forest.cpp"
 #include "templates/07-graphs/edge-bcc.cpp"
-#include "templates/07-graphs/bipartite-color.cpp"
 #include "templates/07-graphs/kuhn.cpp"
 using KUHN::kuhn;
 #include "templates/07-graphs/hopcroft-karp.cpp"
@@ -24,9 +23,7 @@ using KM::assignment;
 using HLD::rev;
 using HLD::sub;
 #include "templates/07-graphs/dsu-on-tree.cpp"
-#include "templates/07-graphs/tree-centroid.cpp"
 #include "templates/07-graphs/tree-hash.cpp"
-#include "templates/07-graphs/range-add-sum.cpp"
 #include "templates/09-game-theory/cyclic-game.cpp"
 #include "templates/09-game-theory/sprague-grundy.cpp"
 
@@ -165,12 +162,6 @@ void check_undirected(mt19937& rng) {
             }
             assert(found);
         }
-    bool possible = false;
-    for (int mask = 0; mask < (1 << n); ++mask)
-        possible |= all_of(edges.begin() + 1, edges.end(), [&](auto edge) {
-            return ((mask >> (edge.first - 1)) ^ (mask >> (edge.second - 1))) & 1;
-        });
-    assert(bipartite_color(g) == possible);
 }
 
 void check_matching(mt19937& rng) {
@@ -237,27 +228,20 @@ void check_tree(mt19937& rng) {
     for (int u = 1; u <= n; ++u) weights[u] = rng() % 7;
     subtree_distinct_colors(g, weights.data(), 7);
     assert(rooted_tree_hash(g, 1, 109) == rooted_tree_hash(relabeled, order[1], 109));
-    set<int> expected_centroids;
     for (int u = 1; u <= n; ++u) {
         set<int> colors;
-        int size = 0, largest = 0;
-        vector<int> child_size(n + 1);
+        int size = 0;
         for (int v = 1; v <= n; ++v) {
             int x = v;
             while (x != 1 && x != u && parent[x] != u) x = parent[x];
             if (x == u || parent[x] == u) {
                 colors.insert(weights[v]);
                 ++size;
-                if (x != u) largest = max(largest, ++child_size[x]);
             }
         }
         assert(sub[u] == size && subtree_colors[u] == (int)colors.size());
-        if (max(largest, n - size) <= n / 2) expected_centroids.insert(u);
     }
-    int count = tree_centroids(g);
-    assert(set<int>(centroid, centroid + count) == expected_centroids);
-    SEG::init(n);
-    vector<ll> values(n + 1);
+    vector<ll> hld_arr(n + 1), values(n + 1);
     for (int trial = 0; trial < 30; ++trial) {
         int u = 1 + rng() % n, v = 1 + rng() % n;
         set<int> ancestors;
@@ -273,9 +257,11 @@ void check_tree(mt19937& rng) {
             for (int x = start; x != lca; x = parent[x]) path.insert(x);
         ll add = int(rng() % 11) - 5, sum = 0, expected = 0;
         HLD::path(u, v, [&](int l, int r) {
-            sum += SEG::get(l, r);
-            SEG::add(l, r, add);
-            for (int i = l; i < r; ++i) assert(seen.insert(rev[i]).second);
+            for (int i = l; i < r; ++i) {
+                sum += hld_arr[i];
+                hld_arr[i] += add;
+                assert(seen.insert(rev[i]).second);
+            }
         });
         for (int x : path) {
             expected += values[x];

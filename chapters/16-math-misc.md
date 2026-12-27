@@ -1,18 +1,10 @@
-# 数学杂项 · 拉格朗日插值与矩阵快速幂
+# 数学杂项 · 拉格朗日插值
 
 - **适用问题**：已知 $d$ 次多项式的 $d+1$ 个点值，求任意 $f(k) \pmod p$（如自然数幂和 $\sum_{i=1}^n i^d$，其为 $d+1$ 次多项式）。
 - **复杂度**：一般点 `lagrange` 为 $\mathcal{O}(n^2)$；连续点 `0..n` 的 `lagrange_consecutive` 为 $\mathcal{O}(n)$。
 - **用法**：大质数模 $p$ 下直接调用即可，连续点版本传 `y[0..n]`（长度 $n+1$）。
 
 [C++ 源码](../templates/16-math-misc/lagrange.cpp)
-
-## 矩阵快速幂
-
-- **适用问题**：线性递推求第 $10^{18}$ 项、图上定长 $k$ 步路径计数、广义矩阵乘法（min-plus 最短路/DP 优化）。
-- **复杂度**：$\mathcal{O}(n^3 \log e)$，$n \le 100$、$e \le 10^{18}$ 稳过。
-- **用法**：Mat A(n,n) 创建零矩阵，维度不超过 MAT_N，调 mat_pow(A,e,mod)。
-
-[C++ 源码](../templates/16-math-misc/matrix-pow.cpp)
 
 # 数学杂项 · 0/1 分数规划与自适应辛普森积分
 

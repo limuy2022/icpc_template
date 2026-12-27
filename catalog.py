@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parent
 SOURCE_INCLUDE = re.compile(r"^\[(C\+\+|Python) 源码\]\(([^)]+)\)$")
 LOOKUP = re.compile(r"^- (.+?) → \[(.+)\]\((\.\./templates/[^)]+)\)$")
 TOC_CAPACITY = 96
+# 保留在 templates/ 中供编译与对拍复用，但从 PDF 呈现中移除的基础源码。
+PDF_OMITTED = {
+    (ROOT / "templates/02-common/forward-star.cpp").resolve(),
+}
 
 
 def metadata():
@@ -36,12 +40,19 @@ def metadata():
         if source not in owners:
             raise ValueError(f"索引未找到源码对应页 {path}")
         keywords[owners[source]].extend([problem, method])
+    for omitted in PDF_OMITTED:
+        if not omitted.is_file():
+            raise ValueError(f"PDF 排除项不存在 {omitted.name}")
+        if omitted in owners:
+            raise ValueError(f"已从 PDF 排除的源码仍被收录 {omitted.name}")
     for path, title in owners.items():
         includes = re.findall(r'^#include "([^"]+)"', path.read_text(encoding="utf-8"), re.M)
         if path.name == "stress.py":
             includes.append("gen.py")
         for inc in includes:
             dep = (path.parent / inc).resolve()
+            if dep in PDF_OMITTED:
+                continue
             if dep not in owners:
                 raise ValueError(f"{path.name} 缺少依赖页 {inc}")
             if owners[dep] != title:

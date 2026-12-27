@@ -1,5 +1,4 @@
 #include <cassert>
-#include "templates/15-data-structures/sparse-table.cpp"
 #include "templates/15-data-structures/fenwick.cpp"
 #include "templates/15-data-structures/persistent-segtree.cpp"
 #include "templates/15-data-structures/li-chao.cpp"
@@ -32,17 +31,7 @@ int main() {
         vector<int> a(n + 1);
         for (int i = 1; i <= n; ++i) a[i] = int(rng() % 200) - 100;
 
-        // 1. Sparse Table vs brute min
-        RMQ::build(a.data(), n);
-        for (int l = 1; l <= n; ++l) {
-            int mn = INT_MAX;
-            for (int r = l; r <= n; ++r) {
-                mn = min(mn, a[r]);
-                assert(RMQ::query(l, r) == mn);
-            }
-        }
-
-        // 2. Fenwick Tree + BIT::kth vs brute
+        // 1. Fenwick Tree + BIT::kth vs brute
         BIT::init(n);
         vector<long long> w(n + 1);
         long long total = 0;

@@ -2,15 +2,23 @@
 using namespace std;
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 #include "../02-common/forward-star.cpp"
-#include "mst-topo.cpp"
 #include "../05-number-theory/modular-arithmetic.cpp"
 #endif // PDF: endhide
 // LGV 引理：DAG 上从起点 A[0..k-1] 到终点 B[0..k-1] 的两两不相交路径方案数（模素数 p）
 constexpr int LGV_K = 505;
 ll lgv_paths(const Graph& dag, const int A[], const int B[], int k, ll p) {
-    static int ord[GN];
+    static int deg[GN], ord[GN];
     static ll dp[GN], mat[LGV_K][LGV_K];
-    if (!topo_sort(dag, ord)) return -1;
+    // Kahn 拓扑排序；出队不足 n 个说明存在环，返回 -1。
+    fill_n(deg + 1, dag.n, 0);
+    for (int i = 1; i <= dag.cnt; ++i) ++deg[dag.line[i].v];
+    int r = 0;
+    for (int i = 1; i <= dag.n; ++i)
+        if (!deg[i]) ord[++r] = i;
+    for (int l = 1; l <= r; ++l)
+        for (int e = dag.head[ord[l]]; e; e = dag.line[e].next)
+            if (!--deg[dag.line[e].v]) ord[++r] = dag.line[e].v;
+    if (r != dag.n) return -1;
     // 每个起点跑一遍拓扑 DP，填入路径计数矩阵的一行。
     for (int i = 0; i < k; ++i) {
         fill_n(dp + 1, dag.n, 0);

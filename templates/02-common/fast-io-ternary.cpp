@@ -46,37 +46,6 @@ template <class F> double ternary_max(double l, double r, F f, int iter = 80) {
     }
     return 0.5 * (l + r);
 }
-// 3) 单调队列：长度 k 滑动窗口最小值（0-based）
-vector<int> sliding_window_min(const vector<int>& a, int k) {
-    if (k <= 0 || k > (int)a.size()) return {};
-    deque<int> dq;
-    vector<int> res;
-    for (int i = 0; i < (int)a.size(); ++i) {
-        // 新值更小且过期更晚，被弹出的下标不再可能成为最小值。
-        while (!dq.empty() && a[dq.back()] >= a[i]) dq.pop_back();
-        dq.push_back(i);
-        if (dq.front() <= i - k) dq.pop_front();
-        if (i >= k - 1) res.push_back(a[dq.front()]);
-    }
-    return res;
-}
-// 4) 单调栈：直方图最大矩形面积（0-based）
-long long largest_histogram(vector<int> h) {
-    h.push_back(0);
-    vector<int> st;
-    long long ans = 0;
-    for (int i = 0; i < (int)h.size(); ++i) {
-        while (!st.empty() && h[st.back()] > h[i]) {
-            long long ht = h[st.back()];
-            st.pop_back();
-            // 弹栈后可用区间为 (l,i)，两端均不计入宽度。
-            int l = st.empty() ? -1 : st.back();
-            ans = max(ans, ht * (i - l - 1));
-        }
-        st.push_back(i);
-    }
-    return ans;
-}
 #if __INCLUDE_LEVEL__ == 0 // PDF: hide
 int main() {}
 #endif // PDF: endhide
